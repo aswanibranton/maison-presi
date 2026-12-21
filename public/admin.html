@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maison Presi — Admin Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              serif: ['"Playfair Display"', 'Georgia', 'serif'],
+              sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            },
+            colors: {
+              presi: {
+                purple: '#5B2182',
+                darkpurple: '#3B0E5A',
+                pink: '#E0528A',
+                blush: '#FDF2F8',
+              },
+            },
+          },
+        },
+      };
+    }
+  </script>
+  <style>
+    :root {
+      --bg-page: #FBF6FA;
+      --bg-card: #FFFFFF;
+      --text-main: #1F1A24;
+      --presi-purple: #5B2182;
+      --presi-pink: #E0528A;
+    }
+    html.dark {
+      --bg-page: #120B18;
+      --bg-card: #1E1329;
+      --text-main: #F5EEF8;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .font-serif { font-family: 'Playfair Display', Georgia, serif; }
+    .hidden { display: none !important; }
+    html.dark .bg-white { background-color: #1E1329 !important; color: #F5EEF8 !important; }
+    html.dark .bg-presi-blush, html.dark .bg-presi-blush\/60, html.dark .bg-presi-blush\/50 { background-color: #2A193A !important; }
+    html.dark .text-purple-950 { color: #F3E5F5 !important; }
+    html.dark .text-gray-600, html.dark .text-gray-500 { color: #C9B8D6 !important; }
+    html.dark .border-purple-100, html.dark .border-purple-200 { border-color: #3D2454 !important; }
+    .nav-active { color: #E0528A !important; font-weight: 700; }
+    .admin-tab.active { background-color: #5B2182; color: #FFFFFF; }
+  </style>
+</head>
+<body>
+  <!-- ==================== ADMIN LOGIN GATE ==================== -->
+  <div id="admin-login-view" class="min-h-screen flex items-center justify-center bg-presi-blush px-4">
+    <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl border border-purple-100 p-8 sm:p-12">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 rounded-full bg-gradient-to-br from-presi-purple to-presi-pink text-white mx-auto flex items-center justify-center font-serif font-bold text-xl mb-4 shadow-lg">MP</div>
+        <h1 class="font-serif text-3xl font-bold text-presi-purple mb-2">Maison Presi Admin</h1>
+        <p class="text-gray-500 text-sm">Store management &amp; analytics</p>
+      </div>
+
+      <form id="admin-login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-purple-900 mb-1.5">Admin PIN</label>
+          <input id="admin-pin-input" type="password" placeholder="••••" class="w-full px-4 py-3 rounded-xl border border-purple-200 text-center text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-presi-pink" />
+        </div>
+        <button type="submit" class="w-full py-3.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white font-semibold text-sm shadow-sm transition">
+          Unlock Portal
+        </button>
+      </form>
+      <div id="admin-login-error" class="hidden mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 text-center"></div>
+      <p class="text-center text-xs text-gray-400 mt-6">
+        <a href="/" class="text-presi-pink hover:underline">← Back to Store</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN DASHBOARD (hidden until unlocked) ==================== -->
+  <div id="admin-dashboard-view" class="hidden flex-1 overflow-hidden">
+    <!-- Top Nav -->
+    <header class="sticky top-0 z-20 bg-white border-b border-purple-100 px-6 sm:px-8 py-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-presi-purple to-presi-pink text-white flex items-center justify-center font-serif font-bold text-sm">MP</div>
+          <div>
+            <div class="font-serif font-bold text-lg text-presi-purple">Maison Presi Admin</div>
+            <div class="text-[10px] text-purple-500 uppercase tracking-wider">Store Management</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <button onclick="window.location.href='/'"><i class="fa-solid fa-store text-presi-purple"></i> View Store</button>
+          <button onclick="lockAdminPortal()" class="px-4 py-2 rounded-full border border-purple-200 text-presi-purple text-sm font-medium hover:bg-presi-blush transition">Lock Portal</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-6 sm:px-8 lg:px-12 pb-12">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-presi-pink">Dashboard</p>
+          <h2 class="font-serif text-3xl font-bold text-presi-purple">Store Overview</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="sendLowStockEmail()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition">
+            <i class="fa-solid fa-envelope"></i> Low-Stock Email
+          </button>
+          <button onclick="renderAdminAll()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-purple-200 text-presi-purple text-xs font-semibold shadow-sm transition hover:bg-presi-blush">
+            <i class="fa-solid fa-rotate-right"></i> Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- Low-Stock Banner -->
+      <div id="admin-low-stock-banner" class="hidden mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-red-800 text-sm">Low-Stock Alert (&lt; 4 Remaining)</h4>
+            <p id="admin-low-stock-text" class="text-xs text-red-700 mt-0.5"></p>
+          </div>
+        </div>
+        <button onclick="sendLowStockEmail()" class="px-4 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold whitespace-nowrap transition">
+          Email Admin Now
+        </button>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8" id="admin-kpis"></div>
+
+      <!-- Admin Tabs -->
+      <div class="flex flex-wrap gap-2 mb-6 bg-white p-1 rounded-2xl border border-purple-100 shadow-sm">
+        <button onclick="switchAdminTab('overview')" data-tab="overview" class="admin-tab active px-4 py-2 rounded-full bg-presi-purple text-white text-xs font-semibold"><i class="fa-solid fa-chart-line mr-1.5"></i>Overview &amp; Finance</button>
+        <button onclick="switchAdminTab('products')" data-tab="products" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-spray-can-sparkles mr-1.5"></i>Products</button>
+        <button onclick="switchAdminTab('carousel')" data-tab="carousel" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-film mr-1.5"></i>Carousel Media</button>
+        <button onclick="switchAdminTab('orders')" data-tab="orders" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-receipt mr-1.5"></i>Orders</button>
+        <button onclick="switchAdminTab('users')" data-tab="users" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-users-gear mr-1.5"></i>Users</button>
+        <button onclick="switchAdminTab('settings')" data-tab="settings" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-share-nodes mr-1.5"></i>Settings &amp; Links</button>
+      </div>
+
+      <!-- Panels container -->
+      <div id="admin-panels" class="space-y-6">
+        <!-- Overview & Finance -->
+        <div id="admin-tab-overview" class="admin-panel space-y-6">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="admin-kpi"></div>
+          <div class="bg-white p-6 rounded-3xl border border-purple-100">
+            <h3 class="font-serif text-lg font-bold text-purple-950 mb-4">Financial Evaluation (Revenue, Profit &amp; Loss)</h3>
+            <div class="relative h-80 w-full"><canvas id="financeChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Products -->
+        <div id="admin-tab-products" class="admin-panel hidden space-y-5">
+          <form onsubmit="saveProductFromAdmin(event)" class="bg-white p-6 rounded-3xl border border-purple-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <input type="hidden" id="prod-edit-id" />
+            <input id="prod-name" required placeholder="Product Name" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+            <select id="prod-category" class="px-4 py-2 rounded-xl border border-purple-200 text-sm">
+              <option value="Men">Men's Perfumes</option>
+              <option value="Ladies">Ladies' Perfumes</option>
+              <option value="Unisex">Unisex</option>
+              <option value="Lotions">Lotions &amp; Skincare</option>
+            </select>
+            <input id="prod-price" type="number" required placeholder="Selling Price (KES)" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+            <input id="prod-cost" type="number" required placeholder="Cost Price (KES)" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+            <input id="prod-stock" type="number" required placeholder="Stock Qty" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+            <div class="flex gap-2">
+              <input id="prod-image" placeholder="Image URL or upload →" class="flex-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+              <label class="px-3 py-2 rounded-xl bg-presi-blush text-presi-purple text-xs font-semibold cursor-pointer flex items-center">
+                Upload <input type="file" accept="image/*" onchange="handleImageFileUpload(event, 'prod-image')" class="hidden" />
+              </label>
+            </div>
+            <textarea id="prod-desc" rows="2" placeholder="Description &amp; scent notes" class="sm:col-span-2 lg:col-span-3 px-4 py-2 rounded-xl border border-purple-200 text-sm"></textarea>
+            <div class="sm:col-span-2 lg:col-span-3 flex gap-2">
+              <button type="submit" class="px-5 py-2 rounded-full bg-presi-purple text-white text-xs font-semibold">Save Product</button>
+              <button type="button" onclick="resetProductForm()" class="px-4 py-2 rounded-full bg-gray-100 text-gray-700 text-xs font-semibold">Clear</button>
+            </div>
+          </form>
+          <div id="admin-products-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Carousel -->
+        <div id="admin-tab-carousel" class="admin-panel hidden space-y-5">
+          <form onsubmit="addCarouselSlide(event)" class="bg-white p-6 rounded-3xl border border-purple-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <input id="slide-title" required placeholder="Slide Title" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+            <input id="slide-subtitle" required placeholder="Subtitle" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+            <select id="slide-type" onchange="toggleSlideUploadUI()" class="px-4 py-2 rounded-xl border border-purple-200 text-sm">
+              <option value="image">Image (4s)</option>
+              <option value="video">Video (Plays full)</option>
+            </select>
+            <div class="flex gap-2">
+              <input id="slide-url" required placeholder="Media URL" class="flex-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+              <label id="slide-upload-label" class="px-3 py-2 rounded-xl bg-presi-blush text-presi-purple text-xs font-semibold cursor-pointer flex items-center">
+                File <input type="file" accept="image/*" onchange="handleImageFileUpload(event, 'slide-url')" class="hidden" />
+              </label>
+            </div>
+            <button type="submit" class="px-5 py-2 rounded-full bg-presi-pink text-white text-xs font-semibold">Add Slide</button>
+          </form>
+          <div id="admin-carousel-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Orders -->
+        <div id="admin-tab-orders" class="admin-panel hidden space-y-3">
+          <div id="admin-orders-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Users -->
+        <div id="admin-tab-users" class="admin-panel hidden space-y-3">
+          <div id="admin-users-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Settings -->
+        <div id="admin-tab-settings" class="admin-panel hidden">
+          <form onsubmit="saveAdminSettings(event)" class="bg-white p-6 rounded-3xl border border-purple-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div><label class="text-xs font-semibold">Business Email</label><input id="set-email" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
+            <div><label class="text-xs font-semibold">WhatsApp Number</label><input id="set-phone" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
+            <div><label class="text-xs font-semibold">M-Pesa Till Number</label><input id="set-till" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
+            <div><label class="text-xs font-semibold">Delivery Fee (KES)</label><input id="set-delivery" type="number" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
+            <div><label class="text-xs font-semibold">Instagram URL</label><input id="set-ig" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
+            <div><label class="text-xs font-semibold">TikTok URL</label><input id="set-tt" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
+            <div class="sm:col-span-2"><label class="text-xs font-semibold">Facebook URL</label><input id="set-fb" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
+            <div class="sm:col-span-2"><button type="submit" class="px-6 py-2.5 rounded-full bg-presi-purple text-white text-xs font-semibold">Save Settings</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Upload Helper (hidden input) -->
+  <input type="file" id="hidden-file-input" accept="image/*" class="hidden" />
+
+  <!-- Toast -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+  <script type="module">
+    const safeStorage = {
+      get(k, fallback) {
+        try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+      },
+      set(k, v) {
+        try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+      },
+    };
+
+    const DEFAULT_PRODUCTS = [
+      { id: 'p1', name: 'Presi Royal Oud EDP', category: 'Men', price: 6500, cost: 3800, stock: 12, image: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=800&q=80', description: 'A commanding evening fragrance blending smoky agarwood, warm saffron, and amber.' },
+      { id: 'p2', name: 'Velvet Rose Elixir', category: 'Ladies', price: 5800, cost: 3200, stock: 2, image: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=800&q=80', description: 'Romantic petals of Damascus rose wrapped in creamy Madagascar vanilla and musk.' },
+      { id: 'p3', name: 'Amber Sovereign Unisex', category: 'Unisex', price: 7200, cost: 4300, stock: 8, image: 'https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=800&q=80', description: 'Balanced opulence crafted for anyone who loves golden amber, spice, and crisp citrus.' },
+      { id: 'p4', name: 'Silk Glow Body Lotion', category: 'Lotions', price: 2800, cost: 1400, stock: 2, image: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=800&q=80', description: 'Whipped shea butter, vitamin E, and sweet almond oil for 24-hour luminous hydration.' },
+      { id: 'p5', name: 'Noir Intense Pour Homme', category: 'Men', price: 5500, cost: 3100, stock: 10, image: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=800&q=80', description: 'Fresh black pepper and bergamot melting into deep leather and vetiver.' },
+      { id: 'p6', name: 'Blush Orchid Mist', category: 'Ladies', price: 4200, cost: 2200, stock: 15, image: 'https://images.unsplash.com/photo-1563170351-be82bc888aa4?auto=format&fit=crop&w=800&q=80', description: 'Sparkling pink orchid and ripe berries layered over soft cashmere wood.' },
+      { id: 'p7', name: 'Botanical Radiance Serum', category: 'Lotions', price: 3200, cost: 1700, stock: 3, image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80', description: 'Cold-pressed rosehip oil and hyaluronic acid for a velvety, youthful glow.' },
+      { id: 'p8', name: 'Celestial Oud & Vanilla', category: 'Unisex', price: 6900, cost: 4000, stock: 7, image: 'https://images.unsplash.com/photo-1615634260167-c8cdede054de?auto=format&fit=crop&w=800&q=80', description: 'A captivating blend where smoky resin meets sweet, addictive vanilla bean.' },
+    ];
+
+    const DEFAULT_CAROUSEL = [
+      { id: 'c1', type: 'image', title: 'Maison Presi Signature Scents', subtitle: 'Curated fragrances & radiant skincare for men and ladies.', url: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1400&q=80' },
+      { id: 'c2', type: 'video', title: 'Silky Skincare Rituals', subtitle: 'Watch our nourishing lotions in action.', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4', poster: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=1400&q=80' },
+      { id: 'c3', type: 'image', title: 'Golden Hour Luxury', subtitle: 'Long-lasting Eau de Parfum crafted to leave an impression.', url: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=1400&q=80' },
+    ];
+
+    const DEFAULT_SETTINGS = {
+      email: 'maisonpresi@gmail.com',
+      phone: '+254 716 051865',
+      till: '4552800',
+      deliveryFee: 300,
+      instagram: 'https://www.instagram.com/misspresidentke_?evlk=MW52eDZ6bmhsbmM3cA==',
+      tiktok: 'https://www.tiktok.com/@maisonpresi_ke?is_from_webapp=1&sender_device=pc',
+      facebook: 'https://www.facebook.com/search/top?q=maison%20presi',
+      adminPin: '2580',
+    };
+
+    window.state = {
+      products: safeStorage.get('mp_products', DEFAULT_PRODUCTS),
+      carousel: safeStorage.get('mp_carousel', DEFAULT_CAROUSEL),
+      settings: { ...DEFAULT_SETTINGS, ...safeStorage.get('mp_settings', {}) },
+      orders: safeStorage.get('mp_orders', []),
+      users: safeStorage.get('mp_users', []),
+      currentUser: safeStorage.get('mp_current_user', null),
+      adminUnlocked: false,
+    };
+
+    function persist() {
+      safeStorage.set('mp_products', window.state.products);
+      safeStorage.set('mp_carousel', window.state.carousel);
+      safeStorage.set('mp_settings', window.state.settings);
+      safeStorage.set('mp_orders', window.state.orders);
+      safeStorage.set('mp_users', window.state.users);
+    }
+
+    const showToast = (msg, type = 'info') => {
+      const box = document.getElementById('toast-container');
+      if (!box) return;
+      const el = document.createElement('div');
+      const color = type === 'success' ? 'bg-green-600' : type === 'warning' ? 'bg-amber-600' : 'bg-presi-purple';
+      el.className = `${color} text-white px-4 py-2.5 rounded-2xl shadow-lg text-xs font-semibold`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    };
+    const addNotification = (text) => {
+      window.state.notifications = window.state.notifications || [];
+      window.state.notifications.unshift({ id: 'n_' + Date.now(), text, read: false });
+      persist();
+    };
+    const formatKES = n => 'KES ' + Number(n || 0).toLocaleString();
+
+    // ==================== ADMIN AUTH ====================
+    window.verifyAdminPin = function() {
+      const pin = document.getElementById('admin-pin-input').value.trim();
+      if (pin === (window.state.settings.adminPin || '2580')) {
+        window.state.adminUnlocked = true;
+        persist();
+        document.getElementById('admin-login-view').classList.add('hidden');
+        document.getElementById('admin-dashboard-view').classList.remove('hidden');
+        renderAdminAll();
+      } else {
+        const err = document.getElementById('admin-login-error');
+        err.textContent = 'Invalid Admin PIN.';
+        err.classList.remove('hidden');
+      }
+    };
+    window.lockAdminPortal = function() {
+      window.state.adminUnlocked = false;
+      persist();
+      document.getElementById('admin-dashboard-view').classList.add('hidden');
+      document.getElementById('admin-login-view').classList.remove('hidden');
+      document.getElementById('admin-pin-input').value = '';
+    };
+
+    document.getElementById('admin-login-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      verifyAdminPin();
+    });
+
+    // ==================== RENDER ADMIN ====================
+    window.renderAdminAll = function() {
+      renderKPIs();
+      renderFinanceChart();
+      checkLowStock();
+      renderAdminProducts();
+      renderAdminCarousel();
+      renderAdminOrders();
+      renderAdminUsers();
+      populateSettingsForm();
+    };
+
+    function renderKPIs() {
+      const rev = window.state.orders.reduce((s, o) => s + Number(o.total || 0), 0);
+      const cogs = window.state.orders.reduce((s, o) => s + Number(o.cogs || Math.round(o.total * 0.55)), 0);
+      const profit = Math.max(0, rev - cogs);
+      const el = document.getElementById('admin-kpi');
+      if (!el) return;
+      el.innerHTML = [
+        { label: 'Total Revenue', val: formatKES(rev), c: 'text-presi-purple' },
+        { label: 'Net Profit', val: formatKES(profit), c: 'text-green-600' },
+        { label: 'Est. Loss / COGS', val: formatKES(cogs), c: 'text-red-500' },
+        { label: 'Total Orders', val: window.state.orders.length, c: 'text-purple-950' },
+      ].map(k => `<div class="bg-white p-5 rounded-2xl border border-purple-100"><p class="text-xs text-gray-500">${k.label}</p><p class="text-2xl font-bold ${k.c} mt-1">${k.val}</p></div>`).join('');
+    }
+
+    function checkLowStock() {
+      const low = window.state.products.filter(p => p.stock < 4);
+      const banner = document.getElementById('admin-low-stock-banner');
+      const text = document.getElementById('admin-low-stock-text');
+      if (banner && text) {
+        if (low.length) {
+          banner.classList.remove('hidden');
+          text.textContent = low.map(p => `${p.name} (${p.stock} left)`).join(', ');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+    }
+
+    window.sendLowStockEmail = function() {
+      const low = window.state.products.filter(p => p.stock < 4);
+      const body = encodeURIComponent('Low stock items (< 4 remaining):\n' + low.map(p => `- ${p.name}: ${p.stock} left`).join('\n'));
+      window.location.href = `mailto:${window.state.settings.email}?subject=Maison%20Presi%20Low%20Stock%20Alert&body=${body}`;
+    };
+
+    let financeChartInstance = null;
+    function renderFinanceChart() {
+      const ctx = document.getElementById('financeChart');
+      if (!ctx || typeof Chart === 'undefined') return;
+      const rev = window.state.orders.reduce((s, o) => s + Number(o.total || 0), 0);
+      const cogs = window.state.orders.reduce((s, o) => s + Number(o.cogs || Math.round(o.total * 0.55)), 0);
+      const profit = Math.max(0, rev - cogs);
+      document.getElementById('kpi-revenue')?.textContent ? null : null;
+      if (financeChartInstance) financeChartInstance.destroy();
+      financeChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Revenue', 'Net Profit', 'Est. Loss / COGS'],
+          datasets: [{ label: 'KES', data: [rev, profit, cogs], backgroundColor: ['#5B2182', '#16A34A', '#EF4444'], borderRadius: 10 }],
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } },
+      });
+    }
+
+    window.switchAdminTab = function(tab) {
+      document.querySelectorAll('.admin-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.admin-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`admin-tab-${tab}`)?.classList.remove('hidden');
+      if (tab === 'overview') renderFinanceChart();
+    };
+
+    // Products
+    window.renderAdminProducts = function() {
+      document.getElementById('admin-products-list').innerHTML = window.state.products.map(p => `
+        <div class="bg-white p-3 rounded-2xl border border-purple-100 flex items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-3 min-w-0"><img src="${p.image}" class="w-10 h-10 rounded-lg object-cover" /><span class="font-bold truncate">${p.name}</span><span class="text-gray-400">Stock: ${p.stock}</span></div>
+          <div class="flex gap-2"><button onclick="editProductAdmin('${p.id}')" class="px-3 py-1 rounded-full bg-presi-blush text-presi-purple font-semibold">Edit</button><button onclick="deleteProductAdmin('${p.id}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Delete</button></div>
+        </div>
+      `).join('');
+    };
+    window.editProductAdmin = function(id) {
+      const p = window.state.products.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('prod-edit-id').value = p.id;
+      document.getElementById('prod-name').value = p.name;
+      document.getElementById('prod-category').value = p.category;
+      document.getElementById('prod-price').value = p.price;
+      document.getElementById('prod-cost').value = p.cost || 0;
+      document.getElementById('prod-stock').value = p.stock;
+      document.getElementById('prod-image').value = p.image;
+      document.getElementById('prod-desc').value = p.description;
+      switchAdminTab('products');
+    };
+    window.deleteProductAdmin = function(id) {
+      window.state.products = window.state.products.filter(p => p.id !== id);
+      persist();
+      renderAdminProducts();
+      checkLowStock();
+      showToast('Product deleted.', 'info');
+    };
+    window.resetProductForm = function() { document.getElementById('prod-edit-id').value = ''; };
+    window.saveProductFromAdmin = function(e) {
+      e.preventDefault();
+      const editId = document.getElementById('prod-edit-id').value;
+      const data = {
+        id: editId || 'p_' + Date.now(),
+        name: document.getElementById('prod-name').value.trim(),
+        category: document.getElementById('prod-category').value,
+        price: Number(document.getElementById('prod-price').value),
+        cost: Number(document.getElementById('prod-cost').value),
+        stock: Number(document.getElementById('prod-stock').value),
+        image: document.getElementById('prod-image').value.trim() || 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=800&q=80',
+        description: document.getElementById('prod-desc').value.trim() || 'Luxury Maison Presi item.',
+      };
+      if (editId) {
+        const idx = window.state.products.findIndex(p => p.id === editId);
+        if (idx > -1) window.state.products[idx] = data;
+      } else {
+        window.state.products.unshift(data);
+      }
+      persist();
+      resetProductForm();
+      renderAdminProducts();
+      checkLowStock();
+      showToast('Product saved.', 'success');
+    };
+
+    // Carousel
+    window.renderAdminCarousel = function() {
+      document.getElementById('admin-carousel-list').innerHTML = window.state.carousel.map(c => `
+        <div class="bg-white p-3 rounded-2xl border border-purple-100 flex items-center justify-between text-xs">
+          <div><p class="font-bold text-purple-950">${c.title}</p><p class="text-gray-400 uppercase">${c.type}</p></div>
+          <button onclick="deleteCarouselSlide('${c.id}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Remove</button>
+        </div>
+      `).join('');
+    };
+    window.addCarouselSlide = function(e) {
+      e.preventDefault();
+      window.state.carousel.push({
+        id: 'c_' + Date.now(),
+        title: document.getElementById('slide-title').value.trim(),
+        subtitle: document.getElementById('slide-subtitle').value.trim(),
+        type: document.getElementById('slide-type').value,
+        url: document.getElementById('slide-url').value.trim(),
+      });
+      persist();
+      renderAdminCarousel();
+      e.target.reset();
+      showToast('Carousel slide added.', 'success');
+    };
+    window.deleteCarouselSlide = function(id) {
+      window.state.carousel = window.state.carousel.filter(s => s.id !== id);
+      persist();
+      renderAdminCarousel();
+    };
+    window.toggleSlideUploadUI = function() {
+      const isVid = document.getElementById('slide-type').value === 'video';
+      document.getElementById('slide-upload-label')?.classList.toggle('hidden', isVid);
+    };
+
+    // Orders - categorized by status
+    window.renderAdminOrders = function() {
+      const container = document.getElementById('admin-orders-list');
+      const statuses = [
+        { key: 'Pending Payment', label: 'Awaiting Payment', color: 'text-amber-700 bg-amber-50', border: 'border-amber-200' },
+        { key: 'Paid', label: 'Paid - Ready for Dispatch', color: 'text-green-700 bg-green-50', border: 'border-green-200' },
+        { key: 'Dispatched', label: 'Dispatched / In Transit', color: 'text-blue-700 bg-blue-50', border: 'border-blue-200' },
+        { key: 'Delivered', label: 'Delivered', color: 'text-emerald-700 bg-emerald-50', border: 'border-emerald-200' },
+        { key: 'Cancelled', label: 'Cancelled / Terminated', color: 'text-red-700 bg-red-50', border: 'border-red-200' },
+      ];
+      let html = '';
+      statuses.forEach(s => {
+        const list = window.state.orders.filter(o => o.status === s.key);
+        if (!list.length) return;
+        html += `<div class="mb-6"><div class="flex items-center justify-between mb-3"><span class="text-xs font-bold uppercase tracking-wider ${s.color}">${s.label} (${list.length})</span></div><div class="space-y-2">`;
+        list.forEach(o => {
+          const isPending = o.status === 'Pending Payment';
+          const isPaid = o.status === 'Paid';
+          html += `<div class="bg-white p-3 rounded-2xl border ${s.border} flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="min-w-0"><strong class="text-purple-950">${o.id}</strong> • ${o.customerName} • ${formatKES(o.total)} • ${o.method}</div>
+            <div class="flex items-center gap-2 flex-wrap">`;
+          if (isPending && o.method === 'WhatsApp') {
+            html += `<button onclick="confirmWhatsAppPayment('${o.id}')" class="px-3 py-1 rounded-full bg-presi-purple text-white text-xs font-bold">Confirm Payment</button>`;
+          } else if (isPending && o.method === 'M-Pesa STK') {
+            html += `<span class="px-2 py-0.5 rounded-full text-[10px] text-amber-600 bg-amber-100">Awaiting M-Pesa</span>`;
+          } else if (isPaid) {
+            html += `<select onchange="updateOrderStatusAdmin('${o.id}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
+              ${['Dispatched', 'Delivered', 'Cancelled'].map(st => `<option ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>`;
+          } else if (o.status === 'Dispatched') {
+            html += `<select onchange="updateOrderStatusAdmin('${o.id}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
+              ${['Delivered', 'Cancelled'].map(st => `<option ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>`;
+          } else {
+            html += `<span class="px-2 py-0.5 rounded-full text-[10px] ${o.status === 'Delivered' ? 'text-emerald-600 bg-emerald-100' : 'text-red-600 bg-red-100'}">${o.status}</span>`;
+          }
+          html += `</div></div>`;
+        });
+        html += `</div></div>`;
+      });
+      if (!html) html = '<p class="text-xs text-gray-400 text-center py-6">No orders yet.</p>';
+      container.innerHTML = html;
+    };
+
+    window.confirmWhatsAppPayment = function(id) {
+      const o = window.state.orders.find(x => x.id === id);
+      if (!o) return;
+      if (confirm(`Confirm payment for Order ${id} (${formatKES(o.total)}) via WhatsApp?`)) {
+        o.paymentConfirmed = true;
+        o.status = 'Paid';
+        persist();
+        addNotification(`WhatsApp payment confirmed for Order ${id}.`);
+        renderAdminOrders();
+        showToast(`Order ${id} confirmed and moved to Paid.`, 'success');
+      }
+    };
+
+    window.updateOrderStatusAdmin = function(id, status) {
+      const o = window.state.orders.find(x => x.id === id);
+      if (o) {
+        o.status = status;
+        persist();
+        addNotification(`Order ${id} status updated to ${status}.`);
+        renderAdminOrders();
+        showToast(`Order ${id} → ${status}`, 'success');
+      }
+    };
+
+    // Users
+    window.renderAdminUsers = function() {
+      document.getElementById('admin-users-list').innerHTML = window.state.users.map(u => `
+        <div class="bg-white p-3 rounded-2xl border border-purple-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div><strong>${u.name}</strong> (${u.email})</div>
+          <div class="flex items-center gap-2">
+            <select onchange="updateUserRoleAdmin('${u.id}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
+              <option ${u.role === 'Customer' ? 'selected' : ''}>Customer</option>
+              <option ${u.role === 'Admin' ? 'selected' : ''}>Admin</option>
+            </select>
+            <button onclick="deleteUserAdmin('${u.id}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Remove</button>
+          </div>
+        </div>
+      `).join('');
+    };
+    window.updateUserRoleAdmin = function(id, role) {
+      const u = window.state.users.find(x => x.id === id);
+      if (u) { u.role = role; persist(); showToast('User updated.', 'success'); }
+    };
+    window.deleteUserAdmin = function(id) {
+      window.state.users = window.state.users.filter(u => u.id !== id);
+      persist();
+      renderAdminUsers();
+    };
+
+    // Settings
+    function populateSettingsForm() {
+      const s = window.state.settings;
+      document.getElementById('set-email').value = s.email || '';
+      document.getElementById('set-phone').value = s.phone || '';
+      document.getElementById('set-till').value = s.till || '';
+      document.getElementById('set-delivery').value = s.deliveryFee || 0;
+      document.getElementById('set-ig').value = s.instagram || '';
+      document.getElementById('set-tt').value = s.tiktok || '';
+      document.getElementById('set-fb').value = s.facebook || '';
+    }
+    window.saveAdminSettings = function(e) {
+      e.preventDefault();
+      const s = window.state.settings;
+      s.email = document.getElementById('set-email').value.trim() || s.email;
+      s.phone = document.getElementById('set-phone').value.trim() || s.phone;
+      s.till = document.getElementById('set-till').value.trim() || s.till;
+      s.deliveryFee = Number(document.getElementById('set-delivery').value || 0);
+      s.instagram = document.getElementById('set-ig').value.trim() || s.instagram;
+      s.tiktok = document.getElementById('set-tt').value.trim() || s.tiktok;
+      s.facebook = document.getElementById('set-fb').value.trim() || s.facebook;
+      persist();
+      showToast('Settings saved.', 'success');
+    };
+
+    // Image upload (URL or device)
+    window.handleImageFileUpload = function(e, targetId) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { document.getElementById(targetId).value = reader.result; };
+      reader.readAsDataURL(file);
+    };
+
+    // ==================== INIT ====================
+    // If already unlocked, show dashboard; otherwise show login
+    if (window.state.adminUnlocked) {
+      document.getElementById('admin-login-view').classList.add('hidden');
+      document.getElementById('admin-dashboard-view').classList.remove('hidden');
+      renderAdminAll();
+    }
+  </script>
+</body>
+</html>

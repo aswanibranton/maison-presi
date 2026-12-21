@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maison Presi — Fragrance • Beauty • Lifestyle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              serif: ['"Playfair Display"', 'Georgia', 'serif'],
+              sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            },
+            colors: {
+              presi: {
+                purple: '#5B2182',
+                darkpurple: '#3B0E5A',
+                pink: '#E0528A',
+                blush: '#FDF2F8',
+              },
+            },
+          },
+        },
+      };
+    }
+  </script>
+  <style>
+    :root {
+      --bg-page: #FBF6FA;
+      --bg-card: #FFFFFF;
+      --text-main: #1F1A24;
+      --presi-purple: #5B2182;
+      --presi-pink: #E0528A;
+    }
+    html.dark {
+      --bg-page: #120B18;
+      --bg-card: #1E1329;
+      --text-main: #F5EEF8;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .font-serif { font-family: 'Playfair Display', Georgia, serif; }
+    .hidden { display: none !important; }
+    html.dark .bg-white { background-color: #1E1329 !important; color: #F5EEF8 !important; }
+    html.dark .bg-presi-blush, html.dark .bg-presi-blush\/60, html.dark .bg-presi-blush\/50 { background-color: #2A193A !important; }
+    html.dark .text-purple-950 { color: #F3E5F5 !important; }
+    html.dark .text-gray-600, html.dark .text-gray-500 { color: #C9B8D6 !important; }
+    html.dark .border-purple-100, html.dark .border-purple-200 { border-color: #3D2454 !important; }
+    .nav-active { color: #E0528A !important; font-weight: 700; }
+    /* Water-drop ripple animation for floating WhatsApp button */
+    @keyframes water-ripple {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
+      70% { box-shadow: 0 0 0 20px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    .whatsapp-ripple {
+      animation: water-ripple 2s infinite ease-out;
+      position: relative;
+    }
+    .whatsapp-ripple::after {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      border: 2px solid rgba(34, 197, 94, 0.4);
+      transform: translate(-50%, -50%) scale(0);
+      animation: water-expand 2s infinite ease-out;
+    }
+    @keyframes water-expand {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- ==================== STICKY NAVBAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-purple-100 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <a href="#home" onclick="switchPage('home'); return false;" class="flex items-center gap-2.5 flex-shrink-0">
+        <svg class="w-10 h-10" viewBox="0 0 64 64" fill="none" aria-label="Maison Presi MP Logo">
+          <rect x="27" y="4" width="10" height="6" rx="2" fill="#E0528A" />
+          <rect x="29" y="10" width="6" height="4" fill="#5B2182" />
+          <path d="M21 16C12 21 8 30 9 41C10 49 15 55 21 58" stroke="#5B2182" stroke-width="2.5" stroke-linecap="round" />
+          <path d="M43 16C52 21 56 30 55 41C54 49 49 55 43 58" stroke="#E0528A" stroke-width="2.5" stroke-linecap="round" />
+          <text x="14" y="43" font-family="Playfair Display, serif" font-weight="700" font-size="22" fill="#5B2182">M</text>
+          <text x="33" y="45" font-family="Playfair Display, serif" font-weight="700" font-size="22" fill="#E0528A">P</text>
+        </svg>
+        <div class="leading-tight">
+          <div class="font-serif text-lg sm:text-xl font-bold tracking-wide">
+            <span class="text-presi-purple">MAISON</span> <span class="text-presi-pink">PRESI</span>
+          </div>
+          <div class="text-[9px] tracking-[0.18em] text-presi-purple font-semibold uppercase">
+            FRAGRANCE • BEAUTY • LIFESTYLE
+          </div>
+        </div>
+      </a>
+
+      <!-- Center Nav Links -->
+      <nav class="flex items-center gap-3 sm:gap-6 text-xs sm:text-sm font-medium text-purple-950 overflow-x-auto">
+        <button id="nav-home" onclick="switchPage('home')" class="hover:text-presi-pink transition nav-active whitespace-nowrap">Home</button>
+        <button id="nav-shop" onclick="switchPage('shop')" class="hover:text-presi-pink transition whitespace-nowrap">Shop</button>
+        <button id="nav-about" onclick="switchPage('about')" class="hover:text-presi-pink transition whitespace-nowrap">About Us</button>
+        <button id="nav-contact" onclick="switchPage('contact')" class="hover:text-presi-pink transition whitespace-nowrap">Contact</button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <!-- Auth-Gated Notifications Icon -->
+        <div id="notif-wrapper" class="relative hidden">
+          <button onclick="toggleNotifDropdown()" aria-label="Notifications" class="relative w-9 h-9 rounded-full bg-presi-blush text-presi-purple flex items-center justify-center hover:bg-purple-100 transition">
+            <i class="fa-regular fa-bell text-sm"></i>
+            <span id="notif-badge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-presi-pink text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+          <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-purple-100 p-3 z-50">
+            <div class="flex items-center justify-between pb-2 border-b border-purple-100">
+              <span class="text-xs font-bold text-purple-950">Notifications</span>
+              <button onclick="markAllNotifsRead()" class="text-[11px] text-presi-pink font-semibold hover:underline">Mark all read</button>
+            </div>
+            <div id="notif-list" class="max-h-60 overflow-y-auto divide-y divide-purple-50 text-xs mt-1"></div>
+          </div>
+        </div>
+
+        <!-- Auth-Gated Account & Settings -->
+        <div id="account-wrapper" class="relative hidden flex items-center gap-1.5">
+          <button onclick="toggleAccountDropdown()" class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-presi-blush text-presi-purple hover:bg-purple-100 transition">
+            <span id="account-avatar" class="w-7 h-7 rounded-full bg-gradient-to-br from-presi-purple to-presi-pink text-white text-xs font-bold flex items-center justify-center">U</span>
+            <span id="account-label" class="hidden sm:inline text-xs font-semibold max-w-[90px] truncate">Account</span>
+          </button>
+          <button onclick="toggleSettingsDropdown()" aria-label="Settings" class="w-9 h-9 rounded-full bg-presi-blush text-presi-purple flex items-center justify-center hover:bg-purple-100 transition">
+            <i class="fa-solid fa-gear text-sm"></i>
+          </button>
+
+          <div id="account-dropdown" class="hidden absolute right-0 top-11 w-56 bg-white rounded-2xl shadow-xl border border-purple-100 p-2 z-50 text-xs">
+            <div class="px-3 py-2 border-b border-purple-100">
+              <p id="dropdown-name" class="font-bold text-purple-950 truncate">User</p>
+              <p id="dropdown-email" class="text-[11px] text-gray-500 truncate"></p>
+            </div>
+            <button onclick="openMyOrdersModal()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-presi-blush flex items-center gap-2 mt-1">
+              <i class="fa-solid fa-box-open text-presi-purple"></i> My Orders
+            </button>
+            <button onclick="openAccountSettingsModal()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-presi-blush flex items-center gap-2">
+              <i class="fa-solid fa-user-pen text-presi-purple"></i> Account Settings
+            </button>
+            <button onclick="handleSignOut()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-red-50 text-red-600 font-semibold flex items-center gap-2 mt-1 border-t border-purple-100 pt-2">
+              <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+            </button>
+          </div>
+
+          <div id="settings-dropdown" class="hidden absolute right-0 top-11 w-52 bg-white rounded-2xl shadow-xl border border-purple-100 p-2 z-50 text-xs">
+            <p class="px-3 py-1.5 font-bold text-purple-950 border-b border-purple-100">Display Settings</p>
+            <button onclick="toggleTheme()" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-presi-blush flex items-center justify-between mt-1">
+              <span class="flex items-center gap-2"><i id="theme-icon" class="fa-solid fa-moon text-presi-purple"></i> <span id="theme-label">Dark Mode</span></span>
+              <span id="theme-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-presi-purple">OFF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Guest Sign In / Register Buttons -->
+        <div id="guest-auth-buttons" class="flex items-center gap-1.5">
+          <button onclick="openAuthModal('login')" class="px-4 py-2 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-semibold shadow-sm transition">
+            <i class="fa-regular fa-user mr-1"></i> Sign In
+          </button>
+          <button onclick="openAuthModal('register')" class="hidden sm:inline-flex px-3.5 py-2 rounded-full border border-purple-200 text-presi-purple hover:bg-presi-blush text-xs font-semibold transition">
+            Register
+          </button>
+        </div>
+
+        <!-- Shopping Bag Button -->
+        <button onclick="openCartDrawer()" aria-label="Shopping Bag" class="relative w-10 h-10 rounded-full bg-presi-blush text-presi-purple flex items-center justify-center hover:bg-purple-100 transition">
+          <i class="fa-solid fa-bag-shopping text-sm"></i>
+          <span id="cart-count" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-presi-pink text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== HOME PAGE ==================== -->
+  <main id="page-home" class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-10">
+    <!-- Compact Hero Image & Video Carousel -->
+    <section class="relative w-full h-[270px] sm:h-[360px] lg:h-[400px] rounded-3xl overflow-hidden shadow-lg bg-[#2B0B42]">
+      <div id="carousel-media-container" class="w-full h-full relative"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent pointer-events-none"></div>
+      <div class="absolute bottom-6 left-6 right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 z-10">
+        <div class="text-white max-w-xl">
+          <h1 id="carousel-title" class="font-serif text-2xl sm:text-4xl font-bold leading-tight drop-shadow">Maison Presi Signature Scents</h1>
+          <p id="carousel-subtitle" class="text-xs sm:text-sm text-white/90 mt-1">Curated fragrances &amp; radiant skincare for men and ladies.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="carousel-mute-btn" onclick="toggleCarouselMute()" class="hidden px-3 py-1.5 rounded-full bg-black/50 hover:bg-black/70 text-white text-xs backdrop-blur transition">
+            <i class="fa-solid fa-volume-xmark"></i>
+          </button>
+          <button onclick="switchPage('shop')" class="px-5 py-2 rounded-full bg-presi-pink hover:bg-pink-600 text-white text-xs sm:text-sm font-semibold shadow transition">
+            Explore Shop
+          </button>
+        </div>
+      </div>
+      <button onclick="prevSlide()" aria-label="Previous slide" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-purple-950 flex items-center justify-center shadow z-10">
+        <i class="fa-solid fa-chevron-left text-xs"></i>
+      </button>
+      <button onclick="nextSlide()" aria-label="Next slide" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-purple-950 flex items-center justify-center shadow z-10">
+        <i class="fa-solid fa-chevron-right text-xs"></i>
+      </button>
+      <div id="carousel-dots" class="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10"></div>
+    </section>
+
+    <!-- Signature Collection Preview -->
+    <section class="space-y-5">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <p class="text-[11px] font-bold tracking-[0.2em] uppercase text-presi-pink">SIGNATURE COLLECTION</p>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-purple-950 mt-0.5">Our Luxury Catalogue</h2>
+          <p class="text-xs sm:text-sm text-gray-500">Authentic perfumes, silk lotions, and beauty essentials for men &amp; ladies.</p>
+        </div>
+        <div id="category-pills" class="flex flex-wrap gap-2"></div>
+      </div>
+      <div id="home-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+    </section>
+  </main>
+
+  <!-- ==================== FULL SHOP PAGE ==================== -->
+  <section id="page-shop" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h2 class="font-serif text-3xl font-bold text-purple-950">Full Fragrance &amp; Beauty Shop</h2>
+        <p class="text-sm text-gray-500">Filter by category, search scent notes, or order directly via M-Pesa &amp; WhatsApp.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <input id="shop-search" oninput="renderProducts()" type="text" placeholder="Search perfumes, lotions..." class="px-4 py-2 rounded-full border border-purple-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-presi-pink" />
+        <select id="shop-sort" onchange="renderProducts()" class="px-4 py-2 rounded-full border border-purple-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-presi-pink">
+          <option value="featured">Sort: Featured</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+        </select>
+      </div>
+    </div>
+    <div id="shop-category-pills" class="flex flex-wrap gap-2"></div>
+    <div id="shop-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+  </section>
+
+  <!-- ==================== ABOUT US PAGE ==================== -->
+  <section id="page-about" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+    <div class="bg-white rounded-3xl p-6 sm:p-10 border border-purple-100 shadow-sm space-y-6">
+      <div class="text-center max-w-2xl mx-auto space-y-2">
+        <p class="text-xs font-bold tracking-[0.2em] uppercase text-presi-pink">OUR STORY</p>
+        <h2 class="font-serif text-3xl sm:text-4xl font-bold text-purple-950">About Maison Presi</h2>
+        <p class="text-sm text-gray-600 leading-relaxed">
+          Maison Presi is your fragrance and beauty destination in Nairobi—crafting unforgettable scent experiences and nourishing skincare rituals for both men and women.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+        <div class="p-5 rounded-2xl bg-presi-blush/60 border border-purple-100 text-center">
+          <i class="fa-solid fa-envelope text-presi-purple text-xl mb-2"></i>
+          <p class="text-xs font-bold uppercase text-purple-950">Business Email</p>
+          <p id="about-email-text" class="text-xs text-gray-600 mt-1">maisonpresi@gmail.com</p>
+          <a id="about-email-btn" href="mailto:maisonpresi@gmail.com" class="inline-block mt-3 px-4 py-1.5 rounded-full bg-presi-pink text-white text-xs font-semibold hover:bg-pink-600 transition">Email Us</a>
+        </div>
+        <div class="p-5 rounded-2xl bg-presi-blush/60 border border-purple-100 text-center">
+          <i class="fa-brands fa-whatsapp text-green-600 text-2xl mb-2"></i>
+          <p class="text-xs font-bold uppercase text-purple-950">WhatsApp Concierge</p>
+          <p id="about-phone-text" class="text-xs text-gray-600 mt-1">+254 716 051865</p>
+          <a id="about-wa-link" href="https://wa.me/254716051865" target="_blank" class="inline-block mt-3 px-4 py-1.5 rounded-full bg-green-600 text-white text-xs font-semibold hover:bg-green-700 transition">Chat Now</a>
+        </div>
+        <div class="p-5 rounded-2xl bg-presi-blush/60 border border-purple-100 text-center">
+          <i class="fa-solid fa-mobile-screen-button text-presi-purple text-xl mb-2"></i>
+          <p class="text-xs font-bold uppercase text-purple-950">M-Pesa Till</p>
+          <p id="about-till-text" class="text-sm font-bold text-presi-purple mt-1">4552800</p>
+          <p class="text-[11px] text-gray-500 mt-1">Auto STK prompt at checkout</p>
+        </div>
+      </div>
+
+      <!-- Social Media Icons -->
+      <div class="pt-6 border-t border-purple-100 text-center">
+        <h3 class="font-serif text-xl font-bold text-purple-950">Connect With Us</h3>
+        <p class="text-xs text-gray-500 mt-1">Follow Maison Presi for new scent drops, beauty tips &amp; exclusive offers.</p>
+        <div class="flex items-center justify-center gap-4 mt-4">
+          <a id="about-ig" href="https://www.instagram.com/misspresidentke_?evlk=MW52eDZ6bmhsbmM3cA==" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="w-11 h-11 rounded-full bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 text-white flex items-center justify-center text-lg shadow-md hover:scale-110 transition">
+            <i class="fa-brands fa-instagram"></i>
+          </a>
+          <a id="about-tt" href="https://www.tiktok.com/@maisonpresi_ke?is_from_webapp=1&sender_device=pc" target="_blank" rel="noopener noreferrer" aria-label="TikTok" class="w-11 h-11 rounded-full bg-gray-900 text-white flex items-center justify-center text-lg shadow-md hover:scale-110 transition">
+            <i class="fa-brands fa-tiktok"></i>
+          </a>
+          <a id="about-fb" href="https://www.facebook.com/search/top?q=maison%20presi" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="w-11 h-11 rounded-full bg-blue-600 text-white flex items-center justify-center text-lg shadow-md hover:scale-110 transition">
+            <i class="fa-brands fa-facebook-f"></i>
+          </a>
+          <a id="about-wa-icon" href="https://wa.me/254716051865" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" class="w-11 h-11 rounded-full bg-green-500 text-white flex items-center justify-center text-lg shadow-md hover:scale-110 transition">
+            <i class="fa-brands fa-whatsapp"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- FAQ Accordion -->
+      <div class="pt-6 border-t border-purple-100 space-y-3">
+        <h3 class="font-serif text-xl font-bold text-purple-950 text-center">Frequently Asked Questions</h3>
+        <div class="max-w-2xl mx-auto space-y-2 text-xs sm:text-sm">
+          <details class="group p-4 rounded-2xl bg-presi-blush/60 border border-purple-100">
+            <summary class="font-semibold text-purple-950 cursor-pointer flex justify-between items-center">
+              Are all Maison Presi perfumes authentic?
+              <i class="fa-solid fa-chevron-down text-[10px] text-presi-purple transition group-open:rotate-180"></i>
+            </summary>
+            <p class="text-gray-600 mt-2 leading-relaxed">Yes, 100%. Every fragrance and lotion is carefully sourced and quality-checked before dispatch.</p>
+          </details>
+          <details class="group p-4 rounded-2xl bg-presi-blush/60 border border-purple-100">
+            <summary class="font-semibold text-purple-950 cursor-pointer flex justify-between items-center">
+              How does delivery work and how long does it take?
+              <i class="fa-solid fa-chevron-down text-[10px] text-presi-purple transition group-open:rotate-180"></i>
+            </summary>
+            <p class="text-gray-600 mt-2 leading-relaxed">We offer same-day delivery within Nairobi and next-day courier delivery countrywide. Your exact delivery fee is shown in your bag before checkout.</p>
+          </details>
+          <details class="group p-4 rounded-2xl bg-presi-blush/60 border border-purple-100">
+            <summary class="font-semibold text-purple-950 cursor-pointer flex justify-between items-center">
+              Can I track my order or use a promo code?
+              <i class="fa-solid fa-chevron-down text-[10px] text-presi-purple transition group-open:rotate-180"></i>
+            </summary>
+            <p class="text-gray-600 mt-2 leading-relaxed">Yes! Use promo code <strong>PRESI10</strong> for 10% off or <strong>FREEDEL</strong> for free delivery at checkout. Track any order anytime using the "Track Order" button in the footer.</p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CONTACT PAGE ==================== -->
+  <section id="page-contact" class="hidden max-w-4xl mx-auto px-4 sm:px-6 py-10">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-purple-100 shadow-sm space-y-5">
+      <h2 class="font-serif text-3xl font-bold text-purple-950">Contact Maison Presi</h2>
+      <p class="text-sm text-gray-500">Send us a direct message or reach out via WhatsApp and Email.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <input id="contact-name" placeholder="Your Name" class="px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+        <input id="contact-phone" placeholder="Phone / WhatsApp" class="px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+      </div>
+      <textarea id="contact-msg" rows="4" placeholder="How can we help you?" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm"></textarea>
+      <div class="flex flex-wrap gap-3">
+        <button onclick="sendContactWhatsApp()" class="px-5 py-2.5 rounded-full bg-green-600 hover:bg-green-700 text-white text-sm font-semibold">
+          <i class="fa-brands fa-whatsapp mr-1"></i> Send on WhatsApp
+        </button>
+        <a id="contact-mail-btn" href="mailto:maisonpresi@gmail.com" class="px-5 py-2.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-sm font-semibold">
+          <i class="fa-solid fa-envelope mr-1"></i> Email Us
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-presi-darkpurple text-white mt-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div>
+        <h3 class="font-serif text-2xl font-bold">MAISON PRESI</h3>
+        <p class="text-[11px] tracking-[0.2em] text-pink-300 uppercase mt-1">FRAGRANCE • BEAUTY • LIFESTYLE</p>
+        <p class="text-xs text-purple-200 mt-3 leading-relaxed">Your premier destination for authentic men's &amp; ladies' perfumes, luxury body lotions, and skincare.</p>
+      </div>
+      <div class="space-y-2 text-xs text-purple-100">
+        <h4 class="font-serif text-base font-semibold text-white mb-2">Contact &amp; Payment</h4>
+        <p><i class="fa-solid fa-envelope mr-2 text-pink-300"></i><span id="footer-email">maisonpresi@gmail.com</span></p>
+        <p><i class="fa-brands fa-whatsapp mr-2 text-green-400"></i><span id="footer-phone">+254 716 051865</span></p>
+        <p><i class="fa-solid fa-mobile-screen-button mr-2 text-pink-300"></i>M-Pesa Till Number: <strong id="footer-till">4552800</strong></p>
+        <a id="footer-email-btn" href="mailto:maisonpresi@gmail.com" class="inline-block mt-2 px-4 py-1.5 rounded-full bg-presi-pink hover:bg-pink-600 text-white text-xs font-semibold transition">
+          <i class="fa-solid fa-paper-plane mr-1"></i> Email Us
+        </a>
+      </div>
+      <div>
+        <h4 class="font-serif text-base font-semibold text-white mb-3">Follow Maison Presi</h4>
+        <div class="flex items-center gap-3">
+          <a id="footer-ig" href="https://www.instagram.com/misspresidentke_?evlk=MW52eDZ6bmhsbmM3cA==" target="_blank" class="w-9 h-9 rounded-full bg-white/15 hover:bg-presi-pink text-white flex items-center justify-center transition"><i class="fa-brands fa-instagram"></i></a>
+          <a id="footer-tt" href="https://www.tiktok.com/@maisonpresi_ke?is_from_webapp=1&sender_device=pc" target="_blank" class="w-9 h-9 rounded-full bg-white/15 hover:bg-presi-pink text-white flex items-center justify-center transition"><i class="fa-brands fa-tiktok"></i></a>
+          <a id="footer-fb" href="https://www.facebook.com/search/top?q=maison%20presi" target="_blank" class="w-9 h-9 rounded-full bg-white/15 hover:bg-presi-pink text-white flex items-center justify-center transition"><i class="fa-brands fa-facebook-f"></i></a>
+        </div>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button onclick="openTrackOrderModal()" class="px-4 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
+            <i class="fa-solid fa-location-crosshairs mr-1"></i> Track Order
+          </button>
+          <button onclick="openWishlistModal()" class="px-4 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
+            <i class="fa-regular fa-heart mr-1"></i> Saved (<span id="wishlist-count">0</span>)
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="border-t border-white/10 py-4 px-6 text-center text-xs text-purple-200 flex flex-col sm:flex-row items-center justify-between max-w-7xl mx-auto gap-2">
+      <span>© 2026 Maison Presi. All rights reserved.</span>
+    </div>
+  </footer>
+
+  <!-- Floating WhatsApp Button -->
+  <a id="floating-whatsapp" href="https://wa.me/254716051865" target="_blank" aria-label="Order on WhatsApp" class="fixed bottom-5 left-5 z-40 w-13 h-13 p-3.5 rounded-full bg-green-500 hover:bg-green-600 text-white shadow-xl flex items-center justify-center text-2xl transition hover:scale-105 whatsapp-ripple">
+    <i class="fa-brands fa-whatsapp"></i>
+  </a>
+
+  <!-- ==================== CART DRAWER ==================== -->
+  <div id="cart-drawer" class="hidden fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-white h-full flex flex-col shadow-2xl">
+      <div class="p-5 border-b border-purple-100 flex items-center justify-between">
+        <h3 class="font-serif text-xl font-bold text-purple-950">Your Shopping Bag</h3>
+        <button onclick="closeCartDrawer()" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="cart-items-list" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+      <div class="p-5 border-t border-purple-100 space-y-3 bg-presi-blush">
+        <div class="flex gap-2">
+          <input id="promo-code-input" type="text" placeholder="Promo code (e.g. PRESI10)" class="flex-1 px-3 py-1.5 rounded-full border border-purple-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-presi-pink uppercase" />
+          <button onclick="applyPromoCode()" class="px-4 py-1.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-semibold transition">Apply</button>
+        </div>
+        <div id="promo-applied-row" class="hidden flex justify-between text-xs text-green-700 font-semibold">
+          <span id="promo-applied-label">Discount</span>
+          <span id="cart-discount">- KES 0</span>
+        </div>
+        <div class="flex justify-between text-xs text-gray-600"><span>Subtotal</span><span id="cart-subtotal">KES 0</span></div>
+        <div class="flex justify-between text-xs text-gray-600"><span>Delivery Fee</span><span id="cart-delivery">KES 300</span></div>
+        <div class="flex justify-between text-base font-bold text-purple-950"><span>Total</span><span id="cart-total">KES 0</span></div>
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button onclick="openCheckoutModal('mpesa')" class="py-3 rounded-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold">M-Pesa STK</button>
+          <button onclick="openCheckoutModal('whatsapp')" class="py-3 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold">WhatsApp Order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CHECKOUT MODAL ==================== -->
+  <div id="checkout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl font-bold text-purple-950">Complete Your Order</h3>
+        <button onclick="closeModal('checkout-modal')" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="flex gap-2">
+        <button id="pay-tab-mpesa" onclick="setPaymentMethod('mpesa')" class="flex-1 py-2 rounded-full bg-green-600 text-white text-xs font-bold">M-Pesa Prompt</button>
+        <button id="pay-tab-whatsapp" onclick="setPaymentMethod('whatsapp')" class="flex-1 py-2 rounded-full bg-purple-100 text-presi-purple text-xs font-bold">WhatsApp</button>
+      </div>
+      <input id="chk-name" placeholder="Full Name" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+      <input id="chk-phone" placeholder="M-Pesa Phone Number (e.g. 0716051865)" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+      <input id="chk-address" placeholder="Delivery Location (e.g. Westlands, Nairobi)" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+      <div id="mpesa-stk-box" class="hidden p-3.5 rounded-2xl bg-green-50 border border-green-200 text-xs text-green-900">
+        <p id="mpesa-stk-status" class="font-semibold">STK Prompt Sent to Your Phone</p>
+        <p class="mt-1">Amount: <strong id="chk-amount-prompt">KES 0</strong></p>
+        <p class="mt-1">Till: <strong id="chk-till-prompt">4552800</strong></p>
+        <p class="mt-1 text-green-600 font-semibold">Enter your M-Pesa PIN on your phone to complete payment.</p>
+        <div class="mt-3 flex gap-2">
+          <button onclick="confirmMpesaPayment()" class="flex-1 py-2 rounded-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold">Confirm Payment</button>
+          <button onclick="cancelMpesaOrder()" class="flex-1 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold">Cancel</button>
+        </div>
+        <p id="mpesa-stk-result" class="mt-2 text-xs"></p>
+      </div>
+      <div id="whatsapp-order-box" class="hidden p-3.5 rounded-2xl bg-presi-blush border border-purple-200 text-xs text-purple-900">
+        <p class="font-semibold">Order via WhatsApp</p>
+        <p class="mt-1">A pre-filled order message will open in WhatsApp. The admin will confirm your payment and move your order to Paid for dispatch.</p>
+        <div class="mt-2">
+          <button onclick="submitOrder()" class="flex-1 py-2 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold">Send Order on WhatsApp</button>
+        </div>
+      </div>
+      <button onclick="submitOrder()" id="confirm-order-btn" class="w-full py-3 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-sm font-bold">Confirm Order</button>
+    </div>
+  </div>
+
+  <!-- ==================== PRODUCT DETAIL MODAL ==================== -->
+  <div id="product-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-2">
+      <img id="pm-img" src="" alt="" class="w-full h-64 md:h-full object-cover" />
+      <div class="p-6 flex flex-col justify-between space-y-4">
+        <div>
+          <div class="flex justify-between items-start">
+            <span id="pm-cat" class="text-[10px] font-bold uppercase tracking-widest text-presi-pink"></span>
+            <button onclick="closeModal('product-modal')" class="p-1.5 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <h3 id="pm-name" class="font-serif text-2xl font-bold text-purple-950 mt-1"></h3>
+          <p id="pm-price" class="text-lg font-bold text-presi-purple mt-1"></p>
+          <p id="pm-stock" class="text-xs text-gray-500 mt-0.5"></p>
+          <p id="pm-desc" class="text-xs sm:text-sm text-gray-600 mt-3 leading-relaxed"></p>
+        </div>
+        <button id="pm-add-btn" class="w-full py-3 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-sm font-bold">Add to Bag</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AUTH MODAL ==================== -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="auth-title" class="font-serif text-2xl font-bold text-purple-950">Sign In</h3>
+        <button onclick="closeModal('auth-modal')" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="flex gap-2">
+        <button id="auth-tab-login" onclick="setAuthMode('login')" class="flex-1 py-2 rounded-full bg-presi-purple text-white text-xs font-semibold">Sign In</button>
+        <button id="auth-tab-register" onclick="setAuthMode('register')" class="flex-1 py-2 rounded-full bg-presi-blush text-presi-purple text-xs font-semibold">Register</button>
+      </div>
+      <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
+        <input id="auth-name" placeholder="Full Name" class="hidden w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+        <input id="auth-email" type="email" required placeholder="Email Address" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+        <input id="auth-password" type="password" required placeholder="Password" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+        <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-full bg-presi-purple text-white text-sm font-bold">Sign In</button>
+      </form>
+      <button onclick="handleGoogleSignIn()" class="w-full py-2.5 rounded-full border border-purple-200 text-purple-950 text-xs font-semibold hover:bg-presi-blush">
+        <i class="fa-brands fa-google mr-1.5 text-presi-pink"></i> Continue with Google
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MY ORDERS MODAL ==================== -->
+  <div id="my-orders-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl font-bold text-purple-950">My Orders &amp; Ratings</h3>
+        <button onclick="closeModal('my-orders-modal')" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="my-orders-list" class="space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- ==================== ACCOUNT SETTINGS MODAL ==================== -->
+  <div id="account-settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl font-bold text-purple-950">Account Settings</h3>
+        <button onclick="closeModal('account-settings-modal')" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input id="acc-name" placeholder="Full Name" class="w-full px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+      <input id="acc-phone" placeholder="Phone Number" class="w-full px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+      <input id="acc-address" placeholder="Default Delivery Address" class="w-full px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+      <button onclick="saveAccountSettings()" class="w-full py-2.5 rounded-full bg-presi-purple text-white text-xs font-bold">Save Profile</button>
+    </div>
+  </div>
+
+  <!-- ==================== TRACK ORDER MODAL ==================== -->
+  <div id="track-order-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl font-bold text-purple-950">Track Your Order</h3>
+        <button onclick="closeModal('track-order-modal')" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="flex gap-2">
+        <input id="track-order-input" placeholder="Order ID (e.g. MP-1042)" class="flex-1 px-4 py-2 rounded-full border border-purple-200 text-xs sm:text-sm uppercase focus:outline-none focus:ring-2 focus:ring-presi-pink" />
+        <button onclick="lookupOrderStatus()" class="px-4 py-2 rounded-full bg-presi-purple text-white text-xs font-semibold">Track</button>
+      </div>
+      <div id="track-order-result" class="text-xs text-gray-600"></div>
+    </div>
+  </div>
+
+  <!-- ==================== WISHLIST MODAL ==================== -->
+  <div id="wishlist-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl font-bold text-purple-950">Saved Scents</h3>
+        <button onclick="closeModal('wishlist-modal')" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="wishlist-items-list" class="space-y-3 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] space-y-2"></div>
+
+  <script type="module">
+    const safeStorage = {
+      get(k, fallback) {
+        try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+      },
+      set(k, v) {
+        try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+      },
+    };
+
+    const DEFAULT_PRODUCTS = [
+      { id: 'p1', name: 'Presi Royal Oud EDP', category: 'Men', price: 6500, cost: 3800, stock: 12, image: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=800&q=80', description: 'A commanding evening fragrance blending smoky agarwood, warm saffron, and amber.' },
+      { id: 'p2', name: 'Velvet Rose Elixir', category: 'Ladies', price: 5800, cost: 3200, stock: 2, image: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=800&q=80', description: 'Romantic petals of Damascus rose wrapped in creamy Madagascar vanilla and musk.' },
+      { id: 'p3', name: 'Amber Sovereign Unisex', category: 'Unisex', price: 7200, cost: 4300, stock: 8, image: 'https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=800&q=80', description: 'Balanced opulence crafted for anyone who loves golden amber, spice, and crisp citrus.' },
+      { id: 'p4', name: 'Silk Glow Body Lotion', category: 'Lotions', price: 2800, cost: 1400, stock: 2, image: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=800&q=80', description: 'Whipped shea butter, vitamin E, and sweet almond oil for 24-hour luminous hydration.' },
+      { id: 'p5', name: 'Noir Intense Pour Homme', category: 'Men', price: 5500, cost: 3100, stock: 10, image: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=800&q=80', description: 'Fresh black pepper and bergamot melting into deep leather and vetiver.' },
+      { id: 'p6', name: 'Blush Orchid Mist', category: 'Ladies', price: 4200, cost: 2200, stock: 15, image: 'https://images.unsplash.com/photo-1563170351-be82bc888aa4?auto=format&fit=crop&w=800&q=80', description: 'Sparkling pink orchid and ripe berries layered over soft cashmere wood.' },
+      { id: 'p7', name: 'Botanical Radiance Serum', category: 'Lotions', price: 3200, cost: 1700, stock: 3, image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80', description: 'Cold-pressed rosehip oil and hyaluronic acid for a velvety, youthful glow.' },
+      { id: 'p8', name: 'Celestial Oud & Vanilla', category: 'Unisex', price: 6900, cost: 4000, stock: 7, image: 'https://images.unsplash.com/photo-1615634260167-c8cdede054de?auto=format&fit=crop&w=800&q=80', description: 'A captivating blend where smoky resin meets sweet, addictive vanilla bean.' },
+    ];
+
+    const DEFAULT_CAROUSEL = [
+      { id: 'c1', type: 'image', title: 'Maison Presi Signature Scents', subtitle: 'Curated fragrances & radiant skincare for men and ladies.', url: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1400&q=80' },
+      { id: 'c2', type: 'video', title: 'Silky Skincare Rituals', subtitle: 'Watch our nourishing lotions in action.', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4', poster: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=1400&q=80' },
+      { id: 'c3', type: 'image', title: 'Golden Hour Luxury', subtitle: 'Long-lasting Eau de Parfum crafted to leave an impression.', url: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=1400&q=80' },
+    ];
+
+    const DEFAULT_SETTINGS = {
+      email: 'maisonpresi@gmail.com',
+      phone: '+254 716 051865',
+      till: '4552800',
+      deliveryFee: 300,
+      instagram: 'https://www.instagram.com/misspresidentke_?evlk=MW52eDZ6bmhsbmM3cA==',
+      tiktok: 'https://www.tiktok.com/@maisonpresi_ke?is_from_webapp=1&sender_device=pc',
+      facebook: 'https://www.facebook.com/search/top?q=maison%20presi',
+    };
+
+    window.currentMpesaOrderId = null;
+    window.pendingMpesaOrderItems = null;
+
+    window.state = {
+      products: safeStorage.get('mp_products', DEFAULT_PRODUCTS),
+      carousel: safeStorage.get('mp_carousel', DEFAULT_CAROUSEL),
+      settings: { ...DEFAULT_SETTINGS, ...safeStorage.get('mp_settings', {}) },
+      orders: safeStorage.get('mp_orders', [
+        { id: 'MP-1042', customerName: 'Amina Wanjiku', phone: '0712345678', address: 'Kilimani, Nairobi', items: [{ name: 'Velvet Rose Elixir', qty: 1, price: 5800 }], total: 6100, method: 'M-Pesa STK', status: 'Delivered', date: '2026-12-10', latestDeliveryTime: Date.now() - 3600000, rating: 5 },
+      ]),
+      users: safeStorage.get('mp_users', [
+        { id: 'u1', name: 'Amina Wanjiku', email: 'amina@example.com', phone: '0712345678', address: 'Kilimani, Nairobi', role: 'Customer', status: 'Active' },
+      ]),
+      currentUser: safeStorage.get('mp_current_user', null),
+      cart: [],
+      wishlist: safeStorage.get('mp_wishlist', []),
+      appliedPromo: null,
+      notifications: safeStorage.get('mp_notifs', [
+        { id: 'n1', text: 'Welcome to Maison Presi! Use code PRESI10 for 10% off.', read: false },
+      ]),
+      selectedCategory: 'All',
+      paymentMethod: 'mpesa',
+      carouselIndex: 0,
+      carouselTimer: null,
+      carouselMuted: true,
+    };
+
+    function persist() {
+      safeStorage.set('mp_products', window.state.products);
+      safeStorage.set('mp_carousel', window.state.carousel);
+      safeStorage.set('mp_settings', window.state.settings);
+      safeStorage.set('mp_orders', window.state.orders);
+      safeStorage.set('mp_users', window.state.users);
+      safeStorage.set('mp_current_user', window.state.currentUser);
+      safeStorage.set('mp_wishlist', window.state.wishlist);
+      safeStorage.set('mp_notifs', window.state.notifications);
+    }
+
+    // ==================== NAVIGATION ====================
+    window.switchPage = function(page) {
+      ['home', 'shop', 'about', 'contact'].forEach(p => {
+        document.getElementById(`page-${p}`)?.classList.toggle('hidden', p !== page);
+        document.getElementById(`nav-${p}`)?.classList.toggle('nav-active', p === page);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.openModal = (id) => document.getElementById(id)?.classList.remove('hidden');
+    window.closeModal = (id) => document.getElementById(id)?.classList.add('hidden');
+    window.openCartDrawer = () => { updateCartUI(); document.getElementById('cart-drawer')?.classList.remove('hidden'); };
+    window.closeCartDrawer = () => document.getElementById('cart-drawer')?.classList.add('hidden');
+
+    // ==================== TOASTS & NOTIFICATIONS ====================
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      if (!box) return;
+      const el = document.createElement('div');
+      const color = type === 'success' ? 'bg-green-600' : type === 'warning' ? 'bg-amber-600' : 'bg-presi-purple';
+      el.className = `${color} text-white px-4 py-2.5 rounded-2xl shadow-lg text-xs font-semibold`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function addNotification(text) {
+      window.state.notifications.unshift({ id: 'n_' + Date.now(), text, read: false });
+      persist();
+      renderNotifications();
+    }
+
+    function renderNotifications() {
+      const badge = document.getElementById('notif-badge');
+      const list = document.getElementById('notif-list');
+      const unread = window.state.notifications.filter(n => !n.read).length;
+      if (badge) {
+        badge.textContent = unread;
+        badge.classList.toggle('hidden', unread === 0);
+      }
+      if (list) {
+        list.innerHTML = window.state.notifications.length
+          ? window.state.notifications.map(n => `<div class="py-2 ${n.read ? 'text-gray-400' : 'text-purple-950 font-medium'}">${n.text}</div>`).join('')
+          : '<div class="py-3 text-gray-400">No notifications yet.</div>';
+      }
+    }
+
+    window.toggleNotifDropdown = () => {
+      document.getElementById('account-dropdown')?.classList.add('hidden');
+      document.getElementById('settings-dropdown')?.classList.add('hidden');
+      document.getElementById('notif-dropdown')?.classList.toggle('hidden');
+    };
+    window.markAllNotifsRead = () => {
+      window.state.notifications.forEach(n => n.read = true);
+      persist();
+      renderNotifications();
+    };
+    window.toggleAccountDropdown = () => {
+      document.getElementById('notif-dropdown')?.classList.add('hidden');
+      document.getElementById('settings-dropdown')?.classList.add('hidden');
+      document.getElementById('account-dropdown')?.classList.toggle('hidden');
+    };
+    window.toggleSettingsDropdown = () => {
+      document.getElementById('notif-dropdown')?.classList.add('hidden');
+      document.getElementById('account-dropdown')?.classList.add('hidden');
+      document.getElementById('settings-dropdown')?.classList.toggle('hidden');
+    };
+
+    // ==================== THEME ====================
+    window.toggleTheme = function() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      safeStorage.set('mp_theme', isDark ? 'dark' : 'light');
+      applyThemeUI(isDark);
+    };
+    function applyThemeUI(isDark) {
+      const pill = document.getElementById('theme-pill');
+      const icon = document.getElementById('theme-icon');
+      if (pill) { pill.textContent = isDark ? 'ON' : 'OFF'; }
+      if (icon) { icon.className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-presi-purple'; }
+    }
+
+    // ==================== AUTH ====================
+    let authMode = 'login';
+    window.openAuthModal = function(mode = 'login') {
+      setAuthMode(mode);
+      openModal('auth-modal');
+    };
+    window.setAuthMode = function(mode) {
+      authMode = mode;
+      const isReg = mode === 'register';
+      document.getElementById('auth-title').textContent = isReg ? 'Create Account' : 'Sign In';
+      document.getElementById('auth-submit-btn').textContent = isReg ? 'Create Account' : 'Sign In';
+      document.getElementById('auth-name')?.classList.toggle('hidden', !isReg);
+      document.getElementById('auth-tab-login').className = `flex-1 py-2 rounded-full text-xs font-semibold ${!isReg ? 'bg-presi-purple text-white' : 'bg-presi-blush text-presi-purple'}`;
+      document.getElementById('auth-tab-register').className = `flex-1 py-2 rounded-full text-xs font-semibold ${isReg ? 'bg-presi-purple text-white' : 'bg-presi-blush text-presi-purple'}`;
+    };
+    window.handleAuthSubmit = function(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const name = document.getElementById('auth-name').value.trim() || email.split('@')[0];
+      let user = window.state.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+      if (!user) {
+        user = { id: 'u_' + Date.now(), name, email, phone: '', address: '', role: 'Customer', status: 'Active' };
+        window.state.users.push(user);
+      }
+      window.state.currentUser = user;
+      persist();
+      updateAuthUI();
+      closeModal('auth-modal');
+      showToast(`Welcome, ${user.name}!`, 'success');
+    };
+    window.handleGoogleSignIn = function() {
+      const user = { id: 'g_' + Date.now(), name: 'Google Guest', email: 'guest.presi@gmail.com', phone: '', address: 'Nairobi', role: 'Customer', status: 'Active' };
+      window.state.currentUser = user;
+      persist();
+      updateAuthUI();
+      closeModal('auth-modal');
+      showToast('Signed in with Google.', 'success');
+    };
+    window.handleSignOut = function() {
+      window.state.currentUser = null;
+      persist();
+      updateAuthUI();
+      document.getElementById('account-dropdown')?.classList.add('hidden');
+      showToast('Signed out.', 'info');
+    };
+    function updateAuthUI() {
+      const u = window.state.currentUser;
+      document.getElementById('guest-auth-buttons')?.classList.toggle('hidden', !!u);
+      document.getElementById('account-wrapper')?.classList.toggle('hidden', !u);
+      document.getElementById('notif-wrapper')?.classList.toggle('hidden', !u);
+      if (u) {
+        document.getElementById('account-avatar').textContent = (u.name || 'U')[0].toUpperCase();
+        document.getElementById('account-label').textContent = u.name;
+        document.getElementById('dropdown-name').textContent = u.name;
+        document.getElementById('dropdown-email').textContent = u.email;
+      }
+      renderNotifications();
+    }
+
+    // ==================== CAROUSEL ====================
+    function renderCarousel() {
+      clearTimeout(window.state.carouselTimer);
+      const slides = window.state.carousel;
+      if (!slides.length) return;
+      const idx = window.state.carouselIndex % slides.length;
+      const slide = slides[idx];
+      const container = document.getElementById('carousel-media-container');
+      const muteBtn = document.getElementById('carousel-mute-btn');
+      document.getElementById('carousel-title').textContent = slide.title || '';
+      document.getElementById('carousel-subtitle').textContent = slide.subtitle || '';
+
+      if (slide.type === 'video') {
+        muteBtn?.classList.remove('hidden');
+        container.innerHTML = `<video id="active-carousel-video" src="${slide.url}" poster="${slide.poster || 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=1400&q=80'}" class="w-full h-full object-cover" autoplay playsinline ${window.state.carouselMuted ? 'muted' : ''}></video>`;
+        const vid = document.getElementById('active-carousel-video');
+        vid.addEventListener('ended', () => nextSlide());
+        vid.addEventListener('error', () => {
+          window.state.carouselTimer = setTimeout(nextSlide, 4000);
+        });
+        vid.play().catch(() => {
+          window.state.carouselTimer = setTimeout(nextSlide, 5000);
+        });
+      } else {
+        muteBtn?.classList.add('hidden');
+        container.innerHTML = `<img src="${slide.url}" alt="${slide.title}" onerror="this.src='https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1400&q=80'" class="w-full h-full object-cover" />`;
+        window.state.carouselTimer = setTimeout(nextSlide, 4000);
+      }
+
+      const dots = document.getElementById('carousel-dots');
+      if (dots) {
+        dots.innerHTML = slides.map((_, i) => `<button onclick="goToSlide(${i})" class="h-2 rounded-full transition-all ${i === idx ? 'w-6 bg-presi-pink' : 'w-2 bg-white/60'}"></button>`).join('');
+      }
+    }
+    window.nextSlide = () => { window.state.carouselIndex = (window.state.carouselIndex + 1) % window.state.carousel.length; renderCarousel(); };
+    window.prevSlide = () => { window.state.carouselIndex = (window.state.carouselIndex - 1 + window.state.carousel.length) % window.state.carousel.length; renderCarousel(); };
+    window.goToSlide = (i) => { window.state.carouselIndex = i; renderCarousel(); };
+    window.toggleCarouselMute = () => {
+      window.state.carouselMuted = !window.state.carouselMuted;
+      const vid = document.getElementById('active-carousel-video');
+      if (vid) vid.muted = window.state.carouselMuted;
+      const btn = document.getElementById('carousel-mute-btn');
+      if (btn) btn.innerHTML = `<i class="fa-solid ${window.state.carouselMuted ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>`;
+    };
+
+    // ==================== PRODUCTS & CATALOGUE ====================
+    function productCardHtml(p) {
+      const catLabel = p.category === 'Men' ? "MEN'S PERFUMES" : p.category === 'Ladies' ? "LADIES' PERFUMES" : p.category === 'Lotions' ? 'LOTIONS & SKINCARE' : 'UNISEX';
+      const isFav = window.state.wishlist.includes(p.id);
+      const lowBadge = p.stock < 4
+        ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center gap-1 shadow"><i class="fa-solid fa-fire-flame-curved text-[9px]"></i> ${p.stock === 0 ? 'Out of Stock' : `Only ${p.stock} left`}</span>`
+        : '';
+      return `
+        <div class="bg-white rounded-2xl border border-purple-100 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+          <div class="relative h-52 overflow-hidden bg-presi-blush cursor-pointer" onclick="openProductModal('${p.id}')">
+            <img src="${p.image}" alt="${p.name}" onerror="this.src='https://placehold.co/400x400/F3E5F5/5B2182?text=Maison+Presi'" class="w-full h-full object-cover hover:scale-105 transition duration-500" />
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-presi-purple text-[9px] font-bold tracking-wider shadow-sm">${catLabel}</span>
+            <button onclick="event.stopPropagation(); toggleWishlist('${p.id}')" aria-label="Save to Wishlist" class="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow flex items-center justify-center transition">
+              <i class="${isFav ? 'fa-solid text-presi-pink' : 'fa-regular text-gray-500'} fa-heart text-xs"></i>
+            </button>
+            ${lowBadge}
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+            <div>
+              <h3 class="font-serif text-base font-bold text-purple-950">${p.name}</h3>
+              <p class="text-xs text-gray-500 line-clamp-2 mt-1">${p.description}</p>
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-xs mb-3">
+                <span class="text-presi-pink font-bold text-sm">KES ${Number(p.price).toLocaleString()}</span>
+                <span class="text-gray-400">Stock: ${p.stock}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="openProductModal('${p.id}')" class="py-2 rounded-full border border-purple-200 text-purple-950 text-xs font-semibold hover:bg-presi-blush">View Details</button>
+                <button onclick="addToCart('${p.id}')" ${p.stock === 0 ? 'disabled' : ''} class="py-2 rounded-full bg-presi-purple hover:bg-presi-darkpurple disabled:opacity-40 text-white text-xs font-semibold">Add to Cart</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCategoryPills() {
+      const cats = ['All', 'Men', 'Ladies', 'Unisex', 'Lotions'];
+      const labels = { All: 'All', Men: "Men's Perfumes", Ladies: "Ladies' Perfumes", Unisex: 'Unisex', Lotions: 'Lotions & Skincare' };
+      const html = cats.map(c => `<button onclick="selectCategory('${c}')" class="px-4 py-1.5 rounded-full text-xs font-semibold border transition ${window.state.selectedCategory === c ? 'bg-presi-purple text-white border-presi-purple' : 'bg-white text-purple-950 border-purple-200 hover:bg-presi-blush'}">${labels[c]}</button>`).join('');
+      document.getElementById('category-pills').innerHTML = html;
+      document.getElementById('shop-category-pills').innerHTML = html;
+    }
+
+    window.selectCategory = function(cat) {
+      window.state.selectedCategory = cat;
+      renderCategoryPills();
+      renderProducts();
+    };
+
+    function renderProducts() {
+      const q = (document.getElementById('shop-search')?.value || '').toLowerCase();
+      const sort = document.getElementById('shop-sort')?.value || 'featured';
+      let list = window.state.products.filter(p => {
+        const matchCat = window.state.selectedCategory === 'All' || p.category === window.state.selectedCategory;
+        const matchQ = !q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      if (sort === 'price-asc') list.sort((a, b) => a.price - b.price);
+      if (sort === 'price-desc') list.sort((a, b) => b.price - a.price);
+
+      document.getElementById('home-products-grid').innerHTML = list.map(productCardHtml).join('');
+      document.getElementById('shop-products-grid').innerHTML = list.map(productCardHtml).join('');
+    }
+
+    window.openProductModal = function(id) {
+      const p = window.state.products.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('pm-img').src = p.image;
+      document.getElementById('pm-cat').textContent = p.category;
+      document.getElementById('pm-name').textContent = p.name;
+      document.getElementById('pm-price').textContent = `KES ${Number(p.price).toLocaleString()}`;
+      document.getElementById('pm-stock').textContent = `${p.stock} in stock`;
+      document.getElementById('pm-desc').textContent = p.description;
+      const btn = document.getElementById('pm-add-btn');
+      btn.disabled = p.stock === 0;
+      btn.onclick = () => { addToCart(p.id); closeModal('product-modal'); };
+      openModal('product-modal');
+    };
+
+    // ==================== CART, WISHLIST, PROMO & CHECKOUT ====================
+    window.addToCart = function(id) {
+      const p = window.state.products.find(x => x.id === id);
+      if (!p || p.stock <= 0) return;
+      const existing = window.state.cart.find(i => i.id === id);
+      if (existing) {
+        if (existing.qty < p.stock) existing.qty++;
+      } else {
+        window.state.cart.push({ id: p.id, name: p.name, price: p.price, cost: p.cost || 0, image: p.image, qty: 1 });
+      }
+      updateCartUI();
+      showToast(`${p.name} added to bag.`, 'success');
+    };
+
+    window.changeCartQty = function(id, delta) {
+      const item = window.state.cart.find(i => i.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) window.state.cart = window.state.cart.filter(i => i.id !== id);
+      updateCartUI();
+    };
+
+    function updateCartUI() {
+      const count = window.state.cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById('cart-count').textContent = count;
+      const list = document.getElementById('cart-items-list');
+      if (list) {
+        list.innerHTML = window.state.cart.length
+          ? window.state.cart.map(i => `
+              <div class="flex items-center gap-3 p-3 rounded-2xl bg-presi-blush/50 border border-purple-100">
+                <img src="${i.image}" class="w-12 h-12 rounded-xl object-cover" />
+                <div class="flex-1 min-w-0">
+                  <p class="text-xs font-bold text-purple-950 truncate">${i.name}</p>
+                  <p class="text-[11px] text-presi-pink font-semibold">KES ${(i.price * i.qty).toLocaleString()}</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="changeCartQty('${i.id}', -1)" class="w-6 h-6 rounded-full bg-white border text-xs">-</button>
+                  <span class="text-xs font-bold w-4 text-center">${i.qty}</span>
+                  <button onclick="changeCartQty('${i.id}', 1)" class="w-6 h-6 rounded-full bg-white border text-xs">+</button>
+                </div>
+              </div>
+            `).join('')
+          : '<p class="text-center text-gray-400 text-sm py-10">Your bag is empty.</p>';
+      }
+      const subtotal = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      let delivery = subtotal > 0 ? Number(window.state.settings.deliveryFee || 0) : 0;
+      let discount = 0;
+      const promo = window.state.appliedPromo;
+      const promoRow = document.getElementById('promo-applied-row');
+      if (promo && subtotal > 0) {
+        if (promo.type === 'percent') {
+          discount = Math.round(subtotal * (promo.value / 100));
+          promoRow?.classList.remove('hidden');
+          document.getElementById('promo-applied-label').textContent = `Promo (${promo.code}: ${promo.value}% off)`;
+          document.getElementById('cart-discount').textContent = `- KES ${discount.toLocaleString()}`;
+        } else if (promo.type === 'freedel') {
+          delivery = 0;
+          promoRow?.classList.remove('hidden');
+          document.getElementById('promo-applied-label').textContent = `Promo (${promo.code}: Free Delivery)`;
+          document.getElementById('cart-discount').textContent = 'Applied';
+        }
+      } else {
+        promoRow?.classList.add('hidden');
+      }
+      const total = Math.max(0, subtotal - discount + delivery);
+      document.getElementById('cart-subtotal').textContent = `KES ${subtotal.toLocaleString()}`;
+      document.getElementById('cart-delivery').textContent = `KES ${delivery.toLocaleString()}`;
+      document.getElementById('cart-total').textContent = `KES ${total.toLocaleString()}`;
+      const promptAmt = document.getElementById('chk-amount-prompt');
+      if (promptAmt) promptAmt.textContent = `KES ${total.toLocaleString()}`;
+    }
+
+    window.applyPromoCode = function() {
+      const code = (document.getElementById('promo-code-input')?.value || '').trim().toUpperCase();
+      if (code === 'PRESI10') {
+        window.state.appliedPromo = { code: 'PRESI10', type: 'percent', value: 10 };
+        showToast('10% discount applied with PRESI10!', 'success');
+      } else if (code === 'FREEDEL') {
+        window.state.appliedPromo = { code: 'FREEDEL', type: 'freedel', value: 0 };
+        showToast('Free delivery unlocked with FREEDEL!', 'success');
+      } else {
+        window.state.appliedPromo = null;
+        showToast('Try PRESI10 or FREEDEL.', 'warning');
+      }
+      updateCartUI();
+    };
+
+    window.toggleWishlist = function(id) {
+      const idx = window.state.wishlist.indexOf(id);
+      if (idx > -1) window.state.wishlist.splice(idx, 1);
+      else window.state.wishlist.push(id);
+      persist();
+      updateWishlistCount();
+      renderProducts();
+      showToast(idx > -1 ? 'Removed from Saved Scents.' : 'Saved to Wishlist!', 'success');
+    };
+    function updateWishlistCount() {
+      const el = document.getElementById('wishlist-count');
+      if (el) el.textContent = window.state.wishlist.length;
+    }
+    window.openWishlistModal = function() {
+      const list = document.getElementById('wishlist-items-list');
+      const items = window.state.products.filter(p => window.state.wishlist.includes(p.id));
+      list.innerHTML = items.length
+        ? items.map(p => `<div class="flex items-center gap-3 p-3 rounded-2xl bg-presi-blush/50"><img src="${p.image}" class="w-12 h-12 rounded-xl object-cover" /><div class="flex-1"><p class="font-bold text-purple-950">${p.name}</p><p class="text-xs text-presi-pink">KES ${Number(p.price).toLocaleString()}</p></div><button onclick="addToCart('${p.id}')" class="px-3 py-1.5 rounded-full bg-presi-purple text-white text-xs font-semibold">Add</button></div>`).join('')
+        : '<p class="text-center text-gray-500 py-6">No saved scents yet.</p>';
+      openModal('wishlist-modal');
+    };
+
+    window.openTrackOrderModal = () => openModal('track-order-modal');
+    window.lookupOrderStatus = function() {
+      const q = (document.getElementById('track-order-input')?.value || '').trim().toUpperCase();
+      const box = document.getElementById('track-order-result');
+      const o = window.state.orders.find(x => x.id.toUpperCase() === q);
+      box.innerHTML = o
+        ? `<div class="p-4 rounded-2xl bg-presi-blush border border-purple-100 space-y-1"><div class="flex justify-between font-bold text-purple-950"><span>${o.id}</span><span class="text-presi-pink">${o.status}</span></div><p>Customer: <strong>${o.customerName}</strong></p><p>Total: <strong>KES ${Number(o.total).toLocaleString()}</strong></p></div>`
+        : `<p class="text-red-500">Order "${q}" not found.</p>`;
+    };
+
+    window.openCheckoutModal = function(method) {
+      if (!window.state.cart.length) { showToast('Your bag is empty.', 'warning'); return; }
+      const u = window.state.currentUser;
+      if (u) {
+        document.getElementById('chk-name').value = u.name || '';
+        document.getElementById('chk-phone').value = u.phone || '';
+        document.getElementById('chk-address').value = u.address || '';
+      }
+      setPaymentMethod(method || 'mpesa');
+      updateCartUI();
+      openModal('checkout-modal');
+    };
+    window.setPaymentMethod = function(m) {
+      window.state.paymentMethod = m;
+      document.getElementById('mpesa-stk-box')?.classList.toggle('hidden', m !== 'mpesa');
+      document.getElementById('pay-tab-mpesa').className = `flex-1 py-2 rounded-full text-xs font-bold ${m === 'mpesa' ? 'bg-green-600 text-white' : 'bg-purple-100 text-presi-purple'}`;
+      document.getElementById('pay-tab-whatsapp').className = `flex-1 py-2 rounded-full text-xs font-bold ${m === 'whatsapp' ? 'bg-presi-purple text-white' : 'bg-purple-100 text-presi-purple'}`;
+    };
+    window.handleMpesaPhoneAutoPrompt = function() {
+      const phone = (document.getElementById('chk-phone')?.value || '').replace(/\D/g, '');
+      const status = document.getElementById('mpesa-stk-status');
+      if (window.state.paymentMethod === 'mpesa' && phone.length >= 10 && status) {
+        status.textContent = `M-Pesa STK prompt sent to ${phone} (Till ${window.state.settings.till}). Enter your PIN on your phone.`;
+      }
+    };
+    // ==================== API HELPER ====================
+    const api = async (path, opts = {}) => {
+      const res = await fetch(path, { headers: { 'Content-Type': 'application/json', ...opts.headers }, ...opts });
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        throw new Error(e.error || 'Request failed');
+      }
+      return res.json();
+    };
+
+    // Poll backend for M-Pesa payment completion (Daraja callback updates status)
+    window.checkMpesaStatus = async (orderId) => {
+      try {
+        const orders = await api('/api/orders');
+        const o = orders.find(x => x.id === orderId);
+        if (o && o.paymentStatus === 'paid') {
+          const resultEl = document.getElementById('mpesa-stk-result');
+          resultEl.textContent = 'PIN accepted! Payment confirmed — order moved to Paid.';
+          resultEl.className = 'mt-2 text-xs text-green-700 font-semibold';
+          showToast(`Order ${orderId} paid via M-Pesa.`, 'success');
+          setTimeout(() => { closeModal('checkout-modal'); closeCartDrawer(); }, 1500);
+          return true;
+        }
+      } catch {}
+      return false;
+    };
+
+    window.submitOrder = async function() {
+      const name = document.getElementById('chk-name').value.trim();
+      const phone = document.getElementById('chk-phone').value.trim();
+      const address = document.getElementById('chk-address').value.trim();
+      if (!name || !phone || !address) { showToast('Please fill name, phone, and address.', 'warning'); return; }
+
+      const subtotal = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const cogs = window.state.cart.reduce((s, i) => s + (i.cost || 0) * i.qty, 0);
+      let delivery = Number(window.state.settings.deliveryFee || 0);
+      let discount = 0;
+      if (window.state.appliedPromo?.type === 'percent') discount = Math.round(subtotal * 0.1);
+      if (window.state.appliedPromo?.type === 'freedel') delivery = 0;
+      const total = Math.max(0, subtotal - discount + delivery);
+
+      const orderPayload = {
+        customer: name,
+        phone,
+        address,
+        notes: '',
+        method: window.state.paymentMethod === 'mpesa' ? 'mpesa' : 'whatsapp',
+        items: window.state.cart.map(c => ({ id: c.id, qty: c.qty })),
+      };
+
+      try {
+        const res = await api('/api/orders', { method: 'POST', body: JSON.stringify(orderPayload) });
+        window.pendingMpesaOrderItems = [...window.state.cart];
+        window.state.cart = [];
+        window.state.appliedPromo = null;
+        persist();
+        updateCartUI();
+        renderProducts();
+
+        if (res.method === 'mpesa') {
+          window.currentMpesaOrderId = res.id;
+          // Real STK push triggered via backend Daraja API — customer gets PIN prompt on phone
+          document.getElementById('chk-till-prompt').textContent = window.state.settings.till;
+          document.getElementById('chk-amount-prompt').textContent = `KES ${res.total.toLocaleString()}`;
+          document.getElementById('mpesa-stk-status').textContent = `STK Prompt Sent to ${res.phone}`;
+          document.getElementById('mpesa-stk-result').textContent = '';
+          document.getElementById('confirm-order-btn').classList.add('hidden');
+          document.getElementById('mpesa-stk-box')?.classList.remove('hidden');
+          document.getElementById('whatsapp-order-box')?.classList.add('hidden');
+          closeModal('checkout-modal');
+          showToast(`Order ${res.id} created. STK prompt sent to your phone — enter your PIN.`, 'info');
+
+          let attempts = 0;
+          const poll = setInterval(async () => {
+            attempts++;
+            const paid = await window.checkMpesaStatus(window.currentMpesaOrderId);
+            if (paid || attempts > 60) clearInterval(poll);
+          }, 5000);
+        } else {
+          addNotification(`New WhatsApp Order ${res.id} for KES ${res.total.toLocaleString()} - awaiting admin payment confirmation.`);
+          closeModal('checkout-modal');
+          closeCartDrawer();
+          showToast(`Order ${res.id} sent to WhatsApp. Payment confirmation email opened.`, 'success');
+          const digits = (window.state.settings.phone || '254716051865').replace(/\D/g, '');
+          const text = encodeURIComponent(`Hello Maison Presi! Order ${res.id} by ${name} (${phone}) to ${address}. Total: KES ${res.total.toLocaleString()}`);
+          window.open(`https://wa.me/${digits}?text=${text}`, '_blank');
+          const mailSubject = encodeURIComponent(`Maison Presi - Confirm WhatsApp Payment: Order ${res.id}`);
+          const mailBody = encodeURIComponent(`A new WhatsApp order has been placed and awaits your payment confirmation.\n\nOrder ID: ${res.id}\nCustomer: ${name}\nPhone: ${phone}\nAddress: ${address}\nTotal: KES ${res.total.toLocaleString()}\nMethod: WhatsApp\nDate: ${new Date().toLocaleString()}\n\nPlease log in to the Admin Portal (http://localhost:3000/admin) and confirm payment to move this order to Paid status for dispatch.\n\nItems:\n${res.items.map(i => `- ${i.name} x${i.qty} (KES ${i.price.toLocaleString()})`).join('\n')}`);
+          window.location.href = `mailto:${window.state.settings.email || 'maisonpresi@gmail.com'}?subject=${mailSubject}&body=${mailBody}`;
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    window.confirmMpesaPayment = async function() {
+      const resultEl = document.getElementById('mpesa-stk-result');
+      try {
+        const orders = await api('/api/orders');
+        const pending = [...orders].reverse().find(o => o.method === 'mpesa' && o.paymentStatus === 'pending');
+        if (!pending) { resultEl.textContent = 'No pending M-Pesa order found.'; resultEl.className = 'mt-2 text-xs text-red-600'; return; }
+        const paid = await window.checkMpesaStatus(pending.id);
+        if (!paid) { resultEl.textContent = 'Payment not yet confirmed on your phone. Please enter your PIN.'; resultEl.className = 'mt-2 text-xs text-amber-600'; }
+      } catch (err) {
+        resultEl.textContent = 'Error checking payment: ' + err.message;
+        resultEl.className = 'mt-2 text-xs text-red-600';
+      }
+    };
+
+    // Store cancelled order items so they can be restored to cart
+    window.pendingMpesaOrderItems = null;
+
+    window.cancelMpesaOrder = function() {
+      const resultEl = document.getElementById('mpesa-stk-result');
+      resultEl.textContent = 'Order cancelled.';
+      resultEl.className = 'mt-2 text-xs text-red-600';
+
+      // Restore cart items so customer can re-order
+      if (window.pendingMpesaOrderItems) {
+        window.state.cart = [...window.pendingMpesaOrderItems];
+        window.pendingMpesaOrderItems = null;
+        updateCartUI();
+      }
+
+      closeModal('checkout-modal');
+      closeCartDrawer();
+      showToast('M-Pesa order cancelled.', 'info');
+    };
+
+    // Auto-terminate pending payments older than 24 hours and restore stock
+    function autoTerminatePendingOrders() {
+      const now = Date.now();
+      const twentyFourHours = 24 * 60 * 60 * 1000;
+      let changed = false;
+      window.state.orders.forEach(o => {
+        if (o.status === 'Pending Payment' && o.createdAt && (now - o.createdAt) > twentyFourHours) {
+          o.items.forEach(item => {
+            const prod = window.state.products.find(p => p.id === item.id);
+            if (prod) prod.stock += item.qty;
+          });
+          o.status = 'Cancelled';
+          o.terminatedAt = now;
+          changed = true;
+          addNotification(`Order ${o.id} auto-terminated after 24h - stock returned.`);
+        }
+      });
+      if (changed) {
+        persist();
+        renderProducts();
+      }
+    }
+
+    // ==================== MY ORDERS & RATINGS ====================
+    window.openMyOrdersModal = function() {
+      const u = window.state.currentUser;
+      const list = document.getElementById('my-orders-list');
+      const mine = window.state.orders.filter(o => !u || o.customerEmail === u.email || o.customerName === u.name);
+      list.innerHTML = mine.length
+        ? mine.map(o => {
+            const canRate = o.status === 'Delivered' || Date.now() >= (o.latestDeliveryTime || 0);
+            return `
+              <div class="p-4 rounded-2xl bg-presi-blush/60 border border-purple-100 space-y-2">
+                <div class="flex justify-between font-bold text-purple-950"><span>${o.id}</span><span class="text-presi-pink">${o.status}</span></div>
+                <p class="text-gray-600">Total: <strong>KES ${Number(o.total).toLocaleString()}</strong> • ${o.method}</p>
+                ${canRate
+                  ? `<div class="flex items-center gap-1.5 pt-1">
+                      <span class="text-[11px] text-gray-500 mr-1">Rate service:</span>
+                      ${[1,2,3,4,5].map(r => `<button onclick="rateOrder('${o.id}', ${r})" class="text-sm ${(o.rating || 0) >= r ? 'text-amber-400' : 'text-gray-300'}"><i class="fa-solid fa-star"></i></button>`).join('')}
+                    </div>`
+                  : `<p class="text-[11px] text-gray-400">Rating unlocks after delivery window.</p>`}
+              </div>
+            `;
+          }).join('')
+        : '<p class="text-center text-gray-500 py-6">No orders yet.</p>';
+      openModal('my-orders-modal');
+    };
+    window.rateOrder = function(id, rating) {
+      const o = window.state.orders.find(x => x.id === id);
+      if (o) { o.rating = rating; persist(); openMyOrdersModal(); showToast(`Rated ${rating}/5 stars!`, 'success'); }
+    };
+
+    window.openAccountSettingsModal = function() {
+      const u = window.state.currentUser;
+      if (!u) return;
+      document.getElementById('acc-name').value = u.name || '';
+      document.getElementById('acc-phone').value = u.phone || '';
+      document.getElementById('acc-address').value = u.address || '';
+      openModal('account-settings-modal');
+    };
+    window.saveAccountSettings = function() {
+      const u = window.state.currentUser;
+      if (!u) return;
+      u.name = document.getElementById('acc-name').value.trim() || u.name;
+      u.phone = document.getElementById('acc-phone').value.trim();
+      u.address = document.getElementById('acc-address').value.trim();
+      persist();
+      updateAuthUI();
+      closeModal('account-settings-modal');
+      showToast('Profile saved.', 'success');
+    };
+
+    // ==================== SETTINGS TO UI ====================
+    function applySettingsToUI() {
+      const s = window.state.settings;
+      const waUrl = `https://wa.me/${(s.phone || '254716051865').replace(/\D/g, '')}`;
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      const setHref = (id, v) => { const el = document.getElementById(id); if (el) el.href = v; };
+      setTxt('footer-email', s.email); setTxt('footer-phone', s.phone); setTxt('footer-till', s.till);
+      setTxt('about-email-text', s.email); setTxt('about-phone-text', s.phone); setTxt('about-till-text', s.till);
+      setHref('footer-email-btn', `mailto:${s.email}`); setHref('about-email-btn', `mailto:${s.email}`); setHref('contact-mail-btn', `mailto:${s.email}`);
+      setHref('about-wa-link', waUrl); setHref('about-wa-icon', waUrl); setHref('floating-whatsapp', waUrl);
+      setHref('about-ig', s.instagram); setHref('footer-ig', s.instagram);
+      setHref('about-tt', s.tiktok); setHref('footer-tt', s.tiktok);
+      setHref('about-fb', s.facebook); setHref('footer-fb', s.facebook);
+    }
+
+    // ==================== INIT ====================
+    const savedTheme = safeStorage.get('mp_theme', 'light');
+    if (savedTheme === 'dark') { document.documentElement.classList.add('dark'); applyThemeUI(true); }
+    autoTerminatePendingOrders();
+    renderCategoryPills();
+    renderCarousel();
+    renderProducts();
+    updateCartUI();
+    updateWishlistCount();
+    applySettingsToUI();
+    updateAuthUI();
+  </script>
+</body>
+</html>
