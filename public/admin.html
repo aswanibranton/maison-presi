@@ -176,9 +176,12 @@
               <option value="Ladies">Ladies' Perfumes</option>
               <option value="Unisex">Unisex</option>
               <option value="Lotions">Lotions &amp; Skincare</option>
+              <option value="Jewellery">Jewellery</option>
+              <option value="Wholesale">Wholesale</option>
             </select>
             <input id="prod-price" type="number" required placeholder="Selling Price (KES)" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
             <input id="prod-cost" type="number" required placeholder="Cost Price (KES)" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+            <input id="prod-wholesale" type="number" placeholder="Wholesale Price (KES)" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
             <input id="prod-stock" type="number" required placeholder="Stock Qty" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
             <div class="flex gap-2">
               <input id="prod-image" placeholder="Image URL or upload →" class="flex-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" />
@@ -200,14 +203,14 @@
           <form onsubmit="addCarouselSlide(event)" class="bg-white p-6 rounded-3xl border border-purple-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <input id="slide-title" required placeholder="Slide Title" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
             <input id="slide-subtitle" required placeholder="Subtitle" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
-            <select id="slide-type" onchange="toggleSlideUploadUI()" class="px-4 py-2 rounded-xl border border-purple-200 text-sm">
-              <option value="image">Image (4s)</option>
-              <option value="video">Video (Plays full)</option>
+            <select id="slide-type" class="px-4 py-2 rounded-xl border border-purple-200 text-sm">
+              <option value="image">Image (JPG/PNG/WEBP/GIF)</option>
+              <option value="video">Video (MP4/WebM/YouTube/Vimeo)</option>
             </select>
             <div class="flex gap-2">
-              <input id="slide-url" required placeholder="Media URL" class="flex-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+              <input id="slide-url" required placeholder="Image, Video, YouTube, or Vimeo URL" class="flex-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" />
               <label id="slide-upload-label" class="px-3 py-2 rounded-xl bg-presi-blush text-presi-purple text-xs font-semibold cursor-pointer flex items-center">
-                File <input type="file" accept="image/*" onchange="handleImageFileUpload(event, 'slide-url')" class="hidden" />
+                File <input type="file" accept="image/*,video/*" onchange="handleImageFileUpload(event, 'slide-url')" class="hidden" />
               </label>
             </div>
             <button type="submit" class="px-5 py-2 rounded-full bg-presi-pink text-white text-xs font-semibold">Add Slide</button>
@@ -232,6 +235,8 @@
             <div><label class="text-xs font-semibold">WhatsApp Number</label><input id="set-phone" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
             <div><label class="text-xs font-semibold">M-Pesa Till Number</label><input id="set-till" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
             <div><label class="text-xs font-semibold">Delivery Fee (KES)</label><input id="set-delivery" type="number" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
+            <div><label class="text-xs font-semibold">Nairobi Delivery Fee (KES)</label><input id="set-nairobi-delivery" type="number" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
+            <div><label class="text-xs font-semibold">Outside Nairobi Delivery Fee (KES)</label><input id="set-outside-delivery" type="number" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
             <div><label class="text-xs font-semibold">Instagram URL</label><input id="set-ig" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
             <div><label class="text-xs font-semibold">TikTok URL</label><input id="set-tt" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
             <div class="sm:col-span-2"><label class="text-xs font-semibold">Facebook URL</label><input id="set-fb" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
@@ -267,6 +272,12 @@
       { id: 'p6', name: 'Blush Orchid Mist', category: 'Ladies', price: 4200, cost: 2200, stock: 15, image: 'https://images.unsplash.com/photo-1563170351-be82bc888aa4?auto=format&fit=crop&w=800&q=80', description: 'Sparkling pink orchid and ripe berries layered over soft cashmere wood.' },
       { id: 'p7', name: 'Botanical Radiance Serum', category: 'Lotions', price: 3200, cost: 1700, stock: 3, image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80', description: 'Cold-pressed rosehip oil and hyaluronic acid for a velvety, youthful glow.' },
       { id: 'p8', name: 'Celestial Oud & Vanilla', category: 'Unisex', price: 6900, cost: 4000, stock: 7, image: 'https://images.unsplash.com/photo-1615634260167-c8cdede054de?auto=format&fit=crop&w=800&q=80', description: 'A captivating blend where smoky resin meets sweet, addictive vanilla bean.' },
+      { id: 'p9', name: 'Emerald Diamond Necklace', category: 'Jewellery', price: 45000, cost: 25000, stock: 5, image: 'https://images.unsplash.com/photo-1596620185896-91e8f8a014c9?auto=format&fit=crop&w=800&q=80', description: 'Emerald-cut diamond solitaire necklace in 18k white gold. Timeless elegance for any occasion.', wholesale: false },
+      { id: 'p10', name: 'Gold Hoop Earrings Pair', category: 'Jewellery', price: 12000, cost: 7000, stock: 8, image: 'https://images.unsplash.com/photo-1609527734189-1b3bda2fd445?auto=format&fit=crop&w=800&q=80', description: 'Classic gold hoop earrings set. Lightweight and perfect for everyday wear.', wholesale: false },
+      { id: 'p11', name: 'Sapphire Engagement Ring', category: 'Jewellery', price: 85000, cost: 50000, stock: 3, image: 'https://images.unsplash.com/photo-1605086976662-8c73d5520e0b?auto=format&fit=crop&w=800&q=80', description: 'Natural sapphire engagement ring with diamond accents in platinum setting.', wholesale: false },
+      { id: 'p12', name: 'Wholesale Perfume Bundle (12pcs)', category: 'Wholesale', price: 45000, cost: 24000, stock: 50, image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=800&q=80', description: 'Bundle of 12 assorted perfume bottles at wholesale price. Minimum order quantity: 12 units.', wholesale: true, wholesaleQty: 12 },
+      { id: 'p13', name: 'Wholesale Body Lotion Bundle (24pcs)', category: 'Wholesale', price: 48000, cost: 28000, stock: 30, image: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=800&q=80', description: 'Bundle of 24 body lotion bottles at wholesale price. Minimum order quantity: 24 units.', wholesale: true, wholesaleQty: 24 },
+      { id: 'p14', name: 'Wholesale Jewellery Set (10pcs)', category: 'Wholesale', price: 120000, cost: 70000, stock: 20, image: 'https://images.unsplash.com/photo-1596620185896-91e8f8a014c9?auto=format&fit=crop&w=800&q=80', description: 'Bundle of 10 jewellery pieces (earrings, necklaces, bracelets) at wholesale price. Minimum order quantity: 10 units.', wholesale: true, wholesaleQty: 10 },
     ];
 
     const DEFAULT_CAROUSEL = [
@@ -280,6 +291,8 @@
       phone: '+254 716 051865',
       till: '4552800',
       deliveryFee: 300,
+      nairobiDeliveryFee: 150,
+      outsideNairobiFee: 500,
       instagram: 'https://www.instagram.com/misspresidentke_?evlk=MW52eDZ6bmhsbmM3cA==',
       tiktok: 'https://www.tiktok.com/@maisonpresi_ke?is_from_webapp=1&sender_device=pc',
       facebook: 'https://www.facebook.com/search/top?q=maison%20presi',
@@ -425,7 +438,7 @@
     window.renderAdminProducts = function() {
       document.getElementById('admin-products-list').innerHTML = window.state.products.map(p => `
         <div class="bg-white p-3 rounded-2xl border border-purple-100 flex items-center justify-between gap-3 text-xs">
-          <div class="flex items-center gap-3 min-w-0"><img src="${p.image}" class="w-10 h-10 rounded-lg object-cover" /><span class="font-bold truncate">${p.name}</span><span class="text-gray-400">Stock: ${p.stock}</span></div>
+          <div class="flex items-center gap-3 min-w-0"><img src="${p.image}" class="w-10 h-10 rounded-lg object-cover" /><span class="font-bold truncate">${p.name}</span><span class="text-gray-400">Stock: ${p.stock}</span><span class="text-xs text-gray-400">${p.wholesale ? 'Wholesale' : ''}</span></div>
           <div class="flex gap-2"><button onclick="editProductAdmin('${p.id}')" class="px-3 py-1 rounded-full bg-presi-blush text-presi-purple font-semibold">Edit</button><button onclick="deleteProductAdmin('${p.id}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Delete</button></div>
         </div>
       `).join('');
@@ -438,6 +451,7 @@
       document.getElementById('prod-category').value = p.category;
       document.getElementById('prod-price').value = p.price;
       document.getElementById('prod-cost').value = p.cost || 0;
+      document.getElementById('prod-wholesale').value = p.wholesalePrice || '';
       document.getElementById('prod-stock').value = p.stock;
       document.getElementById('prod-image').value = p.image;
       document.getElementById('prod-desc').value = p.description;
@@ -460,6 +474,7 @@
         category: document.getElementById('prod-category').value,
         price: Number(document.getElementById('prod-price').value),
         cost: Number(document.getElementById('prod-cost').value),
+        wholesalePrice: Number(document.getElementById('prod-wholesale').value) || 0,
         stock: Number(document.getElementById('prod-stock').value),
         image: document.getElementById('prod-image').value.trim() || 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=800&q=80',
         description: document.getElementById('prod-desc').value.trim() || 'Luxury Maison Presi item.',
@@ -624,6 +639,8 @@
       document.getElementById('set-phone').value = s.phone || '';
       document.getElementById('set-till').value = s.till || '';
       document.getElementById('set-delivery').value = s.deliveryFee || 0;
+      document.getElementById('set-nairobi-delivery').value = s.nairobiDeliveryFee || 150;
+      document.getElementById('set-outside-delivery').value = s.outsideNairobiFee || 500;
       document.getElementById('set-ig').value = s.instagram || '';
       document.getElementById('set-tt').value = s.tiktok || '';
       document.getElementById('set-fb').value = s.facebook || '';
@@ -635,6 +652,8 @@
       s.phone = document.getElementById('set-phone').value.trim() || s.phone;
       s.till = document.getElementById('set-till').value.trim() || s.till;
       s.deliveryFee = Number(document.getElementById('set-delivery').value || 0);
+      s.nairobiDeliveryFee = Number(document.getElementById('set-nairobi-delivery').value || 150);
+      s.outsideNairobiFee = Number(document.getElementById('set-outside-delivery').value || 500);
       s.instagram = document.getElementById('set-ig').value.trim() || s.instagram;
       s.tiktok = document.getElementById('set-tt').value.trim() || s.tiktok;
       s.facebook = document.getElementById('set-fb').value.trim() || s.facebook;
