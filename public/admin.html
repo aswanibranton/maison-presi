@@ -534,7 +534,7 @@
           if (isPending && o.method === 'WhatsApp') {
             html += `<button onclick="confirmWhatsAppPayment('${o.id}')" class="px-3 py-1 rounded-full bg-presi-purple text-white text-xs font-bold">Confirm Payment</button>`;
           } else if (isPending && o.method === 'M-Pesa STK') {
-            html += `<span class="px-2 py-0.5 rounded-full text-[10px] text-amber-600 bg-amber-100">Awaiting M-Pesa</span>`;
+            html += `<button onclick="confirmMpesaPaymentAdmin('${o.id}')" class="px-3 py-1 rounded-full bg-green-600 text-white text-xs font-bold">Confirm Payment</button>`;
           } else if (isPaid) {
             html += `<select onchange="updateOrderStatusAdmin('${o.id}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
               ${['Dispatched', 'Delivered', 'Cancelled'].map(st => `<option ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
@@ -562,6 +562,20 @@
         o.status = 'Paid';
         persist();
         addNotification(`WhatsApp payment confirmed for Order ${id}.`);
+        renderAdminOrders();
+        showToast(`Order ${id} confirmed and moved to Paid.`, 'success');
+      }
+    };
+
+    window.confirmMpesaPaymentAdmin = function(id) {
+      const o = window.state.orders.find(x => x.id === id);
+      if (!o) return;
+      if (confirm(`Confirm M-Pesa payment for Order ${id} (${formatKES(o.total)})?`)) {
+        o.paymentConfirmed = true;
+        o.paymentConfirmedAt = Date.now();
+        o.status = 'Paid';
+        persist();
+        addNotification(`M-Pesa payment confirmed for Order ${id}.`);
         renderAdminOrders();
         showToast(`Order ${id} confirmed and moved to Paid.`, 'success');
       }
