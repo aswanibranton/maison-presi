@@ -23,9 +23,7 @@ const missing = [];
 if (!env.SESSION_SECRET || env.SESSION_SECRET === 'REPLACE_WITH_LONG_RANDOM_SESSION_SECRET') missing.push('SESSION_SECRET');
 if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD === 'REPLACE_WITH_STRONG_PASSWORD') missing.push('ADMIN_PASSWORD');
 if (!env.SITE_URL) missing.push('SITE_URL');
-if (missing.length) {
-  console.warn(`⚠️  Missing required env vars: ${missing.join(', ')}`);
-}
+if (missing.length) console.warn(`⚠️  Missing required env vars: ${missing.join(', ')}`);
 
 const DARAJA_CONSUMER_KEY = env.DARAJA_CONSUMER_KEY || env.MPESA_CONSUMER_KEY;
 const DARAJA_CONSUMER_SECRET = env.DARAJA_CONSUMER_SECRET || env.MPESA_CONSUMER_SECRET;
@@ -109,7 +107,7 @@ const sampleProducts = [
   { id: 'p14', name: 'Wholesale Jewellery Set (10pcs)', category: 'Wholesale', price: 120000, cost: 70000, stock: 20, image: 'https://images.unsplash.com/photo-1596620185896-91e8f8a014c9?auto=format&fit=crop&w=800&q=80', description: 'Bundle of 10 jewellery pieces (earrings, necklaces, bracelets) at wholesale price. Minimum order quantity: 10 units.', wholesale: true, wholesaleQty: 10 },
 ];
 
-let store = { products: [], orders: [], users: [], ratings: [], settings: { ...defaultSettings } };
+const store = { products: [], orders: [], users: [], ratings: [], settings: { ...defaultSettings }, productSales: {} };
 const transactions = new Map();
 
 if (fs.existsSync(dataFile)) {
@@ -156,12 +154,14 @@ function validProduct(body = {}) {
   const top = cleanText(body.top, 160);
   const heart = cleanText(body.heart, 160);
   const base = cleanText(body.base, 160);
+  const wholesale = Boolean(body.wholesale);
+  const wholesaleQty = Number(body.wholesaleQty || 1);
   if (!name) throw new Error('Product name is required.');
   if (!category) throw new Error('Product category is required.');
   if (!Number.isFinite(price) || price <= 0) throw new Error('Price must be greater than 0.');
   if (!Number.isFinite(cost) || cost < 0) throw new Error('Cost must be 0 or greater.');
   if (!Number.isInteger(stock) || stock < 0) throw new Error('Stock must be a non-negative whole number.');
-  return { name, category, price, cost, stock, size, image, description, top, heart, base };
+  return { name, category, price, cost, stock, size, image, description, top, heart, base, wholesale, wholesaleQty };
 }
 
 function markOrderPaid(order, receipt = '', resultDesc = 'Success') {
@@ -195,12 +195,25 @@ app.get('/health', (req, res) => res.json({ ok: true, env: DARAJA_ENV, tillNumbe
 
 app.get('/api/settings', (req, res) => res.json(publicSettings()));
 app.get('/api/products', (req, res) => res.json(store.products));
-app.get('/api/products/:id', (req, res) => {
-  const product = store.products.find(p => p.id === req.params.id);
-  return product ? res.json(product) : res.status(404).json({ error: 'Not found' });
+app.get('/api/products/:id', (req, res) => { const product = store.products.find(p => p.id === req.params.id); return product ? res.json(product) : res.status(404).json({ error: 'Not found' }); });
+
+// Secured: admin-only order list
+app.get('/api/admin/orders', requireAdmin, (req, res) => res.json(store.orders));
+
+// Public order lookup by ID (customer tracks their own order)
+app.get('/api/orders/:id', (req, res) => {
+  const o = store.orders.find(x => x.id === req.params.id);
+  if (!o) return res.status(404).json({ error: 'Order not found' });
+  res.json(o);
 });
 
+// Admin-only: all orders & users
 app.get('/api/admin/orders', requireAdmin, (req, res) => res.json(store.orders));
+// Product sales analytics for admin dashboard
+app.get('/api/admin/product-sales', requireAdmin, (req, res) => {
+  const sales = Object.values(state.productSales).sort((a, b) => (b.totalQty || 0) - (a.totalQty || 0));
+  res.json(sales);
+});
 app.get('/api/admin/users', requireAdmin, (req, res) => res.json(store.users.map(u => ({ id: u.id, name: u.name, email: u.email, role: u.role, createdAt: u.createdAt }))));
 app.patch('/api/admin/users/:id', requireAdmin, (req, res) => {
   const u = store.users.find(x => x.id === req.params.id);
@@ -244,50 +257,48 @@ app.patch('/api/admin/orders/:id', requireAdmin, (req, res) => {
   o.status = req.body.status; persist(); res.json(o);
 });
 
-app.get('/api/ratings', (req, res) => {
-  const productId = req.query.productId;
-  if (productId) return res.json(store.ratings.filter(r => r.productId === productId));
-  res.json(store.ratings);
+app.post('/api/admin/manual-order', requireAdmin, async (req, res) => {
+  try {
+    const { customerName, customerEmail, customerPhone, address, items, total, method = 'whatsapp', status = 'Paid' } = req.body;
+    if (!customerName || !phone || !address || !items || items.length === 0) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+    const orderId = 'MP-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(2).toString('hex').toUpperCase();
+    const order = {
+      id: orderId,
+      customerName,
+      customerEmail: customerEmail || '',
+      phone,
+      address,
+      items,
+      total: Number(total) || 0,
+      method,
+      status: status === 'Paid' ? 'Paid' : 'Pending Payment',
+      paymentStatus: status === 'Paid' ? 'paid' : 'pending',
+      date: new Date().toISOString().slice(0, 10),
+      createdAt: new Date().toISOString(),
+      userId: null,
+      manualOrder: true,
+    };
+    store.orders.unshift(order);
+    // Track product sales for admin analytics
+    order.items.forEach(it => {
+      const p = store.products.find(p => p.id === it.id);
+      if (!p) return;
+      const ps = state.productSales[p.id] || { name: p.name, category: p.category, totalQty: 0, totalRevenue: 0, orders: 0 };
+      ps.qty = (ps.qty || 0) + it.qty;
+      ps.totalQty = (ps.totalQty || 0) + it.qty;
+      ps.totalRevenue = (ps.totalRevenue || 0) + (it.price * it.qty);
+      ps.orders = (ps.orders || 0) + 1;
+      ps.lastSale = new Date().toISOString();
+      store.productSales[p.id] = ps;
+    });
+    persist();
+    res.status(201).json({ id: order.id, total: order.total, method: order.method, items: order.items, customer: order.customer, address: order.address, deliveryFee: order.deliveryFee, whatsapp: publicSettings().whatsapp, paymentStatus: order.paymentStatus });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
 });
-app.get('/api/ratings/product/:id', (req, res) => res.json(store.ratings.filter(r => r.productId === req.params.id)));
-app.post('/api/ratings', requireCustomer, (req, res) => {
-  const { productId, rating, comment } = req.body || {};
-  if (!productId || !rating || rating < 1 || rating > 5) return res.status(400).json({ error: 'Product and rating (1-5) are required.' });
-  const product = store.products.find(p => p.id === productId);
-  if (!product) return res.status(404).json({ error: 'Product not found.' });
-  const hasDeliveredOrder = store.orders.some(o => (o.userId === req.session.customer.id || o.customer === req.session.customer.name) && o.status === 'completed' && o.items.some(i => i.id === productId));
-  if (!hasDeliveredOrder) return res.status(403).json({ error: 'You can only rate products after they have been delivered.' });
-  const existing = store.ratings.find(r => r.productId === productId && r.userId === req.session.customer.id);
-  if (existing) return res.status(409).json({ error: 'You have already rated this product.' });
-  const ratingObj = { id: crypto.randomUUID(), productId, userId: req.session.customer.id, userName: req.session.customer.name, userEmail: req.session.customer.email, rating: Number(rating), comment: cleanText(comment, 500) || '', createdAt: new Date().toISOString() };
-  store.ratings.push(ratingObj); persist();
-  res.status(201).json(ratingObj);
-});
-app.get('/api/admin/ratings', requireAdmin, (req, res) => res.json(store.ratings));
-
-app.get('/api/admin/low-stock', requireAdmin, (req, res) => res.json(checkLowStock()));
-
-app.post('/api/admin/settings', requireAdmin, (req, res) => {
-  const allowed = ['whatsapp', 'mpesaTill', 'instagram', 'facebook', 'tiktok', 'email', 'announcement', 'deliveryFee', 'nairobiDeliveryFee', 'outsideNairobiFee'];
-  allowed.forEach(k => { if (req.body[k] !== undefined) store.settings[k] = req.body[k]; });
-  persist(); res.json(store.settings);
-});
-
-const upload = multer({ storage: multer.diskStorage({ destination: uploads, filename: (req, file, cb) => cb(null, crypto.randomUUID() + '.' + (file.mimetype === 'image/png' ? 'png' : file.mimetype === 'image/webp' ? 'webp' : 'jpg')) }), limits: { fileSize: 3 * 1024 * 1024 }, fileFilter: (req, file, cb) => cb(null, ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) });
-app.post('/api/admin/upload', requireAdmin, upload.single('image'), (req, res) => req.file ? res.json({ url: '/uploads/' + req.file.filename }) : res.status(400).json({ error: 'Upload JPEG, PNG or WEBP under 3MB.' }));
-
-function orderFromBody(body, customer) {
-  const customerName = cleanText(body.customer, 100) || (customer ? customer.name : 'Guest');
-  const phone = cleanText(body.phone, 22);
-  const address = cleanText(body.address, 240);
-  const notes = cleanText(body.notes, 240);
-  if (!customerName || !/^\+?\d[\d\s-]{8,17}$/.test(phone) || !address) throw Error('Enter your name, valid phone and delivery address.');
-  if (!Array.isArray(body.items) || !body.items.length || body.items.length > 40) throw Error('Cart is empty or too large.');
-  const items = body.items.map(x => { const p = store.products.find(p => p.id === x.id); const qty = Number(x.qty); if (!p || !Number.isInteger(qty) || qty < 1 || qty > p.stock || qty > 30) throw Error('A cart item is unavailable or exceeds stock.'); return { id: p.id, name: p.name, qty, price: p.price }; });
-  const deliveryFee = Number(store.settings.deliveryFee ?? env.DELIVERY_FEE ?? 0);
-  const total = items.reduce((s, p) => s + p.qty * p.price, 0) + deliveryFee;
-  return { id: 'MP-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(2).toString('hex').toUpperCase(), customer: customerName, phone, address, notes, items, total, deliveryFee, method: body.method === 'mpesa' ? 'mpesa' : 'whatsapp', paymentStatus: 'unpaid', status: 'new', createdAt: new Date().toISOString(), userId: customer ? customer.id : null };
-}
 
 app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), async (req, res) => {
   try {
