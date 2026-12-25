@@ -301,7 +301,6 @@
       instagram: 'https://www.instagram.com/misspresidentke_?evlk=MW52eDZ6bmhsbmM3cA==',
       tiktok: 'https://www.tiktok.com/@maisonpresi_ke?is_from_webapp=1&sender_device=pc',
       facebook: 'https://www.facebook.com/search/top?q=maison%20presi',
-      adminPin: '2580',
     };
 
     window.state = {
@@ -339,35 +338,76 @@
     };
     const formatKES = n => 'KES ' + Number(n || 0).toLocaleString();
 
-    // ==================== ADMIN AUTH ====================
-    window.verifyAdminPin = function() {
+    // ==================== ADMIN AUTH (SERVER-SIDE SESSION + CSRF) ====================
+    let adminCsrfToken = '';
+    async function adminApi(path, opts = {}) {
+      const method = String(opts.method || 'GET').toUpperCase();
+      const headers = { 'Content-Type': 'application/json', ...opts.headers };
+      if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+        if (!adminCsrfToken) {
+          const r = await fetch('/api/csrf-token', { credentials: 'same-origin' });
+          const d = await r.json().catch(() => ({}));
+          adminCsrfToken = d.csrfToken || r.headers.get('x-csrf-token') || '';
+        }
+        headers['X-CSRF-Token'] = adminCsrfToken;
+      }
+      const res = await fetch(path, { credentials: 'same-origin', ...opts, headers });
+      const hdr = res.headers.get('x-csrf-token');
+      if (hdr) adminCsrfToken = hdr;
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        throw new Error(e.error || 'Request failed');
+      }
+      return res.json();
+    }
+
+    async function hydrateAdminData() {
+      try {
+        const [products, orders, users, settings] = await Promise.all([
+          adminApi('/api/products').catch(() => null),
+          adminApi('/api/admin/orders').catch(() => null),
+          adminApi('/api/admin/users').catch(() => null),
+          adminApi('/api/settings').catch(() => null),
+        ]);
+        if (Array.isArray(products) && products.length) window.state.products = products;
+        if (Array.isArray(orders)) window.state.orders = orders;
+        if (Array.isArray(users)) window.state.users = users;
+        if (settings) window.state.settings = { ...window.state.settings, ...settings };
+      } catch {}
+    }
+
+    window.verifyAdminPin = async function() {
       const pin = document.getElementById('admin-pin-input').value.trim();
-      const settingsPin = window.state.settings.adminPin || '2580';
-      console.log('Entered PIN:', pin, 'Expected:', settingsPin);
-      if (pin === settingsPin) {
+      const err = document.getElementById('admin-login-error');
+      err.classList.add('hidden');
+      try {
+        await adminApi('/api/auth/v1/admin-access-portal', {
+          method: 'POST',
+          body: JSON.stringify({ pin }),
+        });
         window.state.adminUnlocked = true;
-        persist();
         document.getElementById('admin-login-view').classList.add('hidden');
         document.getElementById('admin-dashboard-view').classList.remove('hidden');
+        await hydrateAdminData();
         renderAdminAll();
-      } else {
-        const err = document.getElementById('admin-login-error');
-        err.textContent = 'Invalid Admin PIN.';
+      } catch (e) {
+        err.textContent = e.message || 'Invalid Admin PIN.';
         err.classList.remove('hidden');
       }
     };
-    window.lockAdminPortal = function() {
+
+    window.lockAdminPortal = async function() {
+      try { await adminApi('/api/auth/admin-logout', { method: 'POST', body: '{}' }); } catch {}
       window.state.adminUnlocked = false;
-      persist();
       document.getElementById('admin-dashboard-view').classList.add('hidden');
       document.getElementById('admin-login-view').classList.remove('hidden');
       document.getElementById('admin-pin-input').value = '';
     };
 
-    window.state.adminUnlocked = true;
-    document.getElementById('admin-login-view').classList.add('hidden');
-    document.getElementById('admin-dashboard-view').classList.remove('hidden');
-    renderAdminAll();
+    document.getElementById('admin-login-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      verifyAdminPin();
+    });
     renderAdminAll();
 
     // ==================== ADMIN DASHBOARD FUNCTIONS ====================
@@ -740,12 +780,18 @@
     };
 
     // ==================== INIT ====================
-    // If already unlocked, show dashboard; otherwise show login
-    if (window.state.adminUnlocked) {
-      document.getElementById('admin-login-view').classList.add('hidden');
-      document.getElementById('admin-dashboard-view').classList.remove('hidden');
-      renderAdminAll();
-    }
+    (async () => {
+      try {
+        const res = await adminApi('/api/auth/admin-me');
+        if (res.admin) {
+          window.state.adminUnlocked = true;
+          document.getElementById('admin-login-view').classList.add('hidden');
+          document.getElementById('admin-dashboard-view').classList.remove('hidden');
+          await hydrateAdminData();
+          renderAdminAll();
+        }
+      } catch {}
+    })();
   </script>
 </body>
 </html>

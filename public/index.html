@@ -9,7 +9,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
     if (typeof tailwind !== 'undefined') {
       tailwind.config = {
@@ -41,6 +40,11 @@
       --presi-purple: #5B2182;
       --presi-pink: #E0528A;
     }
+    html {
+      max-width: 100%;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
     html.dark {
       --bg-page: #120B18;
       --bg-card: #1E1329;
@@ -51,8 +55,13 @@
       background-color: var(--bg-page);
       color: var(--text-main);
       margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      max-width: 100%;
       overflow-x: hidden;
     }
+    img, video, iframe { max-width: 100%; }
     .font-serif { font-family: 'Playfair Display', Georgia, serif; }
     .hidden { display: none !important; }
     html.dark .bg-white { background-color: #1E1329 !important; color: #F5EEF8 !important; }
@@ -133,13 +142,12 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0%, rgba(253, 245, 250, 0.94) 50%, rgba(255, 255, 255, 0.92) 100%);
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.94) 0%, rgba(253, 245, 250, 0.95) 50%, rgba(255, 255, 255, 0.94) 100%);
       backdrop-filter: blur(18px) saturate(145%);
       -webkit-backdrop-filter: blur(18px) saturate(145%);
       box-shadow: 0 8px 28px rgba(91, 33, 130, 0.06);
       border-bottom: 1px solid rgba(91, 33, 130, 0.08);
     }
-
     .mp-navbar::after {
       content: '';
       position: absolute;
@@ -150,13 +158,11 @@
       background: linear-gradient(90deg, transparent 0%, rgba(91, 33, 130, 0.22) 25%, rgba(224, 82, 138, 0.42) 50%, rgba(91, 33, 130, 0.22) 75%, transparent 100%);
       pointer-events: none;
     }
-
     html.dark .mp-navbar {
       background: linear-gradient(90deg, rgba(24, 13, 34, 0.92) 0%, rgba(36, 18, 50, 0.92) 50%, rgba(24, 13, 34, 0.92) 100%);
       border-bottom-color: rgba(244, 114, 182, 0.16);
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     }
-
     .mp-navbar-inner {
       max-width: 1280px;
       margin: 0 auto;
@@ -167,8 +173,6 @@
       justify-content: space-between;
       gap: 16px;
     }
-
-    /* Brand */
     .mp-brand {
       display: inline-flex;
       align-items: center;
@@ -176,7 +180,6 @@
       flex-shrink: 0;
       text-decoration: none;
     }
-
     .mp-brand-crest {
       width: 46px;
       height: 46px;
@@ -191,23 +194,15 @@
       transition: transform 0.25s ease, box-shadow 0.25s ease;
       overflow: hidden;
     }
-
     .mp-brand:hover .mp-brand-crest {
       transform: translateY(-1px) scale(1.04);
       box-shadow: 0 10px 22px rgba(224, 82, 138, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
     }
-
-    .mp-brand-crest img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
+    .mp-brand-crest img { width: 100%; height: 100%; object-fit: contain; }
     html.dark .mp-brand-crest {
       background: radial-gradient(circle at 30% 25%, #fdf2f8 0%, #f5dcf0 100%);
       border-color: rgba(249, 168, 212, 0.35);
     }
-
     .mp-brand-wordmark {
       font-family: 'Cormorant Garamond', Georgia, serif;
       font-size: 23px;
@@ -216,60 +211,15 @@
       line-height: 1;
       white-space: nowrap;
     }
-
-    .mp-brand-maison {
-      color: #5B2182;
-    }
-
-    .mp-brand-presi {
-      color: #E0528A;
-    }
-
-    html.dark .mp-brand-maison {
-      color: #E9D5FF;
-    }
-
-    html.dark .mp-brand-presi {
-      color: #F472B6;
-    }
-
-    .mp-brand-divider {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin: 4px 0 3px;
-    }
-
-    .mp-brand-line {
-      flex: 1;
-      height: 1px;
-      background: linear-gradient(90deg, rgba(91, 33, 130, 0.35), rgba(224, 82, 138, 0.35));
-    }
-
-    .mp-brand-diamond {
-      width: 5px;
-      height: 5px;
-      background: linear-gradient(135deg, #E0528A, #9333EA);
-      transform: rotate(45deg);
-      flex-shrink: 0;
-    }
-
-    .mp-brand-sub {
-      font-family: 'Poppins', 'Plus Jakarta Sans', sans-serif;
-      font-size: 8.5px;
-      font-weight: 500;
-      letter-spacing: 0.22em;
-      color: #5B2182;
-      text-transform: uppercase;
-      opacity: 0.85;
-      white-space: nowrap;
-    }
-
-    html.dark .mp-brand-sub {
-      color: #E9D5FF;
-    }
-
-    /* Center Nav Pill Rail */
+    .mp-brand-maison { color: #5B2182; }
+    .mp-brand-presi { color: #E0528A; }
+    html.dark .mp-brand-maison { color: #E9D5FF; }
+    html.dark .mp-brand-presi { color: #F472B6; }
+    .mp-brand-divider { display: flex; align-items: center; gap: 6px; margin: 4px 0 3px; }
+    .mp-brand-line { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(91, 33, 130, 0.35), rgba(224, 82, 138, 0.35)); }
+    .mp-brand-diamond { width: 5px; height: 5px; background: linear-gradient(135deg, #E0528A, #9333EA); transform: rotate(45deg); flex-shrink: 0; }
+    .mp-brand-sub { font-family: 'Poppins', 'Plus Jakarta Sans', sans-serif; font-size: 8.5px; font-weight: 500; letter-spacing: 0.22em; color: #5B2182; text-transform: uppercase; opacity: 0.85; white-space: nowrap; }
+    html.dark .mp-brand-sub { color: #E9D5FF; }
     .mp-nav-rail {
       display: flex;
       align-items: center;
@@ -282,16 +232,8 @@
       overflow-x: auto;
       scrollbar-width: none;
     }
-
-    .mp-nav-rail::-webkit-scrollbar {
-      display: none;
-    }
-
-    html.dark .mp-nav-rail {
-      background: rgba(42, 25, 58, 0.72);
-      border-color: rgba(244, 114, 182, 0.14);
-    }
-
+    .mp-nav-rail::-webkit-scrollbar { display: none; }
+    html.dark .mp-nav-rail { background: rgba(42, 25, 58, 0.72); border-color: rgba(244, 114, 182, 0.14); }
     .mp-nav-link {
       position: relative;
       padding: 7px 16px;
@@ -307,19 +249,13 @@
       white-space: nowrap;
       transition: all 0.22s ease;
     }
-
-    .mp-nav-link:hover {
-      color: #C2337D;
-      background: rgba(255, 255, 255, 0.7);
-    }
-
+    .mp-nav-link:hover { color: #C2337D; background: rgba(255, 255, 255, 0.7); }
     .mp-nav-link.nav-active {
       color: #5B2182 !important;
       font-weight: 600;
       background: #ffffff;
       box-shadow: 0 3px 10px rgba(91, 33, 130, 0.1), 0 0 0 1px rgba(224, 82, 138, 0.18);
     }
-
     .mp-nav-link.nav-active::after {
       content: '';
       position: absolute;
@@ -331,34 +267,11 @@
       background: linear-gradient(135deg, #5B2182, #E0528A);
       transform: translateX(-50%) rotate(45deg);
     }
-
-    html.dark .mp-nav-link {
-      color: #E9D5FF;
-    }
-
-    html.dark .mp-nav-link:hover {
-      color: #F472B6;
-      background: rgba(255, 255, 255, 0.06);
-    }
-
-    html.dark .mp-nav-link.nav-active {
-      color: #ffffff !important;
-      background: linear-gradient(135deg, rgba(91, 33, 130, 0.85), rgba(224, 82, 138, 0.65));
-      box-shadow: 0 4px 14px rgba(224, 82, 138, 0.25);
-    }
-
-    html.dark .mp-nav-link.nav-active::after {
-      background: #FBCFE8;
-    }
-
-    /* Right Controls & Icon Buttons */
-    .mp-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
+    html.dark .mp-nav-link { color: #E9D5FF; }
+    html.dark .mp-nav-link:hover { color: #F472B6; background: rgba(255, 255, 255, 0.06); }
+    html.dark .mp-nav-link.nav-active { color: #ffffff !important; background: linear-gradient(135deg, rgba(91, 33, 130, 0.85), rgba(224, 82, 138, 0.65)); box-shadow: 0 4px 14px rgba(224, 82, 138, 0.25); }
+    html.dark .mp-nav-link.nav-active::after { background: #FBCFE8; }
+    .mp-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .mp-icon-btn {
       position: relative;
       width: 38px;
@@ -374,46 +287,13 @@
       box-shadow: 0 2px 8px rgba(91, 33, 130, 0.06);
       transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
     }
-
-    .mp-icon-btn:hover {
-      transform: translateY(-1px);
-      background: #FDF2F8;
-      border-color: rgba(224, 82, 138, 0.4);
-      color: #C2337D;
-      box-shadow: 0 6px 14px rgba(224, 82, 138, 0.16);
-    }
-
-    .mp-icon-btn:active {
-      transform: scale(0.95);
-    }
-
-    .mp-icon-btn svg {
-      width: 18px;
-      height: 18px;
-      stroke-width: 1.75;
-    }
-
-    .mp-settings-btn svg {
-      transition: transform 0.35s ease;
-    }
-
-    .mp-settings-btn:hover svg {
-      transform: rotate(45deg);
-    }
-
-    html.dark .mp-icon-btn {
-      background: rgba(42, 25, 58, 0.85);
-      border-color: rgba(244, 114, 182, 0.22);
-      color: #E9D5FF;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
-    }
-
-    html.dark .mp-icon-btn:hover {
-      background: rgba(91, 33, 130, 0.55);
-      border-color: rgba(244, 114, 182, 0.5);
-      color: #FBCFE8;
-    }
-
+    .mp-icon-btn:hover { transform: translateY(-1px); background: #FDF2F8; border-color: rgba(224, 82, 138, 0.4); color: #C2337D; box-shadow: 0 6px 14px rgba(224, 82, 138, 0.16); }
+    .mp-icon-btn:active { transform: scale(0.95); }
+    .mp-icon-btn svg { width: 18px; height: 18px; stroke-width: 1.75; }
+    .mp-settings-btn svg { transition: transform 0.35s ease; }
+    .mp-settings-btn:hover svg { transform: rotate(45deg); }
+    html.dark .mp-icon-btn { background: rgba(42, 25, 58, 0.85); border-color: rgba(244, 114, 182, 0.22); color: #E9D5FF; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25); }
+    html.dark .mp-icon-btn:hover { background: rgba(91, 33, 130, 0.55); border-color: rgba(244, 114, 182, 0.5); color: #FBCFE8; }
     .mp-badge {
       position: absolute;
       top: -4px;
@@ -432,12 +312,7 @@
       justify-content: center;
       box-shadow: 0 2px 6px rgba(214, 69, 142, 0.4), 0 0 0 2px #ffffff;
     }
-
-    html.dark .mp-badge {
-      box-shadow: 0 2px 6px rgba(214, 69, 142, 0.4), 0 0 0 2px #1E1329;
-    }
-
-    /* Profile Pill Button */
+    html.dark .mp-badge { box-shadow: 0 2px 6px rgba(214, 69, 142, 0.4), 0 0 0 2px #1E1329; }
     .mp-profile-btn {
       display: inline-flex;
       align-items: center;
@@ -452,20 +327,8 @@
       box-shadow: 0 2px 8px rgba(91, 33, 130, 0.06);
       transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
-
-    .mp-profile-btn:hover {
-      transform: translateY(-1px);
-      background: #FDF2F8;
-      border-color: rgba(224, 82, 138, 0.4);
-      box-shadow: 0 6px 16px rgba(91, 33, 130, 0.14);
-    }
-
-    html.dark .mp-profile-btn {
-      background: rgba(42, 25, 58, 0.85);
-      border-color: rgba(244, 114, 182, 0.22);
-      color: #F3E5F5;
-    }
-
+    .mp-profile-btn:hover { transform: translateY(-1px); background: #FDF2F8; border-color: rgba(224, 82, 138, 0.4); box-shadow: 0 6px 16px rgba(91, 33, 130, 0.14); }
+    html.dark .mp-profile-btn { background: rgba(42, 25, 58, 0.85); border-color: rgba(244, 114, 182, 0.22); color: #F3E5F5; }
     .mp-profile-avatar {
       width: 30px;
       height: 30px;
@@ -481,50 +344,17 @@
       box-shadow: 0 3px 8px rgba(91, 33, 130, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.35);
       flex-shrink: 0;
     }
-
-    .mp-profile-name {
-      font-size: 12px;
-      font-weight: 600;
-      max-width: 96px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .mp-profile-chevron {
-      width: 13px;
-      height: 13px;
-      opacity: 0.65;
-      transition: transform 0.2s ease;
-    }
-
-    .mp-profile-btn:hover .mp-profile-chevron {
-      opacity: 1;
-    }
-
-    /* Bag Button */
-    .mp-bag-btn {
-      background: linear-gradient(135deg, rgba(253, 242, 248, 0.95) 0%, rgba(245, 232, 252, 0.95) 100%);
-      border-color: rgba(224, 82, 138, 0.22);
-    }
-
-    .mp-bag-btn:hover {
-      background: linear-gradient(135deg, #5B2182 0%, #D6458E 100%);
-      border-color: transparent;
-      color: #ffffff;
-    }
-
-    html.dark .mp-bag-btn {
-      background: linear-gradient(135deg, rgba(91, 33, 130, 0.45), rgba(224, 82, 138, 0.28));
-      border-color: rgba(244, 114, 182, 0.3);
-    }
-
-    /* Modern Frosted Dropdown Panels */
+    .mp-profile-name { font-size: 12px; font-weight: 600; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mp-profile-chevron { width: 13px; height: 13px; opacity: 0.65; transition: transform 0.2s ease; }
+    .mp-profile-btn:hover .mp-profile-chevron { opacity: 1; }
+    .mp-bag-btn { background: linear-gradient(135deg, rgba(253, 242, 248, 0.95) 0%, rgba(245, 232, 252, 0.95) 100%); border-color: rgba(224, 82, 138, 0.22); }
+    .mp-bag-btn:hover { background: linear-gradient(135deg, #5B2182 0%, #D6458E 100%); border-color: transparent; color: #ffffff; }
+    html.dark .mp-bag-btn { background: linear-gradient(135deg, rgba(91, 33, 130, 0.45), rgba(224, 82, 138, 0.28)); border-color: rgba(244, 114, 182, 0.3); }
     .mp-dropdown {
       position: absolute;
       right: 0;
       top: calc(100% + 10px);
-      background: rgba(255, 255, 255, 0.96);
+      background: rgba(255, 255, 255, 0.97);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       border: 1px solid rgba(91, 33, 130, 0.12);
@@ -533,14 +363,9 @@
       padding: 8px;
       z-index: 50;
       font-size: 12px;
+      max-width: calc(100vw - 24px);
     }
-
-    html.dark .mp-dropdown {
-      background: rgba(30, 19, 41, 0.96);
-      border-color: rgba(244, 114, 182, 0.22);
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
-    }
-
+    html.dark .mp-dropdown { background: rgba(30, 19, 41, 0.97); border-color: rgba(244, 114, 182, 0.22); box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45); }
     .mp-dropdown-item {
       width: 100%;
       display: flex;
@@ -557,20 +382,9 @@
       cursor: pointer;
       transition: background 0.18s ease, color 0.18s ease;
     }
-
-    .mp-dropdown-item:hover {
-      background: #FDF2F8;
-      color: #5B2182;
-    }
-
-    html.dark .mp-dropdown-item {
-      color: #F3E5F5;
-    }
-
-    html.dark .mp-dropdown-item:hover {
-      background: rgba(91, 33, 130, 0.42);
-    }
-
+    .mp-dropdown-item:hover { background: #FDF2F8; color: #5B2182; }
+    html.dark .mp-dropdown-item { color: #F3E5F5; }
+    html.dark .mp-dropdown-item:hover { background: rgba(91, 33, 130, 0.42); }
     .mp-dropdown-icon {
       width: 28px;
       height: 28px;
@@ -583,12 +397,7 @@
       flex-shrink: 0;
       font-size: 12px;
     }
-
-    html.dark .mp-dropdown-icon {
-      background: rgba(91, 33, 130, 0.45);
-      color: #F9A8D4;
-    }
-
+    html.dark .mp-dropdown-icon { background: rgba(91, 33, 130, 0.45); color: #F9A8D4; }
     .mp-guest-signin {
       padding: 0 18px;
       height: 38px;
@@ -605,13 +414,7 @@
       box-shadow: 0 6px 16px rgba(126, 34, 206, 0.24);
       transition: transform 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
     }
-
-    .mp-guest-signin:hover {
-      transform: translateY(-1px);
-      opacity: 0.95;
-      box-shadow: 0 10px 22px rgba(214, 69, 142, 0.3);
-    }
-
+    .mp-guest-signin:hover { transform: translateY(-1px); opacity: 0.95; box-shadow: 0 10px 22px rgba(214, 69, 142, 0.3); }
     .mp-guest-register {
       padding: 0 16px;
       height: 38px;
@@ -626,207 +429,49 @@
       cursor: pointer;
       transition: background 0.18s ease, border-color 0.18s ease;
     }
-
-    .mp-guest-register:hover {
-      background: #FDF2F8;
-      border-color: rgba(224, 82, 138, 0.45);
-    }
+    .mp-guest-register:hover { background: #FDF2F8; border-color: rgba(224, 82, 138, 0.45); }
 
     @media (max-width: 760px) {
-      .mp-navbar-inner {
-        height: 64px;
-        padding: 0 12px;
-        gap: 8px;
-      }
-
-      .mp-brand-crest {
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
-      }
-
-      .mp-brand-wordmark {
-        font-size: 18px;
-        letter-spacing: 0.1em;
-      }
-
-      .mp-brand-sub {
-        font-size: 7.5px;
-        letter-spacing: 0.14em;
-      }
-
-      .mp-nav-link {
-        padding: 6px 10px;
-        font-size: 11.5px;
-      }
-
-      .mp-profile-btn {
-        padding: 3px;
-        width: 38px;
-        justify-content: center;
-      }
-
-      .mp-profile-name,
-      .mp-profile-chevron {
-        display: none;
-      }
+      .mp-navbar-inner { height: 64px; padding: 0 12px; gap: 8px; }
+      .mp-brand-crest { width: 40px; height: 40px; border-radius: 12px; }
+      .mp-brand-wordmark { font-size: 18px; letter-spacing: 0.1em; }
+      .mp-brand-sub { font-size: 7.5px; letter-spacing: 0.14em; }
+      .mp-nav-link { padding: 6px 10px; font-size: 11.5px; }
+      .mp-profile-btn { padding: 3px; width: 38px; justify-content: center; }
+      .mp-profile-name, .mp-profile-chevron { display: none; }
     }
-
     @media (max-width: 640px) {
-      .mp-navbar-inner {
-        height: auto;
-        flex-wrap: wrap;
-        padding: 10px 12px 8px;
-        gap: 8px 10px;
-      }
-
-      .mp-brand-divider,
-      .mp-brand-sub,
-      .mp-guest-register {
-        display: none;
-      }
-
-      .mp-nav-rail {
-        order: 3;
-        width: 100%;
-        justify-content: space-between;
-      }
-
-      .mp-nav-link {
-        flex: 1;
-        text-align: center;
-        padding: 6px 8px;
-        font-size: 11.5px;
-      }
+      .mp-navbar-inner { height: auto; flex-wrap: wrap; padding: 10px 12px 8px; gap: 8px 10px; }
+      .mp-brand-divider, .mp-brand-sub, .mp-guest-register { display: none; }
+      .mp-nav-rail { order: 3; width: 100%; justify-content: space-between; }
+      .mp-nav-link { flex: 1; text-align: center; padding: 6px 8px; font-size: 11.5px; }
     }
+
     /* Water-drop ripple animation for floating WhatsApp button */
     @keyframes water-ripple {
       0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
-      70% { box-shadow: 0 0 0 20px rgba(34, 197, 94, 0); }
+      70% { box-shadow: 0 0 0 18px rgba(34, 197, 94, 0); }
       100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
     }
-    .whatsapp-ripple {
-      animation: water-ripple 2s infinite ease-out;
-      position: relative;
-    }
-    .whatsapp-ripple::after {
-      content: '';
-      position: absolute;
-      top: 50%; left: 50%;
-      width: 100%; height: 100%;
-      border-radius: 50%;
-      border: 2px solid rgba(34, 197, 94, 0.4);
-      transform: translate(-50%, -50%) scale(0);
-      animation: water-expand 2s infinite ease-out;
-    }
-    @keyframes water-expand {
-      0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
-      100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
-    }
-    /* Ripple effect for all buttons */
-    .ripple-btn {
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.2s ease;
-    }
-    .ripple-btn::before {
-      content: '';
-      position: absolute;
-      top: 50%; left: 50%;
-      width: 0; height: 0;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.4);
-      transform: translate(-50%, -50%);
-      transition: width 0.6s ease, height 0.6s ease;
-    }
-    .ripple-btn:active::before {
-      width: 200%; height: 200%;
-    }
-    .ripple-btn:active {
-      transform: scale(0.95);
-    }
-    .ripple-btn-sm::before {
-      width: 150%; height: 150%;
-    }
-    /* Clear input styling - all inputs across the site */
-    .clear-input {
-      @apply w-full px-4 py-3 rounded-xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-presi-pink bg-white/80;
-      box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);
-    }
-    .clear-input:focus {
-      box-shadow: inset 0 1px 2px rgba(0,0,0,0.04), 0 0 0 4px rgba(91, 29, 110, 0.15);
-      border-color: #5B2182;
-    }
-    .clear-label {
-      @apply text-xs font-semibold text-purple-950 uppercase tracking-wider mb-1 block;
-    }
+    .whatsapp-ripple { animation: water-ripple 2s infinite ease-out; position: relative; }
 
     /* ==================== SCOPED AUTH MODAL DESIGN ==================== */
     #auth-modal {
       background: linear-gradient(135deg, rgba(252, 238, 245, 0.34) 0%, rgba(243, 220, 240, 0.30) 50%, rgba(233, 201, 232, 0.42) 100%);
       backdrop-filter: blur(22px) saturate(145%);
       -webkit-backdrop-filter: blur(22px) saturate(145%);
-      padding: 56px 20px;
+      padding: 44px 16px;
       overflow-y: auto;
       overflow-x: hidden;
     }
-
     #auth-modal .mp-auth-wrapper,
-    #auth-modal .mp-auth-wrapper * {
-      box-sizing: border-box;
-      font-family: 'Poppins', sans-serif;
-    }
-
-    #auth-modal .mp-auth-wrapper {
-      position: relative;
-      width: 100%;
-      max-width: 920px;
-      margin: auto;
-    }
-
-    /* Floating 3D Spheres outside the card */
-    #auth-modal .mp-auth-sphere {
-      position: absolute;
-      border-radius: 50%;
-      z-index: 10;
-      pointer-events: none;
-      box-shadow: 0 18px 34px rgba(82, 24, 96, 0.18);
-    }
-
-    #auth-modal .mp-auth-sphere-purple-lg {
-      width: 98px;
-      height: 98px;
-      top: -42px;
-      left: 22px;
-      background: radial-gradient(circle at 30% 30%, #b968c7, #6b1d7e 68%, #340a42 100%);
-    }
-
-    #auth-modal .mp-auth-sphere-rose-sm {
-      width: 48px;
-      height: 48px;
-      top: -16px;
-      left: 255px;
-      background: radial-gradient(circle at 30% 30%, #ffb3d9, #e04e9a 72%, #8a1f5b 100%);
-    }
-
-    #auth-modal .mp-auth-sphere-blush-lg {
-      width: 84px;
-      height: 84px;
-      top: 16px;
-      left: 165px;
-      background: radial-gradient(circle at 35% 30%, #ffd6eb, #e86ca9 65%, #9c2766 100%);
-      z-index: 2;
-    }
-
-    #auth-modal .mp-auth-sphere-purple-sm {
-      width: 52px;
-      height: 52px;
-      bottom: -18px;
-      left: -18px;
-      background: radial-gradient(circle at 30% 30%, #d48ee2, #7a268f 75%, #370c45 100%);
-    }
-
-    /* Main Split Container */
+    #auth-modal .mp-auth-wrapper * { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+    #auth-modal .mp-auth-wrapper { position: relative; width: 100%; max-width: 920px; margin: auto; }
+    #auth-modal .mp-auth-sphere { position: absolute; border-radius: 50%; z-index: 10; pointer-events: none; box-shadow: 0 18px 34px rgba(82, 24, 96, 0.18); }
+    #auth-modal .mp-auth-sphere-purple-lg { width: 98px; height: 98px; top: -42px; left: 22px; background: radial-gradient(circle at 30% 30%, #b968c7, #6b1d7e 68%, #340a42 100%); }
+    #auth-modal .mp-auth-sphere-rose-sm { width: 48px; height: 48px; top: -16px; left: 255px; background: radial-gradient(circle at 30% 30%, #ffb3d9, #e04e9a 72%, #8a1f5b 100%); }
+    #auth-modal .mp-auth-sphere-blush-lg { width: 84px; height: 84px; top: 16px; left: 165px; background: radial-gradient(circle at 35% 30%, #ffd6eb, #e86ca9 65%, #9c2766 100%); z-index: 2; }
+    #auth-modal .mp-auth-sphere-purple-sm { width: 52px; height: 52px; bottom: -18px; left: -18px; background: radial-gradient(circle at 30% 30%, #d48ee2, #7a268f 75%, #370c45 100%); }
     #auth-modal .mp-auth-card {
       position: relative;
       display: flex;
@@ -840,7 +485,6 @@
       overflow: hidden;
       z-index: 1;
     }
-
     #auth-modal .mp-auth-close {
       position: absolute;
       top: 18px;
@@ -860,473 +504,76 @@
       cursor: pointer;
       transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
-
-    #auth-modal .mp-auth-close:hover {
-      background: #fdf6fb;
-      border-color: #d6458e;
-      color: #d6458e;
-    }
-
-    /* Left Artistic Panel */
-    #auth-modal .mp-auth-left {
-      position: relative;
-      width: 50%;
-      background: #23092c;
-      border-radius: 22px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 42px;
-    }
-
-    #auth-modal .mp-auth-shape {
-      position: absolute;
-      border-radius: 50%;
-    }
-
-    #auth-modal .mp-auth-shape-rose-arc {
-      width: 230px;
-      height: 230px;
-      top: -40px;
-      left: -60px;
-      background: linear-gradient(135deg, #f472b6, #a21caf);
-      opacity: 0.9;
-    }
-
-    #auth-modal .mp-auth-shape-plum-bar {
-      width: 130px;
-      height: 360px;
-      bottom: -45px;
-      right: -25px;
-      background: linear-gradient(180deg, #d946ef, #e04e9a);
-      border-radius: 65px;
-      opacity: 0.85;
-    }
-
-    #auth-modal .mp-auth-shape-pink-ring {
-      width: 112px;
-      height: 112px;
-      top: -15px;
-      right: 22px;
-      border: 22px solid #f9a8d4;
-      background: transparent;
-      opacity: 0.9;
-    }
-
-    #auth-modal .mp-auth-shape-dark-curve {
-      width: 300px;
-      height: 300px;
-      bottom: -120px;
-      left: -80px;
-      background: radial-gradient(circle, #e04e9a 0%, #6b1d7e 52%, #23092c 82%);
-    }
-
-    #auth-modal .mp-auth-shape-mauve-curve {
-      width: 145px;
-      height: 145px;
-      top: 125px;
-      right: -45px;
-      background: radial-gradient(circle at 30% 30%, #fbcfe8, #7e22ce);
-      opacity: 0.78;
-    }
-
-    /* Glassmorphism Inner Card */
+    #auth-modal .mp-auth-close:hover { background: #fdf6fb; border-color: #d6458e; color: #d6458e; }
+    #auth-modal .mp-auth-left { position: relative; width: 50%; background: #23092c; border-radius: 22px; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 42px; }
+    #auth-modal .mp-auth-shape { position: absolute; border-radius: 50%; }
+    #auth-modal .mp-auth-shape-rose-arc { width: 230px; height: 230px; top: -40px; left: -60px; background: linear-gradient(135deg, #f472b6, #a21caf); opacity: 0.9; }
+    #auth-modal .mp-auth-shape-plum-bar { width: 130px; height: 360px; bottom: -45px; right: -25px; background: linear-gradient(180deg, #d946ef, #e04e9a); border-radius: 65px; opacity: 0.85; }
+    #auth-modal .mp-auth-shape-pink-ring { width: 112px; height: 112px; top: -15px; right: 22px; border: 22px solid #f9a8d4; background: transparent; opacity: 0.9; }
+    #auth-modal .mp-auth-shape-dark-curve { width: 300px; height: 300px; bottom: -120px; left: -80px; background: radial-gradient(circle, #e04e9a 0%, #6b1d7e 52%, #23092c 82%); }
+    #auth-modal .mp-auth-shape-mauve-curve { width: 145px; height: 145px; top: 125px; right: -45px; background: radial-gradient(circle at 30% 30%, #fbcfe8, #7e22ce); opacity: 0.78; }
     #auth-modal .mp-auth-glass {
-      position: relative;
-      z-index: 3;
-      width: 100%;
-      height: 90%;
-      background: linear-gradient(
-        135deg,
-        rgba(244, 114, 182, 0.25) 0%,
-        rgba(126, 34, 206, 0.24) 50%,
-        rgba(35, 9, 44, 0.62) 100%
-      );
-      backdrop-filter: blur(26px);
-      -webkit-backdrop-filter: blur(26px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 14px;
-      padding: 34px 30px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      color: #ffffff;
+      position: relative; z-index: 3; width: 100%; height: 90%;
+      background: linear-gradient(135deg, rgba(244, 114, 182, 0.25) 0%, rgba(126, 34, 206, 0.24) 50%, rgba(35, 9, 44, 0.62) 100%);
+      backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+      border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 14px; padding: 34px 30px;
+      display: flex; flex-direction: column; justify-content: space-between; color: #ffffff;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.28);
     }
-
-    #auth-modal .mp-auth-brand-link {
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 26px;
-      color: #ffffff;
-    }
-
-    #auth-modal .mp-auth-brand-logo {
-      width: 48px;
-      height: 48px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.94);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      flex-shrink: 0;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
-      padding: 2px;
-    }
-
-    #auth-modal .mp-auth-brand-logo img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
-    #auth-modal .mp-auth-brand-text {
-      line-height: 1.15;
-    }
-
-    #auth-modal .mp-auth-brand-text .name {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-    }
-
-    #auth-modal .mp-auth-brand-text .sub {
-      font-size: 9px;
-      letter-spacing: 1.6px;
-      text-transform: uppercase;
-      opacity: 0.88;
-      margin-top: 2px;
-    }
-
-    #auth-modal .mp-auth-hero .accent-line {
-      width: 26px;
-      height: 2px;
-      background: #f9a8d4;
-      margin-bottom: 12px;
-    }
-
-    #auth-modal .mp-auth-hero h4 {
-      font-size: 12px;
-      font-weight: 400;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      margin-bottom: 8px;
-      opacity: 0.92;
-    }
-
-    #auth-modal .mp-auth-hero h2 {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 30px;
-      font-weight: 600;
-      line-height: 1.2;
-      margin-bottom: 12px;
-    }
-
-    #auth-modal .mp-auth-hero p {
-      font-size: 12px;
-      font-weight: 300;
-      line-height: 1.65;
-      opacity: 0.88;
-      max-width: 270px;
-    }
-
-    #auth-modal .mp-auth-glass-footer p {
-      font-size: 13px;
-      font-weight: 300;
-      opacity: 0.9;
-      margin: 0;
-    }
-
-    #auth-modal .mp-auth-glass-footer button {
-      background: none;
-      border: none;
-      padding: 0;
-      color: #fbcfe8;
-      font-weight: 600;
-      font-size: 14px;
-      cursor: pointer;
-      margin-top: 4px;
-      text-decoration: underline;
-      text-underline-offset: 4px;
-    }
-
-    #auth-modal .mp-auth-glass-footer button:hover {
-      color: #ffffff;
-    }
-
-    /* Right Form Panel */
-    #auth-modal .mp-auth-right {
-      width: 50%;
-      padding: 58px 56px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      background: rgba(255, 255, 255, 0.68);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      color: #1f1124;
-    }
-
-    #auth-modal .mp-auth-right h1 {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 38px;
-      font-weight: 700;
-      color: #3d124a;
-      margin: 0 0 6px;
-      line-height: 1.15;
-    }
-
-    #auth-modal .mp-auth-subtitle {
-      font-size: 13px;
-      color: #6b7280;
-      margin: 0 0 28px;
-    }
-
-    #auth-modal .mp-auth-group {
-      margin-bottom: 18px;
-    }
-
-    #auth-modal .mp-auth-group label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: #3d124a;
-      margin-bottom: 7px;
-    }
-
-    #auth-modal .mp-auth-group input {
-      width: 100%;
-      padding: 12px 14px;
-      border: 1px solid rgba(229, 212, 234, 0.9);
-      border-radius: 7px;
-      font-size: 13px;
-      color: #1f1124;
-      background: rgba(255, 255, 255, 0.86);
-      outline: none;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-    }
-
-    #auth-modal .mp-auth-group input::placeholder {
-      color: #a899ad;
-    }
-
-    #auth-modal .mp-auth-group input:focus {
-      border-color: #d6458e;
-      box-shadow: 0 0 0 3px rgba(214, 69, 142, 0.14);
-    }
-
-    #auth-modal .mp-auth-options {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: -4px;
-      margin-bottom: 24px;
-    }
-
-    #auth-modal .mp-auth-checkbox {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    #auth-modal .mp-auth-checkbox input[type="checkbox"] {
-      width: 15px;
-      height: 15px;
-      accent-color: #7b2cbf;
-      cursor: pointer;
-    }
-
-    #auth-modal .mp-auth-checkbox label {
-      font-size: 12px;
-      color: #4b5563;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    #auth-modal .mp-auth-forgot {
-      font-size: 12px;
-      color: #c2337d;
-      text-decoration: none;
-      font-weight: 500;
-    }
-
-    #auth-modal .mp-auth-forgot:hover {
-      text-decoration: underline;
-    }
-
-    #auth-modal .mp-auth-btn-primary {
-      width: 100%;
-      padding: 13px;
-      border: none;
-      border-radius: 7px;
-      background: linear-gradient(90deg, #5e2373 0%, #d6458e 100%);
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 500;
-      letter-spacing: 0.3px;
-      cursor: pointer;
-      transition: opacity 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
-      box-shadow: 0 10px 22px rgba(126, 34, 206, 0.22);
-    }
-
-    #auth-modal .mp-auth-btn-primary:hover {
-      opacity: 0.94;
-      box-shadow: 0 12px 26px rgba(214, 69, 142, 0.28);
-    }
-
-    #auth-modal .mp-auth-btn-primary:active {
-      transform: scale(0.99);
-    }
-
-    #auth-modal .mp-auth-btn-primary:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
-    }
-
-    #auth-modal .mp-auth-alert {
-      display: none;
-      margin-bottom: 16px;
-      padding: 10px 12px;
-      border-radius: 7px;
-      font-size: 12px;
-      line-height: 1.45;
-    }
-
-    #auth-modal .mp-auth-alert.show {
-      display: block;
-    }
-
-    #auth-modal .mp-auth-alert.error {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #b91c1c;
-    }
-
-    #auth-modal .mp-auth-alert.success {
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #166534;
-    }
-
-    #auth-modal .mp-auth-alert.info {
-      background: #fdf2f8;
-      border: 1px solid #f5d0fe;
-      color: #6b1d7e;
-    }
-
-    #auth-modal .mp-auth-google-slot {
-      display: flex;
-      justify-content: center;
-      margin-top: 8px;
-    }
-
-    #auth-modal .mp-auth-google-slot.hidden {
-      display: none !important;
-    }
-
-    #auth-modal .mp-auth-divider {
-      text-align: center;
-      margin: 20px 0;
-      font-size: 12px;
-      color: #9ca3af;
-      position: relative;
-    }
-
-    #auth-modal .mp-auth-divider::before,
-    #auth-modal .mp-auth-divider::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      width: 40%;
-      height: 1px;
-      background: #efe2f3;
-    }
-
+    #auth-modal .mp-auth-brand-link { text-decoration: none; display: inline-flex; align-items: center; gap: 12px; margin-bottom: 26px; color: #ffffff; }
+    #auth-modal .mp-auth-brand-logo { width: 48px; height: 48px; border-radius: 10px; background: rgba(255, 255, 255, 0.94); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16); padding: 2px; }
+    #auth-modal .mp-auth-brand-logo img { width: 100%; height: 100%; object-fit: contain; }
+    #auth-modal .mp-auth-brand-text { line-height: 1.15; }
+    #auth-modal .mp-auth-brand-text .name { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+    #auth-modal .mp-auth-brand-text .sub { font-size: 9px; letter-spacing: 1.6px; text-transform: uppercase; opacity: 0.88; margin-top: 2px; }
+    #auth-modal .mp-auth-hero .accent-line { width: 26px; height: 2px; background: #f9a8d4; margin-bottom: 12px; }
+    #auth-modal .mp-auth-hero h4 { font-size: 12px; font-weight: 400; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; opacity: 0.92; }
+    #auth-modal .mp-auth-hero h2 { font-family: 'Cormorant Garamond', serif; font-size: 30px; font-weight: 600; line-height: 1.2; margin-bottom: 12px; }
+    #auth-modal .mp-auth-hero p { font-size: 12px; font-weight: 300; line-height: 1.65; opacity: 0.88; max-width: 270px; }
+    #auth-modal .mp-auth-glass-footer p { font-size: 13px; font-weight: 300; opacity: 0.9; margin: 0; }
+    #auth-modal .mp-auth-glass-footer button { background: none; border: none; padding: 0; color: #fbcfe8; font-weight: 600; font-size: 14px; cursor: pointer; margin-top: 4px; text-decoration: underline; text-underline-offset: 4px; }
+    #auth-modal .mp-auth-glass-footer button:hover { color: #ffffff; }
+    #auth-modal .mp-auth-right { width: 50%; padding: 52px 48px; display: flex; flex-direction: column; justify-content: center; background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); color: #1f1124; }
+    #auth-modal .mp-auth-right h1 { font-family: 'Cormorant Garamond', serif; font-size: 38px; font-weight: 700; color: #3d124a; margin: 0 0 6px; line-height: 1.15; }
+    #auth-modal .mp-auth-subtitle { font-size: 13px; color: #6b7280; margin: 0 0 24px; }
+    #auth-modal .mp-auth-group { margin-bottom: 16px; }
+    #auth-modal .mp-auth-group label { display: block; font-size: 12px; font-weight: 600; color: #3d124a; margin-bottom: 7px; }
+    #auth-modal .mp-auth-group input { width: 100%; padding: 12px 14px; border: 1px solid rgba(229, 212, 234, 0.9); border-radius: 7px; font-size: 13px; color: #1f1124; background: rgba(255, 255, 255, 0.9); outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+    #auth-modal .mp-auth-group input::placeholder { color: #a899ad; }
+    #auth-modal .mp-auth-group input:focus { border-color: #d6458e; box-shadow: 0 0 0 3px rgba(214, 69, 142, 0.14); }
+    #auth-modal .mp-auth-options { display: flex; align-items: center; justify-content: space-between; margin-top: -4px; margin-bottom: 22px; }
+    #auth-modal .mp-auth-checkbox { display: flex; align-items: center; gap: 8px; }
+    #auth-modal .mp-auth-checkbox input[type="checkbox"] { width: 15px; height: 15px; accent-color: #7b2cbf; cursor: pointer; }
+    #auth-modal .mp-auth-checkbox label { font-size: 12px; color: #4b5563; cursor: pointer; user-select: none; }
+    #auth-modal .mp-auth-forgot { font-size: 12px; color: #c2337d; text-decoration: none; font-weight: 500; }
+    #auth-modal .mp-auth-forgot:hover { text-decoration: underline; }
+    #auth-modal .mp-auth-btn-primary { width: 100%; padding: 13px; border: none; border-radius: 7px; background: linear-gradient(90deg, #5e2373 0%, #d6458e 100%); color: #ffffff; font-size: 14px; font-weight: 500; letter-spacing: 0.3px; cursor: pointer; transition: opacity 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease; box-shadow: 0 10px 22px rgba(126, 34, 206, 0.22); }
+    #auth-modal .mp-auth-btn-primary:hover { opacity: 0.94; box-shadow: 0 12px 26px rgba(214, 69, 142, 0.28); }
+    #auth-modal .mp-auth-btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+    #auth-modal .mp-auth-alert { display: none; margin-bottom: 16px; padding: 10px 12px; border-radius: 7px; font-size: 12px; line-height: 1.45; }
+    #auth-modal .mp-auth-alert.show { display: block; }
+    #auth-modal .mp-auth-alert.error { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+    #auth-modal .mp-auth-alert.success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+    #auth-modal .mp-auth-alert.info { background: #fdf2f8; border: 1px solid #f5d0fe; color: #6b1d7e; }
+    #auth-modal .mp-auth-google-slot { display: flex; justify-content: center; margin-top: 8px; }
+    #auth-modal .mp-auth-google-slot.hidden { display: none !important; }
+    #auth-modal .mp-auth-divider { text-align: center; margin: 18px 0; font-size: 12px; color: #9ca3af; position: relative; }
+    #auth-modal .mp-auth-divider::before, #auth-modal .mp-auth-divider::after { content: ""; position: absolute; top: 50%; width: 40%; height: 1px; background: #efe2f3; }
     #auth-modal .mp-auth-divider::before { left: 0; }
     #auth-modal .mp-auth-divider::after { right: 0; }
-
-    #auth-modal .mp-auth-btn-google {
-      width: 100%;
-      padding: 12px;
-      background: rgba(255, 255, 255, 0.86);
-      border: 1px solid rgba(229, 212, 234, 0.9);
-      border-radius: 7px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      font-size: 13px;
-      font-weight: 500;
-      color: #3d124a;
-      cursor: pointer;
-      transition: background 0.2s ease, border-color 0.2s ease;
-    }
-
-    #auth-modal .mp-auth-btn-google:hover {
-      background: #fdf6fb;
-      border-color: #d6458e;
-    }
-
-    #auth-modal .mp-auth-btn-google svg {
-      width: 18px;
-      height: 18px;
-    }
-
-    #auth-modal .mp-auth-back-home {
-      margin-top: 22px;
-      text-align: center;
-      font-size: 12px;
-    }
-
-    #auth-modal .mp-auth-back-home a {
-      color: #6b1d7e;
-      text-decoration: none;
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    #auth-modal .mp-auth-back-home a:hover {
-      text-decoration: underline;
-    }
-
+    #auth-modal .mp-auth-btn-google { width: 100%; padding: 12px; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(229, 212, 234, 0.9); border-radius: 7px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 13px; font-weight: 500; color: #3d124a; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; }
+    #auth-modal .mp-auth-btn-google:hover { background: #fdf6fb; border-color: #d6458e; }
+    #auth-modal .mp-auth-btn-google svg { width: 18px; height: 18px; }
+    #auth-modal .mp-auth-back-home { margin-top: 18px; text-align: center; font-size: 12px; }
+    #auth-modal .mp-auth-back-home a { color: #6b1d7e; text-decoration: none; font-weight: 500; cursor: pointer; }
+    #auth-modal .mp-auth-back-home a:hover { text-decoration: underline; }
     @media (max-width: 780px) {
-      #auth-modal {
-        padding: 36px 16px;
-        align-items: flex-start;
-      }
-
-      #auth-modal .mp-auth-card {
-        flex-direction: column;
-      }
-
-      #auth-modal .mp-auth-left,
-      #auth-modal .mp-auth-right {
-        width: 100%;
-      }
-
-      #auth-modal .mp-auth-left {
-        min-height: 350px;
-        padding: 28px 22px;
-      }
-
-      #auth-modal .mp-auth-right {
-        padding: 38px 26px;
-      }
-
-      #auth-modal .mp-auth-sphere-blush-lg,
-      #auth-modal .mp-auth-sphere-rose-sm {
-        display: none;
-      }
-
-      #auth-modal .mp-auth-close {
-        background: rgba(255, 255, 255, 0.9);
-      }
+      #auth-modal { padding: 28px 12px; align-items: flex-start; }
+      #auth-modal .mp-auth-card { flex-direction: column; min-height: auto; }
+      #auth-modal .mp-auth-left, #auth-modal .mp-auth-right { width: 100%; }
+      #auth-modal .mp-auth-left { min-height: 310px; padding: 24px 18px; }
+      #auth-modal .mp-auth-right { padding: 30px 22px; }
+      #auth-modal .mp-auth-sphere-blush-lg, #auth-modal .mp-auth-sphere-rose-sm { display: none; }
     }
   </style>
 </head>
@@ -1334,7 +581,6 @@
   <!-- ==================== STICKY NAVBAR ==================== -->
   <header class="mp-navbar">
     <div class="mp-navbar-inner">
-      <!-- Brand Logo (from Maison Presi crest) -->
       <a href="#home" onclick="switchPage('home'); return false;" class="mp-brand">
         <div class="mp-brand-crest">
           <img src="/assets/mp-crest.png" alt="Maison Presi MP Emblem" />
@@ -1352,7 +598,6 @@
         </div>
       </a>
 
-      <!-- Center Nav Links -->
       <nav class="mp-nav-rail" aria-label="Primary navigation">
         <button id="nav-home" onclick="switchPage('home')" class="mp-nav-link nav-active">Home</button>
         <button id="nav-shop" onclick="switchPage('shop')" class="mp-nav-link">Shop</button>
@@ -1360,9 +605,7 @@
         <button id="nav-contact" onclick="switchPage('contact')" class="mp-nav-link">Contact</button>
       </nav>
 
-      <!-- Right Controls -->
       <div class="mp-actions">
-        <!-- Auth-Gated Notifications Icon -->
         <div id="notif-wrapper" class="relative hidden">
           <button onclick="toggleNotifDropdown()" aria-label="Notifications" title="Notifications" class="mp-icon-btn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1380,7 +623,6 @@
           </div>
         </div>
 
-        <!-- Auth-Gated Account & Settings -->
         <div id="account-wrapper" class="relative hidden flex items-center gap-2">
           <button onclick="toggleAccountDropdown()" aria-label="Account menu" title="My Account" class="mp-profile-btn">
             <span id="account-avatar" class="mp-profile-avatar">U</span>
@@ -1469,7 +711,6 @@
           </div>
         </div>
 
-        <!-- Guest Sign In / Register Buttons -->
         <div id="guest-auth-buttons" class="flex items-center gap-2">
           <button onclick="openAuthModal('login')" class="mp-guest-signin">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1478,12 +719,9 @@
             </svg>
             Sign In
           </button>
-          <button onclick="openAuthModal('register')" class="hidden sm:inline-flex mp-guest-register">
-            Register
-          </button>
+          <button onclick="openAuthModal('register')" class="hidden sm:inline-flex mp-guest-register">Register</button>
         </div>
 
-        <!-- Shopping Bag Button -->
         <button onclick="openCartDrawer()" aria-label="Shopping Bag" title="Shopping Bag" class="mp-icon-btn mp-bag-btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
@@ -1497,62 +735,79 @@
   </header>
 
   <!-- ==================== HOME PAGE ==================== -->
-  <main id="page-home" class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-10">
-      <!-- Hero Image & Video Carousel -->
-<section id="hero-carousel-section" class="relative w-full h-[280px] sm:h-[360px] lg:h-[480px] rounded-3xl overflow-hidden shadow-2xl bg-[#2B0B42] border border-purple-200/20">
+  <main id="page-home" class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-6 space-y-8 sm:space-y-10">
+    <!-- Clean, High-Contrast Hero Carousel (No counter, arrows, volume, or pause clutter) -->
+    <section id="hero-carousel-section" onmouseenter="pauseCarouselAuto()" onmouseleave="resumeCarouselAuto()" class="relative w-full h-[290px] sm:h-[380px] md:h-[430px] lg:h-[470px] rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl bg-[#2B0B42] border border-purple-200/20">
       <div id="carousel-media-container" class="w-full h-full relative"></div>
-      <div class="absolute inset-0 bg-gradient-to-t from-[#1a0529]/85 via-[#1a0529]/20 to-black/30 pointer-events-none"></div>
-      <div class="absolute inset-0 flex items-center justify-center p-8 z-10 pointer-events-none">
-        <div class="max-w-[700px]">
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-[10px] font-semibold tracking-[0.18em] uppercase mt-[-10px]">
+      <div class="absolute inset-0 bg-gradient-to-r from-[#170424]/88 via-[#170424]/55 to-[#170424]/20 pointer-events-none"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-[#170424]/90 via-transparent to-black/20 pointer-events-none"></div>
+
+      <div class="absolute inset-0 flex flex-col justify-between p-5 sm:p-8 lg:p-10 z-10 pointer-events-none">
+        <div>
+          <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/25 text-white text-[10px] sm:text-[11px] font-semibold tracking-[0.18em] uppercase shadow">
             <span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span>
-            Maison Presi Fragrance House
+            Nairobi Luxury Fragrance House
+          </span>
+        </div>
+
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-3">
+          <div class="max-w-2xl bg-black/25 sm:bg-transparent backdrop-blur-[2px] sm:backdrop-blur-none rounded-2xl p-3 sm:p-0">
+            <h1 id="carousel-title" class="font-serif text-2xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight [text-shadow:0_2px_16px_rgba(0,0,0,0.75)]">
+              Maison Presi Signature Scents
+            </h1>
+            <p id="carousel-subtitle" class="text-xs sm:text-base text-white/95 font-normal leading-relaxed mt-2 max-w-xl [text-shadow:0_1px_10px_rgba(0,0,0,0.75)]">
+              Curated fragrances &amp; radiant skincare for men and ladies.
+            </p>
           </div>
-          <h1 id="carousel-title" class="font-serif text-3xl sm:text-4xl font-bold text-white leading-tight drop-shadow mt-4 mb-2">
-            Signature Scents &amp; Skincare
-          </h1>
-          <p id="carousel-subtitle" class="text-sm sm:text-base text-white/90 font-light leading-relaxed max-w-[450px]">
-            Authentic luxury fragrances and radiant skincare for men and ladies.
-          </p>
+          <div class="flex items-center gap-2.5 flex-wrap pointer-events-auto">
+            <button onclick="openTrackOrderModal()" class="px-4 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white text-xs font-semibold transition shadow">
+              <i class="fa-solid fa-location-crosshairs mr-1"></i> Track Order
+            </button>
+            <button onclick="switchPage('shop')" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-presi-purple to-presi-pink hover:opacity-95 text-white text-xs sm:text-sm font-semibold shadow-lg transition">
+              Explore Shop &rarr;
+            </button>
+          </div>
         </div>
       </div>
-      <div class="absolute bottom-0 left-0 right-0 h-1 bg-white/10 z-10">
+
+      <div id="carousel-dots" class="absolute bottom-3.5 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10"></div>
+      <div class="absolute bottom-0 left-0 right-0 h-1 bg-white/15 z-10">
         <div id="carousel-progress" class="h-full bg-gradient-to-r from-presi-purple to-presi-pink w-0"></div>
       </div>
     </section>
 
     <!-- Trust Highlights Bar -->
     <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <div class="bg-white rounded-2xl p-4 border border-purple-100 shadow-sm flex items-center gap-3.5">
+      <div class="bg-white rounded-2xl p-4 border border-purple-100 shadow-sm flex items-center gap-3.5 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-presi-blush text-presi-purple flex items-center justify-center flex-shrink-0">
           <i class="fa-solid fa-certificate"></i>
         </div>
-        <div>
+        <div class="min-w-0">
           <p class="text-xs font-bold text-purple-950">100% Authentic Scents</p>
           <p class="text-[11px] text-gray-500">Quality-verified perfumes &amp; skincare</p>
         </div>
       </div>
-      <div class="bg-white rounded-2xl p-4 border border-purple-100 shadow-sm flex items-center gap-3.5">
+      <div class="bg-white rounded-2xl p-4 border border-purple-100 shadow-sm flex items-center gap-3.5 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-presi-blush text-presi-pink flex items-center justify-center flex-shrink-0">
           <i class="fa-solid fa-truck-fast"></i>
         </div>
-        <div>
+        <div class="min-w-0">
           <p class="text-xs font-bold text-purple-950">Same-Day Nairobi Delivery</p>
           <p class="text-[11px] text-gray-500">Next-day courier dispatch countrywide</p>
         </div>
       </div>
-      <div class="bg-white rounded-2xl p-4 border border-purple-100 shadow-sm flex items-center gap-3.5">
+      <div class="bg-white rounded-2xl p-4 border border-purple-100 shadow-sm flex items-center gap-3.5 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-green-50 text-green-600 flex items-center justify-center flex-shrink-0">
           <i class="fa-solid fa-mobile-screen-button"></i>
         </div>
-        <div>
+        <div class="min-w-0">
           <p class="text-xs font-bold text-purple-950">M-Pesa STK &amp; WhatsApp</p>
           <p class="text-[11px] text-gray-500">Fast, secure checkout on Till <strong id="home-till-text">4552800</strong></p>
         </div>
       </div>
     </section>
 
-    <!-- Shop by Category Spotlight -->
+    <!-- Browse by Collection -->
     <section class="space-y-4">
       <div class="flex items-end justify-between gap-4">
         <div>
@@ -1564,52 +819,40 @@
         </button>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <button onclick="goToShopCategory('Men')" class="group text-left p-4 rounded-2xl bg-white border border-purple-100 hover:border-presi-pink/50 shadow-sm hover:shadow-md transition">
-          <div class="w-9 h-9 rounded-xl bg-purple-100 text-presi-purple flex items-center justify-center mb-3 group-hover:scale-105 transition">
-            <i class="fa-solid fa-crown text-sm"></i>
-          </div>
+        <button onclick="goToShopCategory('Men')" class="group text-left p-4 rounded-2xl bg-white border border-purple-100 hover:border-presi-pink/50 shadow-sm hover:shadow-md transition min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-purple-100 text-presi-purple flex items-center justify-center mb-3 group-hover:scale-105 transition"><i class="fa-solid fa-crown text-sm"></i></div>
           <p class="font-serif font-bold text-sm text-purple-950">Men's</p>
           <p class="text-[11px] text-gray-500 mt-0.5">Bold oud &amp; spice</p>
         </button>
-        <button onclick="goToShopCategory('Ladies')" class="group text-left p-4 rounded-2xl bg-white border border-purple-100 hover:border-presi-pink/50 shadow-sm hover:shadow-md transition">
-          <div class="w-9 h-9 rounded-xl bg-pink-100 text-presi-pink flex items-center justify-center mb-3 group-hover:scale-105 transition">
-            <i class="fa-solid fa-spa text-sm"></i>
-          </div>
+        <button onclick="goToShopCategory('Ladies')" class="group text-left p-4 rounded-2xl bg-white border border-purple-100 hover:border-presi-pink/50 shadow-sm hover:shadow-md transition min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-pink-100 text-presi-pink flex items-center justify-center mb-3 group-hover:scale-105 transition"><i class="fa-solid fa-spa text-sm"></i></div>
           <p class="font-serif font-bold text-sm text-purple-950">Ladies'</p>
           <p class="text-[11px] text-gray-500 mt-0.5">Floral &amp; vanilla</p>
         </button>
-        <button onclick="goToShopCategory('Unisex')" class="group text-left p-4 rounded-2xl bg-white border border-purple-100 hover:border-presi-pink/50 shadow-sm hover:shadow-md transition">
-          <div class="w-9 h-9 rounded-xl bg-presi-blush text-presi-purple flex items-center justify-center mb-3 group-hover:scale-105 transition">
-            <i class="fa-solid fa-gem text-sm"></i>
-          </div>
+        <button onclick="goToShopCategory('Unisex')" class="group text-left p-4 rounded-2xl bg-white border border-purple-100 hover:border-presi-pink/50 shadow-sm hover:shadow-md transition min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-presi-blush text-presi-purple flex items-center justify-center mb-3 group-hover:scale-105 transition"><i class="fa-solid fa-gem text-sm"></i></div>
           <p class="font-serif font-bold text-sm text-purple-950">Unisex</p>
           <p class="text-[11px] text-gray-500 mt-0.5">Signature blends</p>
         </button>
-        <button onclick="goToShopCategory('Lotions')" class="group text-left p-4 rounded-2xl bg-white border border-purple-100 hover:border-presi-pink/50 shadow-sm hover:shadow-md transition">
-          <div class="w-9 h-9 rounded-xl bg-rose-50 text-presi-pink flex items-center justify-center mb-3 group-hover:scale-105 transition">
-            <i class="fa-solid fa-droplet text-sm"></i>
-          </div>
+        <button onclick="goToShopCategory('Lotions')" class="group text-left p-4 rounded-2xl bg-white border border-purple-100 hover:border-presi-pink/50 shadow-sm hover:shadow-md transition min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-rose-50 text-presi-pink flex items-center justify-center mb-3 group-hover:scale-105 transition"><i class="fa-solid fa-droplet text-sm"></i></div>
           <p class="font-serif font-bold text-sm text-purple-950">Skincare</p>
           <p class="text-[11px] text-gray-500 mt-0.5">Silk lotions &amp; oils</p>
         </button>
-        <button onclick="goToShopCategory('Jewellery')" class="group text-left p-4 rounded-2xl bg-white border border-purple-100 hover:border-presi-pink/50 shadow-sm hover:shadow-md transition">
-          <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3 group-hover:scale-105 transition">
-            <i class="fa-solid fa-ring text-sm"></i>
-          </div>
+        <button onclick="goToShopCategory('Jewellery')" class="group text-left p-4 rounded-2xl bg-white border border-purple-100 hover:border-presi-pink/50 shadow-sm hover:shadow-md transition min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3 group-hover:scale-105 transition"><i class="fa-solid fa-ring text-sm"></i></div>
           <p class="font-serif font-bold text-sm text-purple-950">Jewellery</p>
           <p class="text-[11px] text-gray-500 mt-0.5">Timeless accents</p>
         </button>
-        <button onclick="goToShopCategory('Wholesale')" class="group text-left p-4 rounded-2xl bg-white border border-purple-100 hover:border-presi-pink/50 shadow-sm hover:shadow-md transition">
-          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 group-hover:scale-105 transition">
-            <i class="fa-solid fa-boxes-stacked text-sm"></i>
-          </div>
+        <button onclick="goToShopCategory('Wholesale')" class="group text-left p-4 rounded-2xl bg-white border border-purple-100 hover:border-presi-pink/50 shadow-sm hover:shadow-md transition min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 group-hover:scale-105 transition"><i class="fa-solid fa-boxes-stacked text-sm"></i></div>
           <p class="font-serif font-bold text-sm text-purple-950">Wholesale</p>
           <p class="text-[11px] text-gray-500 mt-0.5">Bundle &amp; save</p>
         </button>
       </div>
     </section>
 
-    <!-- Signature Collection Preview -->
+    <!-- Featured Luxury Picks -->
     <section class="space-y-5">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -1619,7 +862,7 @@
         </div>
         <div id="category-pills" class="flex flex-wrap gap-2"></div>
       </div>
-      <div id="home-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+      <div id="home-products-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5"></div>
       <div class="text-center pt-2">
         <button onclick="switchPage('shop')" class="px-7 py-2.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs sm:text-sm font-semibold shadow-sm transition">
           Browse Full Catalogue &rarr;
@@ -1629,8 +872,8 @@
   </main>
 
   <!-- ==================== FULL SHOP PAGE ==================== -->
-  <section id="page-shop" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-    <div class="bg-white rounded-3xl p-5 sm:p-7 border border-purple-100 shadow-sm space-y-5">
+  <section id="page-shop" class="hidden flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-8 space-y-6">
+    <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 border border-purple-100 shadow-sm space-y-5">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <p class="text-[11px] font-bold tracking-[0.2em] uppercase text-presi-pink">MAISON PRESI CATALOGUE</p>
@@ -1638,7 +881,7 @@
           <p class="text-xs sm:text-sm text-gray-500 mt-1">Search by scent name or notes, filter by collection, and order via M-Pesa or WhatsApp.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <div class="relative flex-1 sm:flex-initial min-w-[210px]">
+          <div class="relative flex-1 sm:flex-initial min-w-[200px]">
             <i class="fa-solid fa-magnifying-glass text-xs text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
             <input id="shop-search" oninput="renderProducts()" type="text" placeholder="Search scents, notes..." class="w-full pl-9 pr-8 py-2 rounded-full border border-purple-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-presi-pink" />
             <button id="shop-search-clear" onclick="document.getElementById('shop-search').value=''; renderProducts();" aria-label="Clear search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-presi-pink text-xs">
@@ -1666,7 +909,7 @@
       </div>
     </div>
 
-    <div id="shop-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+    <div id="shop-products-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5"></div>
     <div id="shop-empty-state" class="hidden bg-white rounded-3xl p-10 border border-purple-100 text-center space-y-3">
       <div class="w-12 h-12 rounded-full bg-presi-blush text-presi-pink mx-auto flex items-center justify-center text-lg">
         <i class="fa-solid fa-spray-can-sparkles"></i>
@@ -1678,9 +921,8 @@
   </section>
 
   <!-- ==================== ABOUT US PAGE ==================== -->
-  <section id="page-about" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-    <div class="bg-white rounded-3xl p-6 sm:p-10 border border-purple-100 shadow-sm space-y-8">
-      <!-- Brand Story Header -->
+  <section id="page-about" class="hidden flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-8 sm:py-10 space-y-8">
+    <div class="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-10 border border-purple-100 shadow-sm space-y-8">
       <div class="flex flex-col md:flex-row items-center gap-6 text-center md:text-left">
         <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-presi-blush to-purple-100 border border-purple-200/70 p-2.5 flex items-center justify-center flex-shrink-0 shadow-sm">
           <img src="/assets/mp-crest.png" alt="Maison Presi Crest" class="w-full h-full object-contain" />
@@ -1694,7 +936,6 @@
         </div>
       </div>
 
-      <!-- How Ordering Works -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="p-5 rounded-2xl bg-presi-blush/60 border border-purple-100 space-y-1.5">
           <span class="inline-flex w-7 h-7 rounded-full bg-presi-purple text-white text-xs font-bold items-center justify-center">1</span>
@@ -1713,29 +954,19 @@
         </div>
       </div>
 
-      <!-- Social Media Icons -->
       <div class="pt-6 border-t border-purple-100 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="text-center sm:text-left">
           <h3 class="font-serif text-xl font-bold text-purple-950">Follow Our Community</h3>
           <p class="text-xs text-gray-500 mt-0.5">New scent drops, unboxing reels &amp; member exclusives.</p>
         </div>
         <div class="flex items-center gap-3">
-          <a id="about-ig" href="https://www.instagram.com/misspresidentke_?evlk=MW52eDZ6bmhsbmM3cA==" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 text-white flex items-center justify-center text-base shadow hover:scale-110 transition">
-            <i class="fa-brands fa-instagram"></i>
-          </a>
-          <a id="about-tt" href="https://www.tiktok.com/@maisonpresi_ke?is_from_webapp=1&sender_device=pc" target="_blank" rel="noopener noreferrer" aria-label="TikTok" class="w-10 h-10 rounded-full bg-gray-900 text-white flex items-center justify-center text-base shadow hover:scale-110 transition">
-            <i class="fa-brands fa-tiktok"></i>
-          </a>
-          <a id="about-fb" href="https://www.facebook.com/search/top?q=maison%20presi" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center text-base shadow hover:scale-110 transition">
-            <i class="fa-brands fa-facebook-f"></i>
-          </a>
-          <a id="about-wa-icon" href="https://wa.me/254716051865" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" class="w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center text-base shadow hover:scale-110 transition">
-            <i class="fa-brands fa-whatsapp"></i>
-          </a>
+          <a id="about-ig" href="https://www.instagram.com/misspresidentke_?evlk=MW52eDZ6bmhsbmM3cA==" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 text-white flex items-center justify-center text-base shadow hover:scale-110 transition"><i class="fa-brands fa-instagram"></i></a>
+          <a id="about-tt" href="https://www.tiktok.com/@maisonpresi_ke?is_from_webapp=1&sender_device=pc" target="_blank" rel="noopener noreferrer" aria-label="TikTok" class="w-10 h-10 rounded-full bg-gray-900 text-white flex items-center justify-center text-base shadow hover:scale-110 transition"><i class="fa-brands fa-tiktok"></i></a>
+          <a id="about-fb" href="https://www.facebook.com/search/top?q=maison%20presi" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center text-base shadow hover:scale-110 transition"><i class="fa-brands fa-facebook-f"></i></a>
+          <a id="about-wa-icon" href="https://wa.me/254716051865" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" class="w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center text-base shadow hover:scale-110 transition"><i class="fa-brands fa-whatsapp"></i></a>
         </div>
       </div>
 
-      <!-- FAQ Accordion -->
       <div class="pt-6 border-t border-purple-100 space-y-3">
         <h3 class="font-serif text-xl font-bold text-purple-950 text-center">Frequently Asked Questions</h3>
         <div class="max-w-2xl mx-auto space-y-2 text-xs sm:text-sm">
@@ -1772,10 +1003,9 @@
   </section>
 
   <!-- ==================== CONTACT PAGE ==================== -->
-  <section id="page-contact" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-10">
+  <section id="page-contact" class="hidden flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-8 sm:py-10">
     <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
-      <!-- Left: Direct Concierge Channels -->
-      <div class="lg:col-span-2 bg-white rounded-3xl p-6 border border-purple-100 shadow-sm space-y-4">
+      <div class="lg:col-span-2 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-purple-100 shadow-sm space-y-4">
         <div>
           <p class="text-[11px] font-bold tracking-[0.2em] uppercase text-presi-pink">CONCIERGE DESK</p>
           <h2 class="font-serif text-2xl font-bold text-purple-950 mt-0.5">Get in Touch</h2>
@@ -1825,8 +1055,7 @@
         </div>
       </div>
 
-      <!-- Right: Direct Message Form -->
-      <div class="lg:col-span-3 bg-white rounded-3xl p-6 sm:p-8 border border-purple-100 shadow-sm space-y-4">
+      <div class="lg:col-span-3 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-purple-100 shadow-sm space-y-4">
         <div>
           <h3 class="font-serif text-2xl font-bold text-purple-950">Send Us a Message</h3>
           <p class="text-xs text-gray-500 mt-0.5">Fill in your details and send directly to our WhatsApp or Email.</p>
@@ -1868,7 +1097,7 @@
 
   <!-- ==================== FOOTER ==================== -->
   <footer class="bg-presi-darkpurple text-white mt-14">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
       <div>
         <h3 class="font-serif text-2xl font-bold">MAISON PRESI</h3>
         <p class="text-[11px] tracking-[0.2em] text-pink-300 uppercase mt-1">FRAGRANCE • BEAUTY • LIFESTYLE</p>
@@ -1900,64 +1129,67 @@
         </div>
       </div>
     </div>
-    <div class="border-t border-white/10 py-4 px-6 text-center text-xs text-purple-200 flex flex-col sm:flex-row items-center justify-between max-w-7xl mx-auto gap-2">
+    <div class="border-t border-white/10 py-4 px-6 text-center text-xs text-purple-200 max-w-7xl mx-auto">
       <span>© 2026 Maison Presi. All rights reserved.</span>
     </div>
   </footer>
 
   <!-- Floating WhatsApp Button -->
-  <a id="floating-whatsapp" href="https://wa.me/254716051865" target="_blank" aria-label="Order on WhatsApp" class="fixed bottom-5 left-5 z-40 w-13 h-13 p-3.5 rounded-full bg-green-500 hover:bg-green-600 text-white shadow-xl flex items-center justify-center text-2xl transition hover:scale-105 whatsapp-ripple">
+  <a id="floating-whatsapp" href="https://wa.me/254716051865" target="_blank" aria-label="Order on WhatsApp" class="fixed bottom-4 left-4 sm:bottom-5 sm:left-5 z-40 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-green-500 hover:bg-green-600 text-white shadow-xl flex items-center justify-center text-2xl transition hover:scale-105 whatsapp-ripple">
     <i class="fa-brands fa-whatsapp"></i>
   </a>
 
   <!-- ==================== CART DRAWER ==================== -->
-  <div id="cart-drawer" class="hidden fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm">
+  <div id="cart-drawer" onclick="if (event.target === this) closeCartDrawer()" class="hidden fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm">
     <div class="w-full max-w-md bg-white h-full flex flex-col shadow-2xl">
       <div class="p-5 border-b border-purple-100 flex items-center justify-between">
         <h3 class="font-serif text-xl font-bold text-purple-950">Your Shopping Bag</h3>
-        <button onclick="closeCartDrawer()" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+        <button onclick="closeCartDrawer()" aria-label="Close bag" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="cart-items-list" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
       <div class="p-5 border-t border-purple-100 space-y-3 bg-presi-blush">
+        <div class="flex gap-2">
+          <input id="promo-code-input" placeholder="Promo code (PRESI10 / FREEDEL)" class="flex-1 px-3.5 py-2 rounded-full border border-purple-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-presi-pink" />
+          <button type="button" onclick="applyPromoCode()" class="px-4 py-2 rounded-full bg-presi-purple text-white text-xs font-semibold">Apply</button>
+        </div>
+        <div id="promo-applied-row" class="hidden flex justify-between text-xs text-green-700 font-semibold">
+          <span id="promo-applied-label">Promo</span><span id="cart-discount">- KES 0</span>
+        </div>
         <div class="flex justify-between text-xs text-gray-600"><span>Subtotal</span><span id="cart-subtotal">KES 0</span></div>
         <div class="flex justify-between text-xs text-gray-600"><span>Delivery Fee</span><span id="cart-delivery">KES 300</span></div>
         <div class="flex justify-between text-base font-bold text-purple-950"><span>Total</span><span id="cart-total">KES 0</span></div>
         <div class="grid grid-cols-2 gap-2 pt-2">
-          <button onclick="openCheckoutModal('mpesa')" class="py-3 rounded-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold ripple-btn">Confirm Order</button>
-          <button onclick="openCheckoutModal('whatsapp')" class="py-3 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold ripple-btn">WhatsApp Order</button>
+          <button onclick="openCheckoutModal('mpesa')" class="py-3 rounded-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold">M-Pesa Checkout</button>
+          <button onclick="openCheckoutModal('whatsapp')" class="py-3 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold">WhatsApp Order</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- ==================== CHECKOUT MODAL ==================== -->
-  <div id="checkout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-4">
+  <div id="checkout-modal" onclick="if (event.target === this) closeModal('checkout-modal')" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="font-serif text-xl font-bold text-purple-950">Complete Your Order</h3>
-        <button onclick="closeModal('checkout-modal')" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+        <button onclick="closeModal('checkout-modal')" aria-label="Close checkout" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="flex gap-2">
         <button id="pay-tab-mpesa" onclick="setPaymentMethod('mpesa')" class="flex-1 py-2 rounded-full bg-green-600 text-white text-xs font-bold">M-Pesa Prompt</button>
         <button id="pay-tab-whatsapp" onclick="setPaymentMethod('whatsapp')" class="flex-1 py-2 rounded-full bg-purple-100 text-presi-purple text-xs font-bold">WhatsApp</button>
       </div>
       <input id="chk-name" placeholder="Full Name" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
-      <input id="chk-phone" placeholder="M-Pesa Phone Number (e.g. 0716051865)" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
-      <input id="chk-address" placeholder="Delivery Location (e.g. Westlands, Nairobi)" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
-      <div id="mpesa-stk-box" class="hidden p-3.5 rounded-2xl bg-green-50 border border-green-200 text-xs text-green-900">
-        <p id="mpesa-stk-status" class="font-semibold">STK Prompt Sent to Your Phone</p>
-        <p class="mt-1">Amount: <strong id="chk-amount-prompt">KES 0</strong></p>
-        <p class="mt-1">Till: <strong id="chk-till-prompt">4552800</strong></p>
-        <p class="mt-1 text-green-600 font-semibold">Enter your M-Pesa PIN on your phone to complete payment.</p>
-        <div class="mt-3 flex gap-2">
-          <button onclick="submitOrder()" class="flex-1 py-2 rounded-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold ripple-btn">Confirm Payment</button>
-          <button onclick="cancelMpesaOrder()" class="flex-1 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold ripple-btn">Cancel</button>
-        </div>
-        <p id="mpesa-stk-result" class="mt-2 text-xs"></p>
+      <input id="chk-phone" placeholder="M-Pesa Phone Number (e.g. 0716051865)" oninput="updateCartUI()" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+      <input id="chk-address" placeholder="Delivery Location (e.g. Westlands, Nairobi)" oninput="updateCartUI()" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+      <div id="mpesa-stk-box" class="hidden p-3.5 rounded-2xl bg-green-50 border border-green-200 text-xs text-green-900 space-y-2">
+        <p id="mpesa-stk-status" class="font-semibold">M-Pesa STK Push</p>
+        <p>Amount: <strong id="chk-amount-prompt">KES 0</strong> • Till: <strong id="chk-till-prompt">4552800</strong></p>
+        <p class="text-green-700">Click below to send the STK PIN prompt to your phone.</p>
+        <button id="chk-submit-mpesa-btn" onclick="submitOrder()" class="w-full py-2.5 rounded-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold">Send M-Pesa STK Prompt</button>
+        <p id="mpesa-stk-result" class="text-xs"></p>
       </div>
-      <div id="whatsapp-order-box" class="hidden p-3.5 rounded-2xl bg-presi-blush border border-purple-200 text-xs text-purple-900">
+      <div id="whatsapp-order-box" class="hidden p-3.5 rounded-2xl bg-presi-blush border border-purple-200 text-xs text-purple-900 space-y-2">
         <p class="font-semibold">Order via WhatsApp</p>
-        <p class="mt-1">A pre-formatted order message will open directly in WhatsApp (+254 716 051865) so you can confirm delivery instantly.</p>
+        <p>A pre-formatted order message will open in WhatsApp (+254 716 051865) so you can confirm delivery instantly.</p>
         <button onclick="submitOrder()" class="w-full py-3 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white font-semibold text-sm shadow transition flex items-center justify-center gap-2">
           <i class="fa-brands fa-whatsapp text-lg"></i> Send Order on WhatsApp
         </button>
@@ -1966,14 +1198,14 @@
   </div>
 
   <!-- ==================== PRODUCT DETAIL MODAL ==================== -->
-  <div id="product-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-    <div class="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-2">
+  <div id="product-modal" onclick="if (event.target === this) closeModal('product-modal')" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-2 max-h-[92vh] overflow-y-auto">
       <img id="pm-img" src="" alt="" class="w-full h-64 md:h-full object-cover" />
       <div class="p-6 flex flex-col justify-between space-y-4">
         <div>
           <div class="flex justify-between items-start">
             <span id="pm-cat" class="text-[10px] font-bold uppercase tracking-widest text-presi-pink"></span>
-            <button onclick="closeModal('product-modal')" class="p-1.5 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+            <button onclick="closeModal('product-modal')" aria-label="Close product details" class="p-1.5 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
           </div>
           <h3 id="pm-name" class="font-serif text-2xl font-bold text-purple-950 mt-1"></h3>
           <p id="pm-price" class="text-lg font-bold text-presi-purple mt-1"></p>
@@ -1988,7 +1220,6 @@
   <!-- ==================== AUTH MODAL ==================== -->
   <div id="auth-modal" onclick="if (event.target === this) closeModal('auth-modal')" class="hidden fixed inset-0 z-50 flex items-center justify-center">
     <div class="mp-auth-wrapper">
-      <!-- Floating Decorative Spheres -->
       <div class="mp-auth-sphere mp-auth-sphere-purple-lg"></div>
       <div class="mp-auth-sphere mp-auth-sphere-blush-lg"></div>
       <div class="mp-auth-sphere mp-auth-sphere-rose-sm"></div>
@@ -1999,7 +1230,6 @@
           <i class="fa-solid fa-xmark"></i>
         </button>
 
-        <!-- Left Branded Panel -->
         <div class="mp-auth-left">
           <div class="mp-auth-shape mp-auth-shape-rose-arc"></div>
           <div class="mp-auth-shape mp-auth-shape-plum-bar"></div>
@@ -2018,7 +1248,6 @@
                   <div class="sub">Fragrance &bull; Beauty &bull; Lifestyle</div>
                 </div>
               </a>
-
               <div class="mp-auth-hero">
                 <div class="accent-line"></div>
                 <h4>Your Fragrance Destination</h4>
@@ -2026,7 +1255,6 @@
                 <p id="auth-hero-desc">Sign in to manage your orders, explore signature scents, and access exclusive member offers.</p>
               </div>
             </div>
-
             <div class="mp-auth-glass-footer">
               <p id="auth-switch-prompt">New to Maison Presi?</p>
               <button type="button" id="auth-toggle-mode-btn" onclick="toggleAuthMode()">Create an account</button>
@@ -2034,30 +1262,30 @@
           </div>
         </div>
 
-        <!-- Right Form Panel -->
         <div class="mp-auth-right">
           <h1 id="auth-title">Sign in</h1>
           <p class="mp-auth-subtitle" id="auth-subtitle">Enter your details to continue to your account.</p>
-
           <div id="auth-alert" class="mp-auth-alert" role="alert"></div>
 
-          <!-- Sign In / Create Account Form -->
           <form id="auth-form" onsubmit="handleAuthSubmit(event)">
             <div class="mp-auth-group" id="auth-name-group" style="display: none;">
               <label for="auth-name">Full name</label>
               <input type="text" id="auth-name" autocomplete="name" placeholder="Enter your full name" />
             </div>
-
             <div class="mp-auth-group">
               <label for="auth-email">Email address</label>
               <input type="email" id="auth-email" autocomplete="email" placeholder="Enter your email" required />
             </div>
-
             <div class="mp-auth-group">
               <label for="auth-password" id="auth-password-label">Password</label>
-              <input type="password" id="auth-password" autocomplete="current-password" placeholder="Enter your password" required />
+              <input type="password" id="auth-password" autocomplete="current-password" oninput="updateAuthPasswordStrength()" placeholder="Enter your password" required />
+              <div id="auth-pwd-strength-wrap" class="hidden mt-2">
+                <div class="h-1.5 w-full rounded-full bg-purple-100 overflow-hidden">
+                  <div id="auth-pwd-strength-bar" class="h-full w-0 transition-all duration-200 rounded-full"></div>
+                </div>
+                <p id="auth-pwd-strength-text" class="text-[11px] text-gray-500 mt-1">Min 8 characters, 1 uppercase letter, and 1 number.</p>
+              </div>
             </div>
-
             <div class="mp-auth-options">
               <div class="mp-auth-checkbox">
                 <input type="checkbox" id="auth-show-password" onchange="toggleAuthPasswordVisibility(this.checked)" />
@@ -2065,45 +1293,36 @@
               </div>
               <a href="#" class="mp-auth-forgot" id="auth-forgot-link" onclick="openForgotPasswordView(event)">Forgot password?</a>
             </div>
-
             <button type="submit" class="mp-auth-btn-primary" id="auth-submit-btn">Sign in &rarr;</button>
           </form>
 
-          <!-- Forgot Password Form -->
           <form id="auth-forgot-form" onsubmit="handleForgotPasswordSubmit(event)" style="display: none;">
             <div class="mp-auth-group">
               <label for="auth-forgot-email">Email address</label>
               <input type="email" id="auth-forgot-email" autocomplete="email" placeholder="Enter your account email" required />
             </div>
-
             <button type="submit" class="mp-auth-btn-primary" id="auth-forgot-submit-btn">Send reset link &rarr;</button>
-
             <div class="mp-auth-back-home">
               <a href="#" onclick="setAuthMode('login'); return false;">&larr; Back to sign in</a>
             </div>
           </form>
 
-          <!-- Reset Password Form -->
           <form id="auth-reset-form" onsubmit="handleResetPasswordSubmit(event)" style="display: none;">
             <div class="mp-auth-group">
               <label for="auth-reset-password">New password</label>
-              <input type="password" id="auth-reset-password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required />
+              <input type="password" id="auth-reset-password" autocomplete="new-password" minlength="8" placeholder="Min 8 chars, 1 uppercase, 1 number" required />
             </div>
-
             <div class="mp-auth-group">
               <label for="auth-reset-confirm">Confirm new password</label>
-              <input type="password" id="auth-reset-confirm" autocomplete="new-password" minlength="6" placeholder="Re-enter your new password" required />
+              <input type="password" id="auth-reset-confirm" autocomplete="new-password" minlength="8" placeholder="Re-enter your new password" required />
             </div>
-
             <div class="mp-auth-options">
               <div class="mp-auth-checkbox">
                 <input type="checkbox" id="auth-reset-show-password" onchange="toggleResetPasswordVisibility(this.checked)" />
                 <label for="auth-reset-show-password">Show password</label>
               </div>
             </div>
-
             <button type="submit" class="mp-auth-btn-primary" id="auth-reset-submit-btn">Update password &rarr;</button>
-
             <div class="mp-auth-back-home">
               <a href="#" onclick="setAuthMode('login'); return false;">&larr; Back to sign in</a>
             </div>
@@ -2111,7 +1330,6 @@
 
           <div id="auth-oauth-section">
             <div class="mp-auth-divider">or</div>
-
             <button type="button" id="auth-google-fallback-btn" class="mp-auth-btn-google" onclick="handleGoogleSignIn()">
               <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -2121,7 +1339,6 @@
               </svg>
               Continue with Google
             </button>
-
             <div id="auth-google-gis-btn" class="mp-auth-google-slot hidden"></div>
           </div>
 
@@ -2134,11 +1351,11 @@
   </div>
 
   <!-- ==================== MY ORDERS MODAL ==================== -->
-  <div id="my-orders-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-    <div class="bg-white rounded-3xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+  <div id="my-orders-modal" onclick="if (event.target === this) closeModal('my-orders-modal')" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="font-serif text-xl font-bold text-purple-950">My Orders &amp; Ratings</h3>
-        <button onclick="closeModal('my-orders-modal')" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+        <button onclick="closeModal('my-orders-modal')" aria-label="Close orders" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="my-orders-list" class="space-y-3 text-xs"></div>
     </div>
@@ -2158,7 +1375,6 @@
         <button onclick="closeModal('account-settings-modal')" aria-label="Close account modal" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
-      <!-- Quick Stats -->
       <div class="grid grid-cols-3 gap-2 text-center">
         <div class="p-2.5 rounded-2xl bg-presi-blush/60 border border-purple-100">
           <p id="acc-stat-orders" class="text-base font-bold text-presi-purple">0</p>
@@ -2174,14 +1390,12 @@
         </div>
       </div>
 
-      <!-- Tabs -->
       <div class="flex gap-1.5 p-1 rounded-full bg-presi-blush/70 border border-purple-100">
         <button type="button" onclick="switchAccountTab('profile')" data-acc-tab="profile" class="mp-acc-tab active flex-1">Profile</button>
         <button type="button" onclick="switchAccountTab('addresses')" data-acc-tab="addresses" class="mp-acc-tab flex-1">Addresses</button>
         <button type="button" onclick="switchAccountTab('security')" data-acc-tab="security" class="mp-acc-tab flex-1">Security &amp; Data</button>
       </div>
 
-      <!-- Tab: Profile -->
       <div id="acc-panel-profile" class="space-y-3 text-xs">
         <div>
           <label class="font-semibold text-purple-950 block mb-1">Full Name</label>
@@ -2214,7 +1428,6 @@
         <button id="acc-save-profile-btn" onclick="saveAccountSettings()" class="w-full py-2.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold transition">Save Profile</button>
       </div>
 
-      <!-- Tab: Addresses -->
       <div id="acc-panel-addresses" class="hidden space-y-3 text-xs">
         <div id="acc-addresses-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
         <form onsubmit="addSavedAddress(event)" class="p-3.5 rounded-2xl bg-presi-blush/50 border border-purple-100 space-y-2.5">
@@ -2230,17 +1443,15 @@
         </form>
       </div>
 
-      <!-- Tab: Security & Data -->
       <div id="acc-panel-security" class="hidden space-y-4 text-xs">
         <div id="sec-alert" class="hidden p-3 rounded-xl text-xs font-medium"></div>
-
         <form onsubmit="handleChangePassword(event)" autocomplete="off" class="p-4 rounded-2xl bg-presi-blush/50 border border-purple-100 space-y-2.5">
           <p id="sec-pwd-heading" class="font-bold text-purple-950">Change Password</p>
           <div id="sec-current-wrap">
             <input id="sec-current-pwd" type="password" autocomplete="current-password" placeholder="Current Password" class="w-full px-3.5 py-2 rounded-xl border border-purple-200 text-xs" />
           </div>
-          <input id="sec-new-pwd" type="password" autocomplete="new-password" minlength="6" required placeholder="New Password (min 6 chars)" class="w-full px-3.5 py-2 rounded-xl border border-purple-200 text-xs" />
-          <input id="sec-confirm-pwd" type="password" autocomplete="new-password" minlength="6" required placeholder="Confirm New Password" class="w-full px-3.5 py-2 rounded-xl border border-purple-200 text-xs" />
+          <input id="sec-new-pwd" type="password" autocomplete="new-password" minlength="8" required placeholder="New Password (8+ chars, 1 uppercase, 1 number)" class="w-full px-3.5 py-2 rounded-xl border border-purple-200 text-xs" />
+          <input id="sec-confirm-pwd" type="password" autocomplete="new-password" minlength="8" required placeholder="Confirm New Password" class="w-full px-3.5 py-2 rounded-xl border border-purple-200 text-xs" />
           <label class="flex items-center gap-2 text-[11px] text-gray-600 cursor-pointer select-none">
             <input type="checkbox" id="sec-show-pwd" onchange="toggleSecurityPasswordVisibility(this.checked)" class="accent-presi-purple" /> Show passwords
           </label>
@@ -2281,24 +1492,15 @@
       <div class="space-y-3 text-xs">
         <p class="font-bold uppercase tracking-wider text-[10px] text-presi-pink">Appearance</p>
         <div class="p-3 rounded-2xl bg-presi-blush/50 border border-purple-100 flex items-center justify-between gap-3">
-          <div>
-            <p class="font-semibold text-purple-950">Dark Mode</p>
-            <p class="text-[11px] text-gray-500">Deep plum evening theme across all pages</p>
-          </div>
+          <div><p class="font-semibold text-purple-950">Dark Mode</p><p class="text-[11px] text-gray-500">Deep plum evening theme across all pages</p></div>
           <button id="set-sw-darkMode" role="switch" aria-checked="false" onclick="toggleTheme()" class="mp-switch"></button>
         </div>
         <div class="p-3 rounded-2xl bg-presi-blush/50 border border-purple-100 flex items-center justify-between gap-3">
-          <div>
-            <p class="font-semibold text-purple-950">Compact Catalogue Cards</p>
-            <p class="text-[11px] text-gray-500">Fit more perfumes &amp; lotions on screen</p>
-          </div>
+          <div><p class="font-semibold text-purple-950">Compact Catalogue Cards</p><p class="text-[11px] text-gray-500">Fit more perfumes &amp; lotions on screen</p></div>
           <button id="set-sw-compactCards" role="switch" aria-checked="false" onclick="togglePreference('compactCards')" class="mp-switch"></button>
         </div>
         <div class="p-3 rounded-2xl bg-presi-blush/50 border border-purple-100 flex items-center justify-between gap-3">
-          <div>
-            <p class="font-semibold text-purple-950">Reduce Animations</p>
-            <p class="text-[11px] text-gray-500">Minimize motion and ripple effects</p>
-          </div>
+          <div><p class="font-semibold text-purple-950">Reduce Animations</p><p class="text-[11px] text-gray-500">Minimize motion and ripple effects</p></div>
           <button id="set-sw-reduceMotion" role="switch" aria-checked="false" onclick="togglePreference('reduceMotion')" class="mp-switch"></button>
         </div>
       </div>
@@ -2306,24 +1508,15 @@
       <div class="space-y-3 text-xs">
         <p class="font-bold uppercase tracking-wider text-[10px] text-presi-pink">Notifications</p>
         <div class="p-3 rounded-2xl bg-presi-blush/50 border border-purple-100 flex items-center justify-between gap-3">
-          <div>
-            <p class="font-semibold text-purple-950">Order Status Alerts</p>
-            <p class="text-[11px] text-gray-500">In-app updates for dispatch &amp; delivery</p>
-          </div>
+          <div><p class="font-semibold text-purple-950">Order Status Alerts</p><p class="text-[11px] text-gray-500">In-app updates for dispatch &amp; delivery</p></div>
           <button id="set-sw-orderAlerts" role="switch" aria-checked="true" onclick="togglePreference('orderAlerts')" class="mp-switch"></button>
         </div>
         <div class="p-3 rounded-2xl bg-presi-blush/50 border border-purple-100 flex items-center justify-between gap-3">
-          <div>
-            <p class="font-semibold text-purple-950">Exclusive Scent Drops</p>
-            <p class="text-[11px] text-gray-500">Promo codes &amp; new fragrance arrivals</p>
-          </div>
+          <div><p class="font-semibold text-purple-950">Exclusive Scent Drops</p><p class="text-[11px] text-gray-500">Promo codes &amp; new fragrance arrivals</p></div>
           <button id="set-sw-promoAlerts" role="switch" aria-checked="true" onclick="togglePreference('promoAlerts')" class="mp-switch"></button>
         </div>
         <div class="p-3 rounded-2xl bg-presi-blush/50 border border-purple-100 flex items-center justify-between gap-3">
-          <div>
-            <p class="font-semibold text-purple-950">WhatsApp Delivery Updates</p>
-            <p class="text-[11px] text-gray-500">Receive rider updates via WhatsApp</p>
-          </div>
+          <div><p class="font-semibold text-purple-950">WhatsApp Delivery Updates</p><p class="text-[11px] text-gray-500">Receive rider updates via WhatsApp</p></div>
           <button id="set-sw-whatsappUpdates" role="switch" aria-checked="true" onclick="togglePreference('whatsappUpdates')" class="mp-switch"></button>
         </div>
       </div>
@@ -2340,11 +1533,11 @@
   </div>
 
   <!-- ==================== TRACK ORDER MODAL ==================== -->
-  <div id="track-order-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+  <div id="track-order-modal" onclick="if (event.target === this) closeModal('track-order-modal')" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-serif text-xl font-bold text-purple-950">Track Your Order</h3>
-        <button onclick="closeModal('track-order-modal')" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+        <button onclick="closeModal('track-order-modal')" aria-label="Close track order" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="flex gap-2">
         <input id="track-order-input" placeholder="Order ID (e.g. MP-1042)" class="flex-1 px-4 py-2 rounded-full border border-purple-200 text-xs sm:text-sm uppercase focus:outline-none focus:ring-2 focus:ring-presi-pink" />
@@ -2355,18 +1548,18 @@
   </div>
 
   <!-- ==================== WISHLIST MODAL ==================== -->
-  <div id="wishlist-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+  <div id="wishlist-modal" onclick="if (event.target === this) closeModal('wishlist-modal')" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="font-serif text-xl font-bold text-purple-950">Saved Scents</h3>
-        <button onclick="closeModal('wishlist-modal')" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
+        <button onclick="closeModal('wishlist-modal')" aria-label="Close wishlist" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="wishlist-items-list" class="space-y-3 text-sm"></div>
     </div>
   </div>
 
   <!-- ==================== TOAST CONTAINER ==================== -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] space-y-2"></div>
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] space-y-2 max-w-[calc(100vw-2rem)]"></div>
 
   <script type="module">
     const safeStorage = {
@@ -2391,8 +1584,6 @@
       { id: 'p10', name: 'Gold Hoop Earrings Pair', category: 'Jewellery', price: 12000, cost: 7000, stock: 8, image: 'https://images.unsplash.com/photo-1609527734189-1b3bda2fd445?auto=format&fit=crop&w=800&q=80', description: 'Classic gold hoop earrings set. Lightweight and perfect for everyday wear.', wholesale: false },
       { id: 'p11', name: 'Sapphire Engagement Ring', category: 'Jewellery', price: 85000, cost: 50000, stock: 3, image: 'https://images.unsplash.com/photo-1605086976662-8c73d5520e0b?auto=format&fit=crop&w=800&q=80', description: 'Natural sapphire engagement ring with diamond accents in platinum setting.', wholesale: false },
       { id: 'p12', name: 'Wholesale Perfume Bundle (12pcs)', category: 'Wholesale', price: 45000, cost: 24000, stock: 50, image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=800&q=80', description: 'Bundle of 12 assorted perfume bottles at wholesale price. Minimum order quantity: 12 units.', wholesale: true, wholesaleQty: 12 },
-      { id: 'p13', name: 'Wholesale Body Lotion Bundle (24pcs)', category: 'Wholesale', price: 48000, cost: 28000, stock: 30, image: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=800&q=80', description: 'Bundle of 24 body lotion bottles at wholesale price. Minimum order quantity: 24 units.', wholesale: true, wholesaleQty: 24 },
-      { id: 'p14', name: 'Wholesale Jewellery Set (10pcs)', category: 'Wholesale', price: 120000, cost: 70000, stock: 20, image: 'https://images.unsplash.com/photo-1596620185896-91e8f8a014c9?auto=format&fit=crop&w=800&q=80', description: 'Bundle of 10 jewellery pieces (earrings, necklaces, bracelets) at wholesale price. Minimum order quantity: 10 units.', wholesale: true, wholesaleQty: 10 },
     ];
 
     const DEFAULT_CAROUSEL = [
@@ -2413,9 +1604,6 @@
       facebook: 'https://www.facebook.com/search/top?q=maison%20presi',
     };
 
-    window.currentMpesaOrderId = null;
-    window.pendingMpesaOrderItems = null;
-
     window.state = {
       products: safeStorage.get('mp_products', DEFAULT_PRODUCTS),
       carousel: safeStorage.get('mp_carousel', DEFAULT_CAROUSEL),
@@ -2423,11 +1611,9 @@
       orders: safeStorage.get('mp_orders', [
         { id: 'MP-1042', customerName: 'Amina Wanjiku', phone: '0712345678', address: 'Kilimani, Nairobi', items: [{ name: 'Velvet Rose Elixir', qty: 1, price: 5800 }], total: 6100, method: 'M-Pesa STK', status: 'Delivered', date: '2026-12-10', latestDeliveryTime: Date.now() - 3600000, rating: 5 },
       ]),
-      users: safeStorage.get('mp_users', [
-        { id: 'u1', name: 'Amina Wanjiku', email: 'amina@example.com', phone: '0712345678', address: 'Kilimani, Nairobi', role: 'Customer', status: 'Active' },
-      ]),
+      users: safeStorage.get('mp_users', []),
       currentUser: safeStorage.get('mp_current_user', null),
-      cart: [],
+      cart: safeStorage.get('mp_cart', []),
       wishlist: safeStorage.get('mp_wishlist', []),
       appliedPromo: null,
       notifications: safeStorage.get('mp_notifs', [
@@ -2447,9 +1633,44 @@
       safeStorage.set('mp_orders', window.state.orders);
       safeStorage.set('mp_users', window.state.users);
       safeStorage.set('mp_current_user', window.state.currentUser);
+      safeStorage.set('mp_cart', window.state.cart);
       safeStorage.set('mp_wishlist', window.state.wishlist);
       safeStorage.set('mp_notifs', window.state.notifications);
     }
+
+    let csrfTokenCache = '';
+    async function ensureCsrfToken(forceRefresh = false) {
+      if (csrfTokenCache && !forceRefresh) return csrfTokenCache;
+      const res = await fetch('/api/csrf-token', { credentials: 'same-origin' });
+      const data = await res.json().catch(() => ({}));
+      csrfTokenCache = data.csrfToken || res.headers.get('x-csrf-token') || '';
+      return csrfTokenCache;
+    }
+
+    const api = async (path, opts = {}, retryOnCsrf = true) => {
+      const method = String(opts.method || 'GET').toUpperCase();
+      const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
+      const headers = { 'Content-Type': 'application/json', ...opts.headers };
+      if (isMutating) {
+        headers['X-CSRF-Token'] = await ensureCsrfToken();
+      }
+      const res = await fetch(path, {
+        credentials: 'same-origin',
+        ...opts,
+        headers,
+      });
+      const headerToken = res.headers.get('x-csrf-token');
+      if (headerToken) csrfTokenCache = headerToken;
+      if (res.status === 403 && isMutating && retryOnCsrf) {
+        await ensureCsrfToken(true);
+        return api(path, opts, false);
+      }
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        throw new Error(e.error || 'Request failed');
+      }
+      return res.json();
+    };
 
     // ==================== NAVIGATION ====================
     window.switchPage = function(page) {
@@ -2518,21 +1739,19 @@
       document.getElementById('account-dropdown')?.classList.add('hidden');
       document.getElementById('settings-dropdown')?.classList.toggle('hidden');
     };
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#notif-wrapper')) document.getElementById('notif-dropdown')?.classList.add('hidden');
+      if (!e.target.closest('#account-wrapper')) {
+        document.getElementById('account-dropdown')?.classList.add('hidden');
+        document.getElementById('settings-dropdown')?.classList.add('hidden');
+      }
+    });
 
     // ==================== THEME & PREFERENCES ====================
-    const DEFAULT_PREFS = {
-      darkMode: false,
-      compactCards: false,
-      reduceMotion: false,
-      orderAlerts: true,
-      promoAlerts: true,
-      whatsappUpdates: true,
-    };
+    const DEFAULT_PREFS = { darkMode: false, compactCards: false, reduceMotion: false, orderAlerts: true, promoAlerts: true, whatsappUpdates: true };
 
     function getActivePrefs() {
-      const local = safeStorage.get('mp_prefs', {});
-      const userPrefs = window.state.currentUser?.preferences || {};
-      return { ...DEFAULT_PREFS, ...local, ...userPrefs };
+      return { ...DEFAULT_PREFS, ...safeStorage.get('mp_prefs', {}), ...(window.state.currentUser?.preferences || {}) };
     }
 
     function applyPreferencesUI() {
@@ -2553,7 +1772,7 @@
       if (compactPill) compactPill.textContent = prefs.compactCards ? 'ON' : 'OFF';
       if (motionPill) motionPill.textContent = prefs.reduceMotion ? 'ON' : 'OFF';
 
-      Object.keys(DEFAULT_PREFS).forEach((k) => {
+      Object.keys(DEFAULT_PREFS).forEach(k => {
         const sw = document.getElementById(`set-sw-${k}`);
         if (sw) sw.setAttribute('aria-checked', String(Boolean(prefs[k])));
       });
@@ -2569,10 +1788,7 @@
       applyPreferencesUI();
       if (window.state.currentUser) {
         try {
-          const res = await api('/api/auth/preferences', {
-            method: 'PATCH',
-            body: JSON.stringify(patch),
-          });
+          const res = await api('/api/auth/preferences', { method: 'PATCH', body: JSON.stringify(patch) });
           window.state.currentUser = res.user;
           persist();
         } catch {}
@@ -2584,20 +1800,16 @@
       persistPreferences({ darkMode: next });
       showToast(next ? 'Dark mode enabled.' : 'Light mode enabled.', 'info');
     };
-
     window.togglePreference = function(key) {
       if (!(key in DEFAULT_PREFS)) return;
-      const next = !getActivePrefs()[key];
-      persistPreferences({ [key]: next });
+      persistPreferences({ [key]: !getActivePrefs()[key] });
       showToast('Preference updated.', 'success');
     };
-
     window.openSettingsModal = function() {
       document.getElementById('settings-dropdown')?.classList.add('hidden');
       applyPreferencesUI();
       openModal('settings-modal');
     };
-
     window.clearSavedWishlist = function() {
       window.state.wishlist = [];
       persist();
@@ -2606,13 +1818,12 @@
       updateAuthUI();
       showToast('Saved wishlist cleared.', 'info');
     };
-
     window.clearShoppingBag = function() {
       window.state.cart = [];
+      persist();
       updateCartUI();
       showToast('Shopping bag cleared.', 'info');
     };
-
     window.resetAllPreferences = function() {
       persistPreferences({ ...DEFAULT_PREFS });
       showToast('Preferences reset to default.', 'success');
@@ -2627,11 +1838,7 @@
     function showAuthAlert(message, type = 'error') {
       const box = document.getElementById('auth-alert');
       if (!box) return;
-      if (!message) {
-        box.textContent = '';
-        box.className = 'mp-auth-alert';
-        return;
-      }
+      if (!message) { box.textContent = ''; box.className = 'mp-auth-alert'; return; }
       box.textContent = message;
       box.className = `mp-auth-alert show ${type}`;
     }
@@ -2664,91 +1871,76 @@
       const heroDesc = document.getElementById('auth-hero-desc');
 
       if (mode === 'forgot') {
-        authForm.style.display = 'none';
-        forgotForm.style.display = 'block';
-        resetForm.style.display = 'none';
-        oauthSection.style.display = 'none';
-        titleEl.textContent = 'Reset password';
-        subEl.textContent = 'Enter your email and we will send you a password reset link.';
-        switchPrompt.textContent = 'Remembered your password?';
-        toggleBtn.textContent = 'Sign in';
-        heroHeading.textContent = 'Need help getting back in?';
-        heroDesc.textContent = 'We will send a secure, time-limited link to reset your Maison Presi password.';
+        authForm.style.display = 'none'; forgotForm.style.display = 'block'; resetForm.style.display = 'none'; oauthSection.style.display = 'none';
+        titleEl.textContent = 'Reset password'; subEl.textContent = 'Enter your email and we will send you a password reset link.';
+        switchPrompt.textContent = 'Remembered your password?'; toggleBtn.textContent = 'Sign in';
+        heroHeading.textContent = 'Need help getting back in?'; heroDesc.textContent = 'We will send a secure, time-limited link to reset your Maison Presi password.';
         const emailVal = document.getElementById('auth-email')?.value.trim();
         if (emailVal) document.getElementById('auth-forgot-email').value = emailVal;
         return;
       }
-
       if (mode === 'reset') {
-        authForm.style.display = 'none';
-        forgotForm.style.display = 'none';
-        resetForm.style.display = 'block';
-        oauthSection.style.display = 'none';
-        titleEl.textContent = 'Set new password';
-        subEl.textContent = 'Choose a strong password for your Maison Presi account.';
-        switchPrompt.textContent = 'Changed your mind?';
-        toggleBtn.textContent = 'Back to sign in';
-        heroHeading.textContent = 'Secure your account.';
-        heroDesc.textContent = 'Create a new password to continue managing your orders and saved scents.';
+        authForm.style.display = 'none'; forgotForm.style.display = 'none'; resetForm.style.display = 'block'; oauthSection.style.display = 'none';
+        titleEl.textContent = 'Set new password'; subEl.textContent = 'Choose a strong password for your Maison Presi account.';
+        switchPrompt.textContent = 'Changed your mind?'; toggleBtn.textContent = 'Back to sign in';
+        heroHeading.textContent = 'Secure your account.'; heroDesc.textContent = 'Create a new password to continue managing your orders and saved scents.';
         return;
       }
 
       const isReg = mode === 'register';
-      authForm.style.display = 'block';
-      forgotForm.style.display = 'none';
-      resetForm.style.display = 'none';
-      oauthSection.style.display = 'block';
+      authForm.style.display = 'block'; forgotForm.style.display = 'none'; resetForm.style.display = 'none'; oauthSection.style.display = 'block';
       titleEl.textContent = isReg ? 'Create account' : 'Sign in';
-      subEl.textContent = isReg
-        ? 'Join Maison Presi for a tailored fragrance experience.'
-        : 'Enter your details to continue to your account.';
+      subEl.textContent = isReg ? 'Join Maison Presi for a tailored fragrance experience.' : 'Enter your details to continue to your account.';
       document.getElementById('auth-name-group').style.display = isReg ? 'block' : 'none';
       document.getElementById('auth-name').required = isReg;
       const pwdInput = document.getElementById('auth-password');
       pwdInput.autocomplete = isReg ? 'new-password' : 'current-password';
-      pwdInput.minLength = isReg ? 6 : 1;
+      pwdInput.minLength = isReg ? 8 : 1;
+      document.getElementById('auth-pwd-strength-wrap')?.classList.toggle('hidden', !isReg);
+      if (isReg) updateAuthPasswordStrength();
       document.getElementById('auth-password-label').textContent = isReg ? 'Set password' : 'Password';
       document.getElementById('auth-forgot-link').style.display = isReg ? 'none' : 'inline';
       document.getElementById('auth-submit-btn').innerHTML = isReg ? 'Sign up &rarr;' : 'Sign in &rarr;';
-      switchPrompt.textContent = isReg
-        ? 'Already have an account?'
-        : 'New to Maison Presi?';
-      toggleBtn.textContent = isReg
-        ? 'Sign in'
-        : 'Create an account';
-      heroHeading.textContent = isReg
-        ? 'Discover your signature scent.'
-        : 'Welcome back to Maison Presi.';
-      heroDesc.textContent = isReg
-        ? 'Create an account to save favorites, track orders, and receive early access to new arrivals.'
-        : 'Sign in to manage your orders, explore signature scents, and access exclusive member offers.';
+      switchPrompt.textContent = isReg ? 'Already have an account?' : 'New to Maison Presi?';
+      toggleBtn.textContent = isReg ? 'Sign in' : 'Create an account';
+      heroHeading.textContent = isReg ? 'Discover your signature scent.' : 'Welcome back to Maison Presi.';
+      heroDesc.textContent = isReg ? 'Create an account to save favorites, track orders, and receive early access to new arrivals.' : 'Sign in to manage your orders, explore signature scents, and access exclusive member offers.';
     };
 
-    window.toggleAuthMode = function() {
-      if (authMode === 'login') setAuthMode('register');
-      else setAuthMode('login');
+    window.toggleAuthMode = () => setAuthMode(authMode === 'login' ? 'register' : 'login');
+    window.openForgotPasswordView = (e) => { e.preventDefault(); setAuthMode('forgot'); };
+    window.toggleAuthPasswordVisibility = (show) => { const i = document.getElementById('auth-password'); if (i) i.type = show ? 'text' : 'password'; };
+    window.toggleResetPasswordVisibility = (show) => {
+      ['auth-reset-password', 'auth-reset-confirm'].forEach(id => { const el = document.getElementById(id); if (el) el.type = show ? 'text' : 'password'; });
     };
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal('auth-modal'); });
 
-    window.openForgotPasswordView = function(e) {
-      e.preventDefault();
-      setAuthMode('forgot');
+    function checkPasswordStrength(pwd) {
+      const s = String(pwd || '');
+      let score = 0;
+      if (s.length >= 8) score++;
+      if (/[A-Z]/.test(s)) score++;
+      if (/[0-9]/.test(s)) score++;
+      if (/[^A-Za-z0-9]/.test(s)) score++;
+      return {
+        valid: s.length >= 8 && /[A-Z]/.test(s) && /[0-9]/.test(s),
+        score,
+      };
+    }
+
+    window.updateAuthPasswordStrength = function() {
+      const bar = document.getElementById('auth-pwd-strength-bar');
+      const txt = document.getElementById('auth-pwd-strength-text');
+      const val = document.getElementById('auth-password')?.value || '';
+      if (!bar || !txt) return;
+      const { score, valid } = checkPasswordStrength(val);
+      const widths = ['0%', '25%', '55%', '80%', '100%'];
+      const colors = ['#e5e7eb', '#ef4444', '#f59e0b', '#10b981', '#059669'];
+      bar.style.width = widths[score];
+      bar.style.background = colors[score];
+      txt.textContent = valid ? 'Strong password ready.' : 'Min 8 characters, 1 uppercase letter, and 1 number.';
+      txt.style.color = valid ? '#15803d' : '#6b7280';
     };
-
-    window.toggleAuthPasswordVisibility = function(show) {
-      const input = document.getElementById('auth-password');
-      if (input) input.type = show ? 'text' : 'password';
-    };
-
-    window.toggleResetPasswordVisibility = function(show) {
-      const p1 = document.getElementById('auth-reset-password');
-      const p2 = document.getElementById('auth-reset-confirm');
-      if (p1) p1.type = show ? 'text' : 'password';
-      if (p2) p2.type = show ? 'text' : 'password';
-    };
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeModal('auth-modal');
-    });
 
     window.handleAuthSubmit = async function(e) {
       e.preventDefault();
@@ -2757,13 +1949,16 @@
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-password').value;
       const name = document.getElementById('auth-name').value.trim();
-      const endpoint = isReg ? '/api/auth/register' : '/api/auth/login';
-      const payload = isReg ? { name, email, password } : { email, password };
+      if (isReg && !checkPasswordStrength(password).valid) {
+        return showAuthAlert('Password must be at least 8 characters with 1 uppercase letter and 1 number.', 'error');
+      }
       const idleHtml = isReg ? 'Sign up &rarr;' : 'Sign in &rarr;';
-
       setButtonBusy('auth-submit-btn', true, isReg ? 'Creating account...' : 'Signing in...', idleHtml);
       try {
-        const res = await api(endpoint, { method: 'POST', body: JSON.stringify(payload) });
+        const res = await api(isReg ? '/api/auth/register' : '/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify(isReg ? { name, email, password } : { email, password }),
+        });
         window.state.currentUser = res.user;
         persist();
         updateAuthUI();
@@ -2785,14 +1980,8 @@
       const email = document.getElementById('auth-forgot-email').value.trim();
       setButtonBusy('auth-forgot-submit-btn', true, 'Sending link...', 'Send reset link &rarr;');
       try {
-        const res = await api('/api/auth/forgot-password', {
-          method: 'POST',
-          body: JSON.stringify({ email }),
-        });
-        showAuthAlert(
-          res.message || 'If an account exists for that email, we have sent password reset instructions.',
-          'success'
-        );
+        const res = await api('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) });
+        showAuthAlert(res.message || 'If an account exists for that email, we have sent password reset instructions.', 'success');
       } catch (err) {
         showAuthAlert(err.message || 'Could not send reset link.', 'error');
       } finally {
@@ -2805,20 +1994,11 @@
       showAuthAlert('');
       const password = document.getElementById('auth-reset-password').value;
       const confirmPwd = document.getElementById('auth-reset-confirm').value;
-      if (password !== confirmPwd) {
-        showAuthAlert('Passwords do not match.', 'error');
-        return;
-      }
-      if (!activeResetToken) {
-        showAuthAlert('Reset link is missing or expired. Please request a new one.', 'error');
-        return;
-      }
+      if (password !== confirmPwd) return showAuthAlert('Passwords do not match.', 'error');
+      if (!activeResetToken) return showAuthAlert('Reset link is missing or expired. Please request a new one.', 'error');
       setButtonBusy('auth-reset-submit-btn', true, 'Updating password...', 'Update password &rarr;');
       try {
-        const res = await api('/api/auth/reset-password', {
-          method: 'POST',
-          body: JSON.stringify({ token: activeResetToken, password }),
-        });
+        const res = await api('/api/auth/reset-password', { method: 'POST', body: JSON.stringify({ token: activeResetToken, password }) });
         activeResetToken = null;
         window.state.currentUser = res.user;
         persist();
@@ -2840,14 +2020,7 @@
       const parentWidth = slot.parentElement?.clientWidth || 320;
       const width = Math.max(220, Math.min(348, Math.floor(parentWidth)));
       slot.innerHTML = '';
-      window.google.accounts.id.renderButton(slot, {
-        theme: 'outline',
-        size: 'large',
-        width,
-        text: 'continue_with',
-        shape: 'rectangular',
-        logo_alignment: 'center',
-      });
+      window.google.accounts.id.renderButton(slot, { theme: 'outline', size: 'large', width, text: 'continue_with', shape: 'rectangular', logo_alignment: 'center' });
       slot.classList.remove('hidden');
       fallbackBtn?.classList.add('hidden');
     }
@@ -2869,10 +2042,7 @@
           callback: async (response) => {
             showAuthAlert('');
             try {
-              const res = await api('/api/auth/google', {
-                method: 'POST',
-                body: JSON.stringify({ credential: response.credential }),
-              });
+              const res = await api('/api/auth/google', { method: 'POST', body: JSON.stringify({ credential: response.credential }) });
               window.state.currentUser = res.user;
               persist();
               updateAuthUI();
@@ -2890,20 +2060,12 @@
     }
 
     window.handleGoogleSignIn = function() {
-      if (googleClientId && window.google?.accounts?.id) {
-        window.google.accounts.id.prompt();
-        return;
-      }
-      showAuthAlert(
-        'Google Sign-In is not configured yet. Please sign in with your email and password.',
-        'info'
-      );
+      if (googleClientId && window.google?.accounts?.id) return window.google.accounts.id.prompt();
+      showAuthAlert('Google Sign-In is not configured yet. Please sign in with your email and password.', 'info');
     };
 
     window.handleSignOut = async function() {
-      try {
-        await api('/api/auth/logout', { method: 'POST', body: '{}' });
-      } catch {}
+      try { await api('/api/auth/logout', { method: 'POST', body: '{}' }); } catch {}
       window.state.currentUser = null;
       persist();
       updateAuthUI();
@@ -2913,19 +2075,12 @@
 
     async function hydrateAuthSession() {
       try {
-        const [meRes, settingsRes] = await Promise.all([
-          api('/api/auth/me'),
-          api('/api/settings').catch(() => null),
-        ]);
+        const [meRes, settingsRes] = await Promise.all([api('/api/auth/me'), api('/api/settings').catch(() => null)]);
         window.state.currentUser = meRes.user || null;
         persist();
         updateAuthUI();
-        if (settingsRes?.googleAuthReady && settingsRes.googleClientId) {
-          initGoogleSignIn(settingsRes.googleClientId);
-        }
-      } catch {
-        // Keep UI usable if offline
-      }
+        if (settingsRes?.googleAuthReady && settingsRes.googleClientId) initGoogleSignIn(settingsRes.googleClientId);
+      } catch {}
     }
 
     function checkPasswordResetTokenInUrl() {
@@ -2935,17 +2090,9 @@
       activeResetToken = token;
       params.delete('resetToken');
       const newQuery = params.toString();
-      const cleanUrl = window.location.pathname + (newQuery ? `?${newQuery}` : '') + window.location.hash;
-      window.history.replaceState({}, '', cleanUrl);
+      window.history.replaceState({}, '', window.location.pathname + (newQuery ? `?${newQuery}` : '') + window.location.hash);
       openAuthModal('reset');
     }
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('#notif-wrapper')) document.getElementById('notif-dropdown')?.classList.add('hidden');
-      if (!e.target.closest('#account-wrapper')) {
-        document.getElementById('account-dropdown')?.classList.add('hidden');
-        document.getElementById('settings-dropdown')?.classList.add('hidden');
-      }
-    });
 
     function updateAuthUI() {
       const u = window.state.currentUser;
@@ -2954,9 +2101,8 @@
       document.getElementById('notif-wrapper')?.classList.toggle('hidden', !u);
       if (u) {
         const displayName = (u.name || 'User').trim();
-        const firstName = displayName.split(/\s+/)[0] || displayName;
         document.getElementById('account-avatar').textContent = displayName[0].toUpperCase();
-        document.getElementById('account-label').textContent = firstName;
+        document.getElementById('account-label').textContent = displayName.split(/\s+/)[0] || displayName;
         document.getElementById('dropdown-name').textContent = displayName;
         document.getElementById('dropdown-email').textContent = u.email;
         const badge = document.getElementById('dropdown-provider-badge');
@@ -2965,8 +2111,7 @@
         if (wishBadge) wishBadge.textContent = window.state.wishlist.length;
         const ordBadge = document.getElementById('dropdown-orders-badge');
         if (ordBadge) {
-          const count = window.state.orders.filter(o => o.userId === u.id || o.customerEmail === u.email || o.customerName === u.name).length;
-          ordBadge.textContent = count;
+          ordBadge.textContent = window.state.orders.filter(o => o.userId === u.id || o.customerEmail === u.email || o.customerName === u.name).length;
         }
         applyPreferencesUI();
       }
@@ -2977,36 +2122,20 @@
     function parseMediaSlide(slide) {
       const url = String(slide?.url || '').trim();
       const type = String(slide?.type || '').toLowerCase();
-
-      // YouTube (watch, youtu.be, shorts, embed)
       const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-      if (ytMatch) {
-        return { kind: 'youtube', id: ytMatch[1], url };
-      }
-
-      // Vimeo
+      if (ytMatch) return { kind: 'youtube', id: ytMatch[1], url };
       const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-      if (vimeoMatch) {
-        return { kind: 'vimeo', id: vimeoMatch[1], url };
-      }
-
-      // Direct video files or base64 data:video/*
+      if (vimeoMatch) return { kind: 'vimeo', id: vimeoMatch[1], url };
       const isVideoExt = /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(url) || url.startsWith('data:video/');
-      if (type === 'video' || isVideoExt) {
-        return { kind: 'video', url };
-      }
-
-      // Any image format (jpg, png, webp, gif, svg, avif, data:image/*, Unsplash, etc.)
+      if (type === 'video' || isVideoExt) return { kind: 'video', url };
       return { kind: 'image', url };
     }
 
-    let carouselPaused = false;
     function startCarouselProgress(durationMs) {
       const bar = document.getElementById('carousel-progress');
       if (!bar) return;
       bar.style.transition = 'none';
       bar.style.width = '0%';
-      if (carouselPaused) return;
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           bar.style.transition = `width ${durationMs}ms linear`;
@@ -3024,85 +2153,49 @@
       const slide = slides[idx];
       const media = parseMediaSlide(slide);
       const container = document.getElementById('carousel-media-container');
+      document.getElementById('carousel-title').textContent = slide.title || '';
+      document.getElementById('carousel-subtitle').textContent = slide.subtitle || '';
 
       if (media.kind === 'youtube') {
-        const muteParam = window.state.carouselMuted ? 1 : 0;
-        container.innerHTML = `<iframe class="w-full h-full border-0" src="https://www.youtube.com/embed/${media.id}?autoplay=1&mute=${muteParam}&controls=0&rel=0&playsinline=1&loop=1&playlist=${media.id}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="${slide.title || 'Video slide'}"></iframe>`;
-        window.state.carouselTimer = setTimeout(() => {
-          window.state.carouselIndex = (window.state.carouselIndex + 1) % window.state.carousel.length;
-          renderCarousel();
-        }, 15000);
+        container.innerHTML = `<iframe class="w-full h-full border-0" src="https://www.youtube.com/embed/${media.id}?autoplay=1&mute=1&controls=0&rel=0&playsinline=1&loop=1&playlist=${media.id}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="${slide.title || 'Video slide'}"></iframe>`;
+        startCarouselProgress(15000);
+        window.state.carouselTimer = setTimeout(nextSlide, 15000);
       } else if (media.kind === 'vimeo') {
-        const muteParam = window.state.carouselMuted ? 1 : 0;
-        container.innerHTML = `<iframe class="w-full h-full border-0" src="https://player.vimeo.com/video/${media.id}?autoplay=1&muted=${muteParam}&background=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${slide.title || 'Video slide'}"></iframe>`;
-        window.state.carouselTimer = setTimeout(() => {
-          window.state.carouselIndex = (window.state.carouselIndex + 1) % window.state.carousel.length;
-          renderCarousel();
-        }, 15000);
+        container.innerHTML = `<iframe class="w-full h-full border-0" src="https://player.vimeo.com/video/${media.id}?autoplay=1&muted=1&background=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${slide.title || 'Video slide'}"></iframe>`;
+        startCarouselProgress(15000);
+        window.state.carouselTimer = setTimeout(nextSlide, 15000);
       } else if (media.kind === 'video') {
-        container.innerHTML = `<video id="active-carousel-video" poster="${slide.poster || 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=1400&q=80'}" class="w-full h-full object-cover" autoplay playsinline ${window.state.carouselMuted ? 'muted' : ''}><source src="${media.url}" /></video>`;
+        container.innerHTML = `<video id="active-carousel-video" poster="${slide.poster || 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=1400&q=80'}" class="w-full h-full object-cover" autoplay playsinline muted><source src="${media.url}" /></video>`;
         const vid = document.getElementById('active-carousel-video');
-        vid.addEventListener('ended', () => {
-          if (!carouselPaused) {
-            window.state.carouselIndex = (window.state.carouselIndex + 1) % window.state.carousel.length;
-            renderCarousel();
-          }
-        });
+        vid.addEventListener('ended', () => nextSlide());
         vid.addEventListener('loadedmetadata', () => {
           const ms = Number.isFinite(vid.duration) && vid.duration > 0 ? Math.min(vid.duration * 1000, 30000) : 8000;
-          if (!carouselPaused) window.state.carouselTimer = setTimeout(() => {
-            window.state.carouselIndex = (window.state.carouselIndex + 1) % window.state.carousel.length;
-            renderCarousel();
-          }, ms);
+          startCarouselProgress(ms);
         });
         vid.addEventListener('error', () => {
-          if (!carouselPaused) {
-            window.state.carouselIndex = (window.state.carouselIndex + 1) % window.state.carousel.length;
-            renderCarousel();
-          }
+          startCarouselProgress(4500);
+          window.state.carouselTimer = setTimeout(nextSlide, 4500);
         });
         vid.play().catch(() => {
-          if (!carouselPaused) {
-            window.state.carouselIndex = (window.state.carouselIndex + 1) % window.state.carousel.length;
-            renderCarousel();
-          }
+          startCarouselProgress(5000);
+          window.state.carouselTimer = setTimeout(nextSlide, 5000);
         });
       } else {
         container.innerHTML = `<img src="${media.url}" alt="${slide.title || 'Maison Presi'}" onerror="this.src='https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1400&q=80'" class="w-full h-full object-cover transition-transform duration-[5000ms] ease-out scale-105" />`;
-        if (!carouselPaused) window.state.carouselTimer = setTimeout(() => {
-          window.state.carouselIndex = (window.state.carouselIndex + 1) % window.state.carousel.length;
-          renderCarousel();
-        }, 4500);
+        startCarouselProgress(4500);
+        window.state.carouselTimer = setTimeout(nextSlide, 4500);
+      }
+
+      const dots = document.getElementById('carousel-dots');
+      if (dots) {
+        dots.innerHTML = slides.map((_, i) => `<button onclick="goToSlide(${i})" aria-label="Go to slide ${i + 1}" class="h-2 rounded-full transition-all ${i === idx ? 'w-7 bg-gradient-to-r from-presi-purple to-presi-pink' : 'w-2 bg-white/60 hover:bg-white'}"></button>`).join('');
       }
     }
     window.nextSlide = () => { window.state.carouselIndex = (window.state.carouselIndex + 1) % window.state.carousel.length; renderCarousel(); };
     window.prevSlide = () => { window.state.carouselIndex = (window.state.carouselIndex - 1 + window.state.carousel.length) % window.state.carousel.length; renderCarousel(); };
     window.goToSlide = (i) => { window.state.carouselIndex = i; renderCarousel(); };
-    window.toggleCarouselPause = () => {
-      carouselPaused = !carouselPaused;
-      const vid = document.getElementById('active-carousel-video');
-      if (vid) { carouselPaused ? vid.pause() : vid.play().catch(() => {}); }
-      if (carouselPaused) {
-        clearTimeout(window.state.carouselTimer);
-      } else {
-        renderCarousel();
-      }
-    };
-    window.pauseCarouselAuto = () => {
-      if (!carouselPaused) clearTimeout(window.state.carouselTimer);
-    };
-    window.resumeCarouselAuto = () => {
-      if (!carouselPaused) {
-        clearTimeout(window.state.carouselTimer);
-        window.state.carouselTimer = setTimeout(nextSlide, 4500);
-      }
-    };
-    window.toggleCarouselMute = () => {
-      window.state.carouselMuted = !window.state.carouselMuted;
-      const vid = document.getElementById('active-carousel-video');
-      if (vid) vid.muted = window.state.carouselMuted;
-    };
-    // Touch swipe support for carousel
+    window.pauseCarouselAuto = () => clearTimeout(window.state.carouselTimer);
+    window.resumeCarouselAuto = () => { clearTimeout(window.state.carouselTimer); window.state.carouselTimer = setTimeout(nextSlide, 4500); };
     (() => {
       const el = document.getElementById('hero-carousel-section');
       if (!el) return;
@@ -3121,21 +2214,19 @@
       const lowBadge = p.stock < 4
         ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center gap-1 shadow"><i class="fa-solid fa-fire-flame-curved text-[9px]"></i> ${p.stock === 0 ? 'Out of Stock' : `Only ${p.stock} left`}</span>`
         : '';
-      const wholesaleBadge = p.wholesale ? `<span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-amber-600 text-white text-[10px] font-bold tracking-wider shadow-sm">WHOLESALE</span>` : '';
       return `
-        <div class="bg-white rounded-2xl border border-purple-100 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+        <div class="bg-white rounded-2xl border border-purple-100 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col min-w-0">
           <div class="relative h-52 overflow-hidden bg-presi-blush cursor-pointer" onclick="openProductModal('${p.id}')">
             <img src="${p.image}" alt="${p.name}" onerror="this.src='https://placehold.co/400x400/F3E5F5/5B2182?text=Maison+Presi'" class="w-full h-full object-cover hover:scale-105 transition duration-500" />
             <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-presi-purple text-[9px] font-bold tracking-wider shadow-sm">${catLabel}</span>
-            ${p.wholesale ? wholesaleBadge : ''}
             <button onclick="event.stopPropagation(); toggleWishlist('${p.id}')" aria-label="Save to Wishlist" class="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow flex items-center justify-center transition">
               <i class="${isFav ? 'fa-solid text-presi-pink' : 'fa-regular text-gray-500'} fa-heart text-xs"></i>
             </button>
             ${lowBadge}
           </div>
-          <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+          <div class="p-4 flex-1 flex flex-col justify-between space-y-3 min-w-0">
             <div>
-              <h3 class="font-serif text-base font-bold text-purple-950">${p.name}</h3>
+              <h3 class="font-serif text-base font-bold text-purple-950 truncate">${p.name}</h3>
               <p class="text-xs text-gray-500 line-clamp-2 mt-1">${p.description}</p>
             </div>
             <div>
@@ -3144,8 +2235,8 @@
                 <span class="text-gray-400">Stock: ${p.stock}</span>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <button onclick="openProductModal('${p.id}')" class="py-2 rounded-full border border-purple-200 text-purple-950 text-xs font-semibold hover:bg-presi-blush ripple-btn">View Details</button>
-                <button onclick="addToCart('${p.id}')" ${p.stock === 0 ? 'disabled' : ''} class="py-2 rounded-full bg-presi-purple hover:bg-presi-darkpurple disabled:opacity-40 text-white text-xs font-semibold ripple-btn">Add to Cart</button>
+                <button onclick="openProductModal('${p.id}')" class="py-2 rounded-full border border-purple-200 text-purple-950 text-xs font-semibold hover:bg-presi-blush">View Details</button>
+                <button onclick="addToCart('${p.id}')" ${p.stock === 0 ? 'disabled' : ''} class="py-2 rounded-full bg-presi-purple hover:bg-presi-darkpurple disabled:opacity-40 text-white text-xs font-semibold">Add to Cart</button>
               </div>
             </div>
           </div>
@@ -3161,18 +2252,8 @@
       document.getElementById('shop-category-pills').innerHTML = html;
     }
 
-    window.selectCategory = function(cat) {
-      window.state.selectedCategory = cat;
-      renderCategoryPills();
-      renderProducts();
-    };
-
-    window.goToShopCategory = function(cat) {
-      window.state.selectedCategory = cat;
-      renderCategoryPills();
-      renderProducts();
-      switchPage('shop');
-    };
+    window.selectCategory = (cat) => { window.state.selectedCategory = cat; renderCategoryPills(); renderProducts(); };
+    window.goToShopCategory = (cat) => { window.state.selectedCategory = cat; renderCategoryPills(); renderProducts(); switchPage('shop'); };
 
     let inStockOnly = false;
     window.toggleInStockFilter = function() {
@@ -3188,10 +2269,8 @@
 
     window.resetShopFilters = function() {
       inStockOnly = false;
-      const searchEl = document.getElementById('shop-search');
-      if (searchEl) searchEl.value = '';
-      const sortEl = document.getElementById('shop-sort');
-      if (sortEl) sortEl.value = 'featured';
+      const searchEl = document.getElementById('shop-search'); if (searchEl) searchEl.value = '';
+      const sortEl = document.getElementById('shop-sort'); if (sortEl) sortEl.value = 'featured';
       const btn = document.getElementById('shop-instock-btn');
       if (btn) btn.className = 'px-3.5 py-2 rounded-full border border-purple-200 bg-white text-purple-950 text-xs font-semibold hover:bg-presi-blush transition';
       window.state.selectedCategory = 'All';
@@ -3220,7 +2299,6 @@
 
       document.getElementById('home-products-grid').innerHTML = homeFeatured.map(productCardHtml).join('');
       document.getElementById('shop-products-grid').innerHTML = list.map(productCardHtml).join('');
-
       const countEl = document.getElementById('shop-results-count');
       if (countEl) countEl.textContent = `Showing ${list.length} of ${window.state.products.length} items`;
       const hasFilters = Boolean(q || inStockOnly || sort !== 'featured' || window.state.selectedCategory !== 'All');
@@ -3248,11 +2326,9 @@
       const p = window.state.products.find(x => x.id === id);
       if (!p || p.stock <= 0) return;
       const existing = window.state.cart.find(i => i.id === id);
-      if (existing) {
-        if (existing.qty < p.stock) existing.qty++;
-      } else {
-        window.state.cart.push({ id: p.id, name: p.name, price: p.price, cost: p.cost || 0, image: p.image, qty: 1 });
-      }
+      if (existing) { if (existing.qty < p.stock) existing.qty++; }
+      else window.state.cart.push({ id: p.id, name: p.name, price: p.price, cost: p.cost || 0, image: p.image, qty: 1 });
+      persist();
       updateCartUI();
       showToast(`${p.name} added to bag.`, 'success');
     };
@@ -3262,12 +2338,27 @@
       if (!item) return;
       item.qty += delta;
       if (item.qty <= 0) window.state.cart = window.state.cart.filter(i => i.id !== id);
+      persist();
       updateCartUI();
     };
 
-    function updateCartUI() {
-      const count = window.state.cart.reduce((s, i) => s + i.qty, 0);
-      document.getElementById('cart-count').textContent = count;
+    function computeOrderTotals(addressOverride = '') {
+      const subtotal = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const loc = (addressOverride || document.getElementById('chk-address')?.value || '').toLowerCase();
+      const isNairobi = !loc || ['nairobi', 'kilimani', 'westlands', 'karen', 'langata', 'embakasi', 'kasarani', 'dandora', 'ruaka', 'ruiru'].some(k => loc.includes(k));
+      let delivery = subtotal > 0 ? (isNairobi ? Number(window.state.settings.nairobiDeliveryFee || 150) : Number(window.state.settings.outsideNairobiFee || 500)) : 0;
+      let discount = 0;
+      const promo = window.state.appliedPromo;
+      if (promo && subtotal > 0) {
+        if (promo.type === 'percent') discount = Math.round(subtotal * (promo.value / 100));
+        else if (promo.type === 'freedel') delivery = 0;
+      }
+      const total = Math.max(0, subtotal - discount + delivery);
+      return { subtotal, delivery, discount, total, promo };
+    }
+
+    window.updateCartUI = function() {
+      document.getElementById('cart-count').textContent = window.state.cart.reduce((s, i) => s + i.qty, 0);
       const list = document.getElementById('cart-items-list');
       if (list) {
         list.innerHTML = window.state.cart.length
@@ -3287,46 +2378,29 @@
             `).join('')
           : '<p class="text-center text-gray-400 text-sm py-10">Your bag is empty.</p>';
       }
-      const subtotal = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const deliveryLocation = document.getElementById('chk-address')?.value?.toLowerCase() || '';
-      const isNairobi = deliveryLocation.includes('nairobi') || deliveryLocation.includes('kilimani') || deliveryLocation.includes('westlands') || deliveryLocation.includes('karen') || deliveryLocation.includes('langata') || deliveryLocation.includes('embakasi') || deliveryLocation.includes('kasarani') || deliveryLocation.includes('dandora') || deliveryLocation.includes('ruaka') || deliveryLocation.includes('ruiru');
-      let delivery = subtotal > 0 ? (isNairobi ? Number(window.state.settings.nairobiDeliveryFee || 150) : Number(window.state.settings.outsideNairobiFee || 500)) : 0;
-      let discount = 0;
-      const promo = window.state.appliedPromo;
+      const { subtotal, delivery, discount, total, promo } = computeOrderTotals();
       const promoRow = document.getElementById('promo-applied-row');
       if (promo && subtotal > 0) {
-        if (promo.type === 'percent') {
-          discount = Math.round(subtotal * (promo.value / 100));
-          promoRow?.classList.remove('hidden');
-          document.getElementById('promo-applied-label').textContent = `Promo (${promo.code}: ${promo.value}% off)`;
-          document.getElementById('cart-discount').textContent = `- KES ${discount.toLocaleString()}`;
-        } else if (promo.type === 'freedel') {
-          delivery = 0;
-          promoRow?.classList.remove('hidden');
-          document.getElementById('promo-applied-label').textContent = `Promo (${promo.code}: Free Delivery)`;
-          document.getElementById('cart-discount').textContent = 'Applied';
-        }
+        promoRow?.classList.remove('hidden');
+        document.getElementById('promo-applied-label').textContent = promo.type === 'percent' ? `Promo (${promo.code}: ${promo.value}% off)` : `Promo (${promo.code}: Free Delivery)`;
+        document.getElementById('cart-discount').textContent = promo.type === 'percent' ? `- KES ${discount.toLocaleString()}` : 'Applied';
       } else {
         promoRow?.classList.add('hidden');
       }
-      const total = Math.max(0, subtotal - discount + delivery);
       document.getElementById('cart-subtotal').textContent = `KES ${subtotal.toLocaleString()}`;
       document.getElementById('cart-delivery').textContent = `KES ${delivery.toLocaleString()}`;
       document.getElementById('cart-total').textContent = `KES ${total.toLocaleString()}`;
-    }
+      const promptAmt = document.getElementById('chk-amount-prompt');
+      if (promptAmt) promptAmt.textContent = `KES ${total.toLocaleString()}`;
+      const promptTill = document.getElementById('chk-till-prompt');
+      if (promptTill) promptTill.textContent = window.state.settings.till || '4552800';
+    };
 
     window.applyPromoCode = function() {
       const code = (document.getElementById('promo-code-input')?.value || '').trim().toUpperCase();
-      if (code === 'PRESI10') {
-        window.state.appliedPromo = { code: 'PRESI10', type: 'percent', value: 10 };
-        showToast('10% discount applied with PRESI10!', 'success');
-      } else if (code === 'FREEDEL') {
-        window.state.appliedPromo = { code: 'FREEDEL', type: 'freedel', value: 0 };
-        showToast('Free delivery unlocked with FREEDEL!', 'success');
-      } else {
-        window.state.appliedPromo = null;
-        showToast('Try PRESI10 or FREEDEL.', 'warning');
-      }
+      if (code === 'PRESI10') { window.state.appliedPromo = { code: 'PRESI10', type: 'percent', value: 10 }; showToast('10% discount applied with PRESI10!', 'success'); }
+      else if (code === 'FREEDEL') { window.state.appliedPromo = { code: 'FREEDEL', type: 'freedel', value: 0 }; showToast('Free delivery unlocked with FREEDEL!', 'success'); }
+      else { window.state.appliedPromo = null; showToast('Try PRESI10 or FREEDEL.', 'warning'); }
       updateCartUI();
     };
 
@@ -3337,6 +2411,7 @@
       persist();
       updateWishlistCount();
       renderProducts();
+      updateAuthUI();
       showToast(idx > -1 ? 'Removed from Saved Scents.' : 'Saved to Wishlist!', 'success');
     };
     function updateWishlistCount() {
@@ -3353,12 +2428,16 @@
     };
 
     window.openTrackOrderModal = () => openModal('track-order-modal');
-    window.lookupOrderStatus = function() {
+    window.lookupOrderStatus = async function() {
       const q = (document.getElementById('track-order-input')?.value || '').trim().toUpperCase();
       const box = document.getElementById('track-order-result');
-      const o = window.state.orders.find(x => x.id.toUpperCase() === q);
+      if (!q) { box.innerHTML = '<p class="text-gray-500">Enter your Order ID.</p>'; return; }
+      let o = window.state.orders.find(x => x.id.toUpperCase() === q);
+      if (!o) {
+        try { o = await api(`/api/orders/${encodeURIComponent(q)}`); } catch {}
+      }
       box.innerHTML = o
-        ? `<div class="p-4 rounded-2xl bg-presi-blush border border-purple-100 space-y-1"><div class="flex justify-between font-bold text-purple-950"><span>${o.id}</span><span class="text-presi-pink">${o.status}</span></div><p>Customer: <strong>${o.customerName}</strong></p><p>Total: <strong>KES ${Number(o.total).toLocaleString()}</strong></p></div>`
+        ? `<div class="p-4 rounded-2xl bg-presi-blush border border-purple-100 space-y-1"><div class="flex justify-between font-bold text-purple-950"><span>${o.id}</span><span class="text-presi-pink">${o.status}</span></div><p>Customer: <strong>${o.customerName || o.customer}</strong></p><p>Total: <strong>KES ${Number(o.total).toLocaleString()}</strong></p></div>`
         : `<p class="text-red-500">Order "${q}" not found.</p>`;
     };
 
@@ -3370,90 +2449,34 @@
         document.getElementById('chk-phone').value = u.phone || '';
         document.getElementById('chk-address').value = u.address || '';
       }
+      document.getElementById('mpesa-stk-result').textContent = '';
       setPaymentMethod(method || 'mpesa');
       updateCartUI();
       openModal('checkout-modal');
     };
-    // Copy Till Number
+
     window.copyTill = () => {
-      navigator.clipboard?.writeText('4552800');
-      showToast('M-Pesa Till 4552800 copied!');
+      const till = window.state.settings.till || '4552800';
+      navigator.clipboard?.writeText(till);
+      showToast(`M-Pesa Till ${till} copied!`, 'success');
     };
 
-    // Set Payment Method
     window.setPaymentMethod = function(m) {
       window.state.paymentMethod = m;
       document.getElementById('mpesa-stk-box')?.classList.toggle('hidden', m !== 'mpesa');
       document.getElementById('whatsapp-order-box')?.classList.toggle('hidden', m !== 'whatsapp');
-      document.getElementById('pay-tab-mpesa').className = `flex-1 py-2 rounded-full text-xs font-bold ${m === 'mpesa' ? 'bg-green-600 text-white border-green-600 border-2' : 'bg-white text-gray-700 border-gray-200 border-2'}`;
-      document.getElementById('pay-tab-whatsapp').className = `flex-1 py-2 rounded-full text-xs font-bold ${m === 'whatsapp' ? 'bg-presi-purple text-white border-presi-purple border-2' : 'bg-white text-gray-700 border-gray-200 border-2'}`;
+      document.getElementById('pay-tab-mpesa').className = `flex-1 py-2 rounded-full text-xs font-bold ${m === 'mpesa' ? 'bg-green-600 text-white' : 'bg-purple-100 text-presi-purple'}`;
+      document.getElementById('pay-tab-whatsapp').className = `flex-1 py-2 rounded-full text-xs font-bold ${m === 'whatsapp' ? 'bg-presi-purple text-white' : 'bg-purple-100 text-presi-purple'}`;
     };
 
-    // Confirm M-Pesa Payment (manual code entry)
-    window.confirmMpesaPayment = function() {
-      const resultEl = document.getElementById('mpesa-stk-result');
-      const code = document.getElementById('chk-mpesa-code')?.value.trim();
-      if (!code) {
-        resultEl.textContent = 'Please enter the M-Pesa confirmation code from your SMS.';
-        resultEl.className = 'mt-2 text-xs text-red-600';
-        return;
-      }
-      try {
-        const order = [...window.state.orders].reverse().find(o => o.method === 'mpesa' && o.paymentStatus === 'pending' && !o.paymentConfirmed && o.id === window.currentMpesaOrderId);
-        if (!order) {
-          resultEl.textContent = 'No pending M-Pesa order found.';
-          resultEl.className = 'mt-2 text-xs text-red-600';
-          return;
-        }
-        order.paymentConfirmed = true;
-        order.paymentConfirmedAt = Date.now();
-        order.paymentConfirmedCode = code;
-        order.status = 'Paid';
-        persist();
-        addNotification(`M-Pesa payment confirmed for Order ${order.id} (Code: ${code}).`);
-        resultEl.textContent = `Payment confirmed! Order ${order.id} moved to Paid.`;
-        resultEl.className = 'mt-2 text-xs text-green-700 font-semibold';
-        showToast(`Order ${order.id} payment confirmed via M-Pesa.`, 'success');
-        setTimeout(() => { closeModal('checkout-modal'); closeCartDrawer(); }, 1500);
-      } catch (err) {
-        resultEl.textContent = 'Error: ' + err.message;
-        resultEl.className = 'mt-2 text-xs text-red-600';
-      }
-    };
-
-    // Cancel M-Pesa Order
-    window.cancelMpesaOrder = function() {
-      closeModal('checkout-modal');
-      closeCartDrawer();
-      showToast('Order cancelled.', 'info');
-    };
-
-    // Submit Order (WhatsApp confirmation)
     window.submitOrder = async function() {
       const name = document.getElementById('chk-name').value.trim();
       const phone = document.getElementById('chk-phone').value.trim();
       const address = document.getElementById('chk-address').value.trim();
-      if (!name || !phone || !address) { showToast('Please fill name, phone, and address.', 'warning'); return; }
+      if (!name || !phone || !address) return showToast('Please fill name, phone, and delivery location.', 'warning');
 
-      const subtotal = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
-
-      // Check Nairobi restriction for non-wholesale items
-      const addressLower = address.toLowerCase();
-      const isNairobi = addressLower.includes('nairobi') || addressLower.includes('kilimani') || addressLower.includes('westlands') || addressLower.includes('karen') || addressLower.includes('langata') || addressLower.includes('embakasi') || addressLower.includes('kasarani') || addressLower.includes('dandora') || deliveryAddress.includes('ruaka') || deliveryAddress.includes('ruiru');
-      const hasNonWholesaleItems = window.state.cart.some(i => {
-        const p = window.state.products.find(x => x.id === i.id);
-        return p && !p.wholesale;
-      });
-      if (!isNairobi && hasNonWholesaleItems) {
-        showToast('Non-wholesale items can only be delivered within Nairobi. Please remove non-wholesale items or select Nairobi address.', 'warning');
-        return;
-      }
-
-      const deliveryLocation = address.toLowerCase();
-      const isNairobiDelivery = deliveryLocation.includes('nairobi') || deliveryLocation.includes('kilimani') || deliveryLocation.includes('westlands') || deliveryLocation.includes('karen') || deliveryLocation.includes('langata') || deliveryLocation.includes('embakasi') || deliveryLocation.includes('kasarani') || deliveryLocation.includes('dandora') || deliveryLocation.includes('ruaka') || deliveryLocation.includes('ruiru');
-      let delivery = subtotal > 0 ? (isNairobiDelivery ? Number(window.state.settings.nairobiDeliveryFee || 150) : Number(window.state.settings.outsideNairobiFee || 500)) : 0;
-      const total = Math.max(0, subtotal + delivery);
-
+      const { delivery, total } = computeOrderTotals(address);
+      const resultEl = document.getElementById('mpesa-stk-result');
       const orderPayload = {
         customer: name,
         phone,
@@ -3461,9 +2484,7 @@
         notes: '',
         method: window.state.paymentMethod,
         items: window.state.cart.map(c => ({ id: c.id, qty: c.qty })),
-        deliveryLocation,
-        deliveryFee: delivery,
-        subtotal,
+        promoCode: window.state.appliedPromo?.code || '',
       };
 
       try {
@@ -3471,65 +2492,33 @@
         const cartItems = [...window.state.cart];
         window.state.cart = [];
         window.state.appliedPromo = null;
+        window.state.orders.unshift({ id: res.id, customerName: name, customerEmail: window.state.currentUser?.email || '', phone, address, items: cartItems.map(c => ({ id: c.id, name: c.name, qty: c.qty, price: c.price })), total: res.total || total, method: res.method, status: res.method === 'mpesa' ? 'Pending Payment' : 'New', date: new Date().toISOString().slice(0, 10), rating: null });
         persist();
         updateCartUI();
         renderProducts();
-
-        const newOrder = { id: res.id, customerName: name, customerEmail: name, phone, address, items: cartItems.map(c => ({ id: c.id, qty: c.qty, price: c.price })), total: res.total, method: res.method, status: 'Pending Payment', date: new Date().toISOString().slice(0, 10), paymentStatus: 'pending', paymentConfirmed: false, rating: null };
-        window.state.orders.unshift(newOrder);
-        window.currentMpesaOrderId = newOrder.id;
-
-        closeModal('checkout-modal');
-        closeCartDrawer();
-        showToast(`Order ${res.id} created! Pay via ${window.state.paymentMethod === 'cod' ? 'Cash on Delivery' : 'M-Pesa Till 4552800'}.`, 'success');
+        updateAuthUI();
 
         if (window.state.paymentMethod === 'whatsapp') {
+          closeModal('checkout-modal');
+          closeCartDrawer();
           const digits = (window.state.settings.phone || '254716051865').replace(/\D/g, '');
-          const text = encodeURIComponent(`Hello Maison Presi! Order ${res.id} by ${name} (${phone}) to ${address}. Total: KES ${total.toLocaleString()}.`);
-          window.open(`https://wa.me/${digits}?text=${text}`, '_blank');
+          const text = encodeURIComponent(`Hello Maison Presi! Order ${res.id} by ${name} (${phone}) to ${address}. Total: KES ${(res.total || total).toLocaleString()}.`);
+          window.open(`https://wa.me/${digits}?text=${text}`, '_blank', 'noopener,noreferrer');
+          showToast(`Order ${res.id} created!`, 'success');
+        } else {
+          if (resultEl) {
+            resultEl.className = 'text-xs text-green-700 font-semibold';
+            resultEl.textContent = `Order ${res.id} submitted! Enter your M-Pesa PIN on your phone.`;
+          }
+          showToast(`STK prompt sent for Order ${res.id}!`, 'success');
         }
       } catch (err) {
-        showToast(err.message, 'error');
+        if (resultEl) { resultEl.className = 'text-xs text-red-600'; resultEl.textContent = err.message; }
+        showToast(err.message, 'warning');
       }
     };
-    // ==================== API HELPER ====================
-    const api = async (path, opts = {}) => {
-      const res = await fetch(path, {
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', ...opts.headers },
-        ...opts,
-      });
-      if (!res.ok) {
-        const e = await res.json().catch(() => ({}));
-        throw new Error(e.error || 'Request failed');
-      }
-      return res.json();
-    };
 
-    // Auto-terminate pending payments older than 24 hours and restore stock
-    function autoTerminatePendingOrders() {
-      const now = Date.now();
-      const twentyFourHours = 24 * 60 * 60 * 1000;
-      let changed = false;
-      window.state.orders.forEach(o => {
-        if (o.status === 'Pending Payment' && o.createdAt && (now - o.createdAt) > twentyFourHours) {
-          o.items.forEach(item => {
-            const prod = window.state.products.find(p => p.id === item.id);
-            if (prod) prod.stock += item.qty;
-          });
-          o.status = 'Cancelled';
-          o.terminatedAt = now;
-          changed = true;
-          addNotification(`Order ${o.id} auto-terminated after 24h - stock returned.`);
-        }
-      });
-      if (changed) {
-        persist();
-        renderProducts();
-      }
-    }
-
-    // ==================== MY ORDERS & RATINGS ====================
+    // ==================== MY ORDERS, ACCOUNT CENTER & SECURITY ====================
     window.openMyOrdersModal = async function() {
       document.getElementById('account-dropdown')?.classList.add('hidden');
       const u = window.state.currentUser;
@@ -3550,20 +2539,21 @@
       list.innerHTML = mine.length
         ? mine.map(o => {
             const canRate = o.status === 'Delivered' || o.status === 'completed' || (o.latestDeliveryTime && Date.now() >= o.latestDeliveryTime);
+            const canCancel = o.paymentStatus !== 'paid' && ['new', 'Pending Payment'].includes(o.status);
             const itemsSummary = Array.isArray(o.items) ? o.items.map(i => `${i.qty}× ${i.name}`).join(', ') : '';
             return `
               <div class="p-4 rounded-2xl bg-presi-blush/60 border border-purple-100 space-y-2">
                 <div class="flex justify-between font-bold text-purple-950"><span>${o.id}</span><span class="text-presi-pink">${o.status}</span></div>
                 ${itemsSummary ? `<p class="text-[11px] text-gray-500">${itemsSummary}</p>` : ''}
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
                   <p class="text-gray-600">Total: <strong>KES ${Number(o.total).toLocaleString()}</strong> • ${o.method}</p>
-                  <button onclick="reorderPastOrder('${o.id}')" class="px-3 py-1 rounded-full bg-presi-purple text-white text-[11px] font-semibold hover:bg-presi-darkpurple transition">Reorder</button>
+                  <div class="flex items-center gap-1.5">
+                    ${canCancel ? `<button onclick="cancelCustomerOrder('${o.id}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 border border-red-200 text-[11px] font-semibold hover:bg-red-100 transition">Cancel</button>` : ''}
+                    <button onclick="reorderPastOrder('${o.id}')" class="px-3 py-1 rounded-full bg-presi-purple text-white text-[11px] font-semibold hover:bg-presi-darkpurple transition">Reorder</button>
+                  </div>
                 </div>
                 ${canRate
-                  ? `<div class="flex items-center gap-1.5 pt-1">
-                      <span class="text-[11px] text-gray-500 mr-1">Rate service:</span>
-                      ${[1,2,3,4,5].map(r => `<button onclick="rateOrder('${o.id}', ${r})" class="text-sm ${(o.rating || 0) >= r ? 'text-amber-400' : 'text-gray-300'}"><i class="fa-solid fa-star"></i></button>`).join('')}
-                    </div>`
+                  ? `<div class="flex items-center gap-1.5 pt-1"><span class="text-[11px] text-gray-500 mr-1">Rate service:</span>${[1,2,3,4,5].map(r => `<button onclick="rateOrder('${o.id}', ${r})" class="text-sm ${(o.rating || 0) >= r ? 'text-amber-400' : 'text-gray-300'}"><i class="fa-solid fa-star"></i></button>`).join('')}</div>`
                   : `<p class="text-[11px] text-gray-400">Rating unlocks after delivery window.</p>`}
               </div>
             `;
@@ -3571,24 +2561,30 @@
         : '<p class="text-center text-gray-500 py-6">No orders yet.</p>';
     };
 
+    window.cancelCustomerOrder = async function(orderId) {
+      try {
+        await api(`/api/orders/${encodeURIComponent(orderId)}/cancel`, { method: 'POST', body: '{}' });
+        const local = window.state.orders.find(x => x.id === orderId);
+        if (local) local.status = 'cancelled';
+        persist();
+        showToast(`Order ${orderId} cancelled.`, 'info');
+        await hydrateStoreFromServer();
+        openMyOrdersModal();
+      } catch (err) {
+        showToast(err.message || 'Could not cancel order.', 'warning');
+      }
+    };
+
     window.reorderPastOrder = function(orderId) {
-      const orders = window._lastLoadedOrders || window.state.orders;
-      const o = orders.find(x => x.id === orderId);
+      const o = (window._lastLoadedOrders || window.state.orders).find(x => x.id === orderId);
       if (!o || !Array.isArray(o.items)) return;
       let added = 0;
       o.items.forEach(item => {
         const prod = window.state.products.find(p => p.id === item.id);
-        if (prod && prod.stock > 0) {
-          for (let q = 0; q < (item.qty || 1); q++) addToCart(prod.id);
-          added++;
-        }
+        if (prod && prod.stock > 0) { for (let q = 0; q < (item.qty || 1); q++) addToCart(prod.id); added++; }
       });
-      if (added > 0) {
-        closeModal('my-orders-modal');
-        openCartDrawer();
-      } else {
-        showToast('Those items are currently out of stock.', 'warning');
-      }
+      if (added > 0) { closeModal('my-orders-modal'); openCartDrawer(); }
+      else showToast('Those items are currently out of stock.', 'warning');
     };
 
     window.rateOrder = function(id, rating) {
@@ -3597,12 +2593,8 @@
     };
 
     window.switchAccountTab = function(tab) {
-      document.querySelectorAll('[data-acc-tab]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.accTab === tab);
-      });
-      ['profile', 'addresses', 'security'].forEach(panel => {
-        document.getElementById(`acc-panel-${panel}`)?.classList.toggle('hidden', panel !== tab);
-      });
+      document.querySelectorAll('[data-acc-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.accTab === tab));
+      ['profile', 'addresses', 'security'].forEach(panel => document.getElementById(`acc-panel-${panel}`)?.classList.toggle('hidden', panel !== tab));
     };
 
     function renderSavedAddresses() {
@@ -3615,19 +2607,25 @@
         ? addrs.map(a => `
             <div class="p-3 rounded-2xl bg-presi-blush/50 border border-purple-100 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="font-bold text-purple-950">${a.label}</span>
-                  ${a.isDefault ? '<span class="px-2 py-0.5 rounded-full bg-presi-purple text-white text-[9px] font-bold">Default</span>' : ''}
-                </div>
+                <div class="flex items-center gap-2"><span class="font-bold text-purple-950">${a.label}</span>${a.isDefault ? '<span class="px-2 py-0.5 rounded-full bg-presi-purple text-white text-[9px] font-bold">Default</span>' : ''}</div>
                 <p class="text-[11px] text-gray-600 truncate mt-0.5">${a.address}</p>
               </div>
               <div class="flex items-center gap-1.5 flex-shrink-0">
                 ${!a.isDefault ? `<button type="button" onclick="setDefaultSavedAddress('${a.id}')" class="px-2.5 py-1 rounded-full bg-white border border-purple-200 text-presi-purple text-[10px] font-semibold hover:bg-presi-blush">Set Default</button>` : ''}
-                <button type="button" onclick="deleteSavedAddress('${a.id}')" aria-label="Remove address" class="px-2.5 py-1 rounded-full bg-red-50 text-red-600 text-[10px] font-semibold hover:bg-red-100">Remove</button>
+                <button type="button" onclick="deleteSavedAddress('${a.id}')" class="px-2.5 py-1 rounded-full bg-red-50 text-red-600 text-[10px] font-semibold hover:bg-red-100">Remove</button>
               </div>
             </div>
           `).join('')
         : '<p class="text-center text-gray-400 py-4">No saved addresses yet. Add one below for faster checkout.</p>';
+    }
+
+    function showSecurityAlert(msg, type = 'error') {
+      const box = document.getElementById('sec-alert');
+      if (!box) return;
+      if (!msg) { box.textContent = ''; box.className = 'hidden p-3 rounded-xl text-xs font-medium'; return; }
+      const colors = type === 'success' ? 'bg-green-50 border border-green-200 text-green-800' : type === 'info' ? 'bg-presi-blush border border-purple-200 text-purple-950' : 'bg-red-50 border border-red-200 text-red-700';
+      box.className = `p-3 rounded-xl text-xs font-medium ${colors}`;
+      box.textContent = msg;
     }
 
     window.openAccountSettingsModal = function(tab = 'profile') {
@@ -3638,11 +2636,8 @@
       document.getElementById('acc-modal-name').textContent = u.name || 'My Account';
       const joined = u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-KE', { month: 'short', year: 'numeric' }) : 'Member';
       document.getElementById('acc-modal-meta').textContent = `${u.email} • Joined ${joined}`;
-
-      const orderCount = window.state.orders.filter(o => o.userId === u.id || o.customerEmail === u.email || o.customerName === u.name).length;
-      document.getElementById('acc-stat-orders').textContent = orderCount;
+      document.getElementById('acc-stat-orders').textContent = window.state.orders.filter(o => o.userId === u.id || o.customerEmail === u.email || o.customerName === u.name).length;
       document.getElementById('acc-stat-wishlist').textContent = window.state.wishlist.length;
-
       document.getElementById('acc-name').value = u.name || '';
       document.getElementById('acc-email').value = u.email || '';
       document.getElementById('acc-phone').value = u.phone || '';
@@ -3659,7 +2654,6 @@
         delInput.placeholder = hasPwd ? 'Enter your password to confirm' : 'Type DELETE to confirm';
       }
       showSecurityAlert('');
-
       renderSavedAddresses();
       switchAccountTab(tab);
       openModal('account-settings-modal');
@@ -3668,16 +2662,17 @@
     window.saveAccountSettings = async function() {
       const u = window.state.currentUser;
       if (!u) return;
-      const name = document.getElementById('acc-name').value.trim() || u.name;
-      const phone = document.getElementById('acc-phone').value.trim();
-      const address = document.getElementById('acc-address').value.trim();
-      const scentPreference = document.getElementById('acc-scent-pref').value;
       const btn = document.getElementById('acc-save-profile-btn');
       if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
       try {
         const res = await api('/api/auth/profile', {
           method: 'PATCH',
-          body: JSON.stringify({ name, phone, address, scentPreference }),
+          body: JSON.stringify({
+            name: document.getElementById('acc-name').value.trim() || u.name,
+            phone: document.getElementById('acc-phone').value.trim(),
+            address: document.getElementById('acc-address').value.trim(),
+            scentPreference: document.getElementById('acc-scent-pref').value,
+          }),
         });
         window.state.currentUser = res.user;
         persist();
@@ -3693,41 +2688,29 @@
 
     window.addSavedAddress = async function(e) {
       e.preventDefault();
-      const label = document.getElementById('addr-label').value.trim();
-      const address = document.getElementById('addr-value').value.trim();
-      const isDefault = document.getElementById('addr-default').checked;
       try {
         const res = await api('/api/auth/addresses', {
           method: 'POST',
-          body: JSON.stringify({ label, address, isDefault }),
+          body: JSON.stringify({ label: document.getElementById('addr-label').value.trim(), address: document.getElementById('addr-value').value.trim(), isDefault: document.getElementById('addr-default').checked }),
         });
         window.state.currentUser = res.user;
         persist();
-        document.getElementById('addr-label').value = '';
-        document.getElementById('addr-value').value = '';
-        document.getElementById('addr-default').checked = false;
+        e.target.reset();
         document.getElementById('acc-address').value = res.user.address || '';
         renderSavedAddresses();
         showToast('Address saved.', 'success');
-      } catch (err) {
-        showToast(err.message || 'Could not save address.', 'warning');
-      }
+      } catch (err) { showToast(err.message || 'Could not save address.', 'warning'); }
     };
 
     window.setDefaultSavedAddress = async function(id) {
       try {
-        const res = await api(`/api/auth/addresses/${encodeURIComponent(id)}/default`, {
-          method: 'PATCH',
-          body: '{}',
-        });
+        const res = await api(`/api/auth/addresses/${encodeURIComponent(id)}/default`, { method: 'PATCH', body: '{}' });
         window.state.currentUser = res.user;
         persist();
         document.getElementById('acc-address').value = res.user.address || '';
         renderSavedAddresses();
         showToast('Default delivery address updated.', 'success');
-      } catch (err) {
-        showToast(err.message || 'Could not update default address.', 'warning');
-      }
+      } catch (err) { showToast(err.message || 'Could not update default address.', 'warning'); }
     };
 
     window.deleteSavedAddress = async function(id) {
@@ -3738,33 +2721,11 @@
         document.getElementById('acc-address').value = res.user.address || '';
         renderSavedAddresses();
         showToast('Address removed.', 'info');
-      } catch (err) {
-        showToast(err.message || 'Could not remove address.', 'warning');
-      }
+      } catch (err) { showToast(err.message || 'Could not remove address.', 'warning'); }
     };
 
-    function showSecurityAlert(msg, type = 'error') {
-      const box = document.getElementById('sec-alert');
-      if (!box) return;
-      if (!msg) {
-        box.textContent = '';
-        box.className = 'hidden p-3 rounded-xl text-xs font-medium';
-        return;
-      }
-      const colors = type === 'success'
-        ? 'bg-green-50 border border-green-200 text-green-800'
-        : type === 'info'
-          ? 'bg-presi-blush border border-purple-200 text-purple-950'
-          : 'bg-red-50 border border-red-200 text-red-700';
-      box.className = `p-3 rounded-xl text-xs font-medium ${colors}`;
-      box.textContent = msg;
-    }
-
-    window.toggleSecurityPasswordVisibility = function(show) {
-      ['sec-current-pwd', 'sec-new-pwd', 'sec-confirm-pwd'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.type = show ? 'text' : 'password';
-      });
+    window.toggleSecurityPasswordVisibility = (show) => {
+      ['sec-current-pwd', 'sec-new-pwd', 'sec-confirm-pwd'].forEach(id => { const el = document.getElementById(id); if (el) el.type = show ? 'text' : 'password'; });
     };
 
     window.handleChangePassword = async function(e) {
@@ -3773,31 +2734,20 @@
       const currentPassword = document.getElementById('sec-current-pwd').value;
       const newPassword = document.getElementById('sec-new-pwd').value;
       const confirmPassword = document.getElementById('sec-confirm-pwd').value;
-      if (newPassword !== confirmPassword) {
-        showSecurityAlert('New passwords do not match.', 'error');
-        return;
-      }
+      if (newPassword !== confirmPassword) return showSecurityAlert('New passwords do not match.', 'error');
       const btn = document.getElementById('sec-pwd-btn');
       if (btn) { btn.disabled = true; btn.textContent = 'Updating...'; }
       try {
-        const res = await api('/api/auth/change-password', {
-          method: 'POST',
-          body: JSON.stringify({ currentPassword, newPassword }),
-        });
+        const res = await api('/api/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) });
         window.state.currentUser = res.user;
         persist();
         e.target.reset();
-        const showBox = document.getElementById('sec-show-pwd');
-        if (showBox) showBox.checked = false;
+        const showBox = document.getElementById('sec-show-pwd'); if (showBox) showBox.checked = false;
         toggleSecurityPasswordVisibility(false);
         document.getElementById('sec-current-wrap')?.classList.remove('hidden');
         document.getElementById('sec-pwd-heading').textContent = 'Change Password';
         const delInput = document.getElementById('sec-delete-confirm');
-        if (delInput) {
-          delInput.value = '';
-          delInput.type = 'password';
-          delInput.placeholder = 'Enter your password to confirm';
-        }
+        if (delInput) { delInput.value = ''; delInput.type = 'password'; delInput.placeholder = 'Enter your password to confirm'; }
         showSecurityAlert(res.message || 'Password updated successfully.', 'success');
         showToast(res.message || 'Password updated.', 'success');
       } catch (err) {
@@ -3813,18 +2763,12 @@
       if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Exporting...'; }
       try {
         const res = await fetch('/api/auth/export', { credentials: 'same-origin' });
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(err.error || 'Could not export account data.');
-        }
+        if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || 'Could not export account data.'); }
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = 'maison-presi-account-data.json';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        a.href = url; a.download = 'maison-presi-account-data.json';
+        document.body.appendChild(a); a.click(); a.remove();
         URL.revokeObjectURL(url);
         showSecurityAlert('Account data downloaded (maison-presi-account-data.json).', 'success');
         showToast('Account data downloaded.', 'success');
@@ -3841,21 +2785,12 @@
       if (!u) return;
       const val = document.getElementById('sec-delete-confirm').value.trim();
       const hasPwd = Boolean(u.hasPassword);
-      if (!val) {
-        showSecurityAlert(hasPwd ? 'Enter your password to confirm deletion.' : 'Type DELETE to confirm account deletion.', 'error');
-        return;
-      }
-      if (!hasPwd && val.toUpperCase() !== 'DELETE') {
-        showSecurityAlert('Please type DELETE in the confirmation box.', 'error');
-        return;
-      }
+      if (!val) return showSecurityAlert(hasPwd ? 'Enter your password to confirm deletion.' : 'Type DELETE to confirm account deletion.', 'error');
+      if (!hasPwd && val.toUpperCase() !== 'DELETE') return showSecurityAlert('Please type DELETE in the confirmation box.', 'error');
       const btn = document.getElementById('sec-delete-btn');
       if (btn) { btn.disabled = true; btn.textContent = 'Deleting account...'; }
       try {
-        await api('/api/auth/account', {
-          method: 'DELETE',
-          body: JSON.stringify(hasPwd ? { password: val } : { confirmText: val }),
-        });
+        await api('/api/auth/account', { method: 'DELETE', body: JSON.stringify(hasPwd ? { password: val } : { confirmText: val }) });
         window.state.currentUser = null;
         persist();
         updateAuthUI();
@@ -3868,16 +2803,13 @@
       }
     };
 
+    // ==================== CONTACT & SETTINGS ====================
     window.sendContactWhatsApp = function() {
       const name = document.getElementById('contact-name')?.value.trim() || window.state.currentUser?.name || 'Customer';
       const phone = document.getElementById('contact-phone')?.value.trim() || window.state.currentUser?.phone || '';
       const topic = document.getElementById('contact-topic')?.value || 'General Inquiry';
       const msg = document.getElementById('contact-msg')?.value.trim();
-      if (!msg) {
-        showToast('Please enter your message first.', 'warning');
-        document.getElementById('contact-msg')?.focus();
-        return;
-      }
+      if (!msg) { showToast('Please enter your message first.', 'warning'); document.getElementById('contact-msg')?.focus(); return; }
       const digits = (window.state.settings.phone || '254716051865').replace(/\D/g, '');
       const text = encodeURIComponent(`Hello Maison Presi!\nTopic: ${topic}\nName: ${name}${phone ? `\nPhone: ${phone}` : ''}\n\n${msg}`);
       window.open(`https://wa.me/${digits}?text=${text}`, '_blank', 'noopener,noreferrer');
@@ -3890,12 +2822,9 @@
       const topic = document.getElementById('contact-topic')?.value || 'General Inquiry';
       const msg = document.getElementById('contact-msg')?.value.trim() || '';
       const email = window.state.settings.email || 'maisonpresi@gmail.com';
-      const subject = encodeURIComponent(`Maison Presi — ${topic}`);
-      const body = encodeURIComponent(`Name: ${name}${phone ? `\nPhone: ${phone}` : ''}\n\n${msg}`);
-      window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+      window.location.href = `mailto:${email}?subject=${encodeURIComponent(`Maison Presi — ${topic}`)}&body=${encodeURIComponent(`Name: ${name}${phone ? `\nPhone: ${phone}` : ''}\n\n${msg}`)}`;
     };
 
-    // ==================== SETTINGS TO UI ====================
     function applySettingsToUI() {
       const s = window.state.settings;
       const waUrl = `https://wa.me/${(s.phone || '254716051865').replace(/\D/g, '')}`;
@@ -3911,13 +2840,25 @@
       setHref('about-fb', s.facebook); setHref('footer-fb', s.facebook);
     }
 
+    async function hydrateStoreFromServer() {
+      try {
+        const [products, settings] = await Promise.all([api('/api/products').catch(() => null), api('/api/settings').catch(() => null)]);
+        if (Array.isArray(products) && products.length) {
+          window.state.products = products;
+          persist();
+          renderProducts();
+        }
+        if (settings) {
+          window.state.settings = { ...window.state.settings, email: settings.email || window.state.settings.email, phone: settings.whatsapp ? `+${settings.whatsapp}` : window.state.settings.phone, till: settings.mpesaTill || window.state.settings.till, deliveryFee: settings.deliveryFee ?? window.state.settings.deliveryFee, nairobiDeliveryFee: settings.nairobiDeliveryFee ?? window.state.settings.nairobiDeliveryFee, outsideNairobiFee: settings.outsideNairobiFee ?? window.state.settings.outsideNairobiFee, instagram: settings.instagram || window.state.settings.instagram, tiktok: settings.tiktok || window.state.settings.tiktok, facebook: settings.facebook || window.state.settings.facebook };
+          applySettingsToUI();
+        }
+      } catch {}
+    }
+
     // ==================== INIT ====================
     const legacyTheme = safeStorage.get('mp_theme', 'light');
-    if (legacyTheme === 'dark' && !safeStorage.get('mp_prefs', null)) {
-      safeStorage.set('mp_prefs', { ...DEFAULT_PREFS, darkMode: true });
-    }
+    if (legacyTheme === 'dark' && !safeStorage.get('mp_prefs', null)) safeStorage.set('mp_prefs', { ...DEFAULT_PREFS, darkMode: true });
     applyPreferencesUI();
-    autoTerminatePendingOrders();
     renderCategoryPills();
     renderCarousel();
     renderProducts();
@@ -3926,6 +2867,7 @@
     applySettingsToUI();
     updateAuthUI();
     hydrateAuthSession();
+    hydrateStoreFromServer();
     checkPasswordResetTokenInUrl();
   </script>
 </body>
