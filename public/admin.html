@@ -103,8 +103,8 @@
           </div>
         </div>
         <div class="flex items-center gap-3">
-          <button type="button" onclick="window.location.href='/'" class="px-3 py-1.5 rounded-full text-sm text-presi-purple hover:bg-presi-blush transition"><i class="fa-solid fa-store text-presi-purple mr-1"></i> View Store</button>
-          <button type="button" onclick="lockAdminPortal()" class="px-4 py-2 rounded-full border border-purple-200 text-presi-purple text-sm font-medium hover:bg-presi-blush transition">Lock Portal</button>
+          <button onclick="window.location.href='/'"><i class="fa-solid fa-store text-presi-purple"></i> View Store</button>
+          <button onclick="lockAdminPortal()" class="px-4 py-2 rounded-full border border-purple-200 text-presi-purple text-sm font-medium hover:bg-presi-blush transition">Lock Portal</button>
         </div>
       </div>
     </header>
@@ -117,10 +117,10 @@
           <h2 class="font-serif text-3xl font-bold text-presi-purple">Store Overview</h2>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="sendLowStockEmail()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition">
+          <button onclick="sendLowStockEmail()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition">
             <i class="fa-solid fa-envelope"></i> Low-Stock Email
           </button>
-          <button type="button" onclick="renderAdminAll()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-purple-200 text-presi-purple text-xs font-semibold shadow-sm transition hover:bg-presi-blush">
+          <button onclick="renderAdminAll()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-purple-200 text-presi-purple text-xs font-semibold shadow-sm transition hover:bg-presi-blush">
             <i class="fa-solid fa-rotate-right"></i> Refresh
           </button>
         </div>
@@ -137,7 +137,7 @@
             <p id="admin-low-stock-text" class="text-xs text-red-700 mt-0.5"></p>
           </div>
         </div>
-        <button type="button" onclick="sendLowStockEmail()" class="px-4 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold whitespace-nowrap transition">
+        <button onclick="sendLowStockEmail()" class="px-4 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold whitespace-nowrap transition">
           Email Admin Now
         </button>
       </div>
@@ -147,19 +147,19 @@
 
       <!-- Admin Tabs -->
       <div class="flex flex-wrap gap-2 mb-6 bg-white p-1 rounded-2xl border border-purple-100 shadow-sm">
-        <button type="button" onclick="switchAdminTab('overview')" data-tab="overview" class="admin-tab active px-4 py-2 rounded-full bg-presi-purple text-white text-xs font-semibold"><i class="fa-solid fa-chart-line mr-1.5"></i>Overview &amp; Finance</button>
-        <button type="button" onclick="switchAdminTab('products')" data-tab="products" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-spray-can-sparkles mr-1.5"></i>Products</button>
-        <button type="button" onclick="switchAdminTab('carousel')" data-tab="carousel" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-film mr-1.5"></i>Carousel Media</button>
-        <button type="button" onclick="switchAdminTab('orders')" data-tab="orders" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-receipt mr-1.5"></i>Orders</button>
-        <button type="button" onclick="switchAdminTab('users')" data-tab="users" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-users-gear mr-1.5"></i>Users</button>
-        <button type="button" onclick="switchAdminTab('settings')" data-tab="settings" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-share-nodes mr-1.5"></i>Settings &amp; Links</button>
+        <button onclick="switchAdminTab('overview')" data-tab="overview" class="admin-tab active px-4 py-2 rounded-full bg-presi-purple text-white text-xs font-semibold"><i class="fa-solid fa-chart-line mr-1.5"></i>Overview &amp; Finance</button>
+        <button onclick="switchAdminTab('products')" data-tab="products" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-spray-can-sparkles mr-1.5"></i>Products</button>
+        <button onclick="switchAdminTab('carousel')" data-tab="carousel" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-film mr-1.5"></i>Carousel Media</button>
+        <button onclick="switchAdminTab('orders')" data-tab="orders" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-receipt mr-1.5"></i>Orders</button>
+        <button onclick="switchAdminTab('users')" data-tab="users" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-users-gear mr-1.5"></i>Users</button>
+        <button onclick="switchAdminTab('settings')" data-tab="settings" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-share-nodes mr-1.5"></i>Settings &amp; Links</button>
       </div>
 
       <!-- Panels container -->
       <div id="admin-panels" class="space-y-6">
         <!-- Overview & Finance -->
-        <div id="admin-tab-overview" class="admin-panel space-y-6">
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="admin-financial-kpis"></div>
+        <div id="admin-tab-financial" class="admin-panel space-y-6">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="admin-kpis"></div>
           <div class="bg-white p-6 rounded-3xl border border-purple-100">
             <h3 class="font-serif text-lg font-bold text-purple-950 mb-4">Financial Evaluation (Revenue, Profit &amp; Loss)</h3>
             <div class="relative h-80 w-full"><canvas id="financeChart"></canvas></div>
@@ -168,20 +168,7 @@
             <h3 class="font-serif text-lg font-bold text-purple-950 mb-4">Top Selling Products</h3>
             <div class="relative h-72 w-full"><canvas id="productSalesChart"></canvas></div>
           </div>
-          <div class="bg-white p-6 rounded-3xl border border-purple-100 overflow-x-auto">
-            <h3 class="font-serif text-lg font-bold text-purple-950 mb-4">Product Sales Breakdown</h3>
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="border-b border-purple-100 text-xs text-gray-500 uppercase">
-                  <th class="px-4 py-2">Product</th>
-                  <th class="px-4 py-2">Category</th>
-                  <th class="px-4 py-2 text-center">Qty Sold</th>
-                  <th class="px-4 py-2 text-right">Revenue</th>
-                </tr>
-              </thead>
-              <tbody id="admin-product-sales-list"></tbody>
-            </table>
-          </div>
+        </div>
         </div>
 
         <!-- Products -->
@@ -221,7 +208,7 @@
           <form onsubmit="addCarouselSlide(event)" class="bg-white p-6 rounded-3xl border border-purple-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <input id="slide-title" required placeholder="Slide Title" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
             <input id="slide-subtitle" required placeholder="Subtitle" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
-            <select id="slide-type" onchange="toggleSlideUploadUI()" class="px-4 py-2 rounded-xl border border-purple-200 text-sm">
+            <select id="slide-type" class="px-4 py-2 rounded-xl border border-purple-200 text-sm">
               <option value="image">Image (JPG/PNG/WEBP/GIF)</option>
               <option value="video">Video (MP4/WebM/YouTube/Vimeo)</option>
             </select>
@@ -265,6 +252,9 @@
     </div>
   </div>
 
+  <!-- Image Upload Helper (hidden input) -->
+  <input type="file" id="hidden-file-input" accept="image/*" class="hidden" />
+
   <!-- Toast -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
 
@@ -278,17 +268,21 @@
       },
     };
 
-    const escapeHtml = (s) =>
-      String(s ?? '').replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-      }[c]));
-
     const DEFAULT_PRODUCTS = [
       { id: 'p1', name: 'Presi Royal Oud EDP', category: 'Men', price: 6500, cost: 3800, stock: 12, image: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=800&q=80', description: 'A commanding evening fragrance blending smoky agarwood, warm saffron, and amber.' },
       { id: 'p2', name: 'Velvet Rose Elixir', category: 'Ladies', price: 5800, cost: 3200, stock: 2, image: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=800&q=80', description: 'Romantic petals of Damascus rose wrapped in creamy Madagascar vanilla and musk.' },
       { id: 'p3', name: 'Amber Sovereign Unisex', category: 'Unisex', price: 7200, cost: 4300, stock: 8, image: 'https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=800&q=80', description: 'Balanced opulence crafted for anyone who loves golden amber, spice, and crisp citrus.' },
       { id: 'p4', name: 'Silk Glow Body Lotion', category: 'Lotions', price: 2800, cost: 1400, stock: 2, image: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=800&q=80', description: 'Whipped shea butter, vitamin E, and sweet almond oil for 24-hour luminous hydration.' },
       { id: 'p5', name: 'Noir Intense Pour Homme', category: 'Men', price: 5500, cost: 3100, stock: 10, image: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=800&q=80', description: 'Fresh black pepper and bergamot melting into deep leather and vetiver.' },
+      { id: 'p6', name: 'Blush Orchid Mist', category: 'Ladies', price: 4200, cost: 2200, stock: 15, image: 'https://images.unsplash.com/photo-1563170351-be82bc888aa4?auto=format&fit=crop&w=800&q=80', description: 'Sparkling pink orchid and ripe berries layered over soft cashmere wood.' },
+      { id: 'p7', name: 'Botanical Radiance Serum', category: 'Lotions', price: 3200, cost: 1700, stock: 3, image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80', description: 'Cold-pressed rosehip oil and hyaluronic acid for a velvety, youthful glow.' },
+      { id: 'p8', name: 'Celestial Oud & Vanilla', category: 'Unisex', price: 6900, cost: 4000, stock: 7, image: 'https://images.unsplash.com/photo-1615634260167-c8cdede054de?auto=format&fit=crop&w=800&q=80', description: 'A captivating blend where smoky resin meets sweet, addictive vanilla bean.' },
+      { id: 'p9', name: 'Emerald Diamond Necklace', category: 'Jewellery', price: 45000, cost: 25000, stock: 5, image: 'https://images.unsplash.com/photo-1596620185896-91e8f8a014c9?auto=format&fit=crop&w=800&q=80', description: 'Emerald-cut diamond solitaire necklace in 18k white gold. Timeless elegance for any occasion.', wholesale: false },
+      { id: 'p10', name: 'Gold Hoop Earrings Pair', category: 'Jewellery', price: 12000, cost: 7000, stock: 8, image: 'https://images.unsplash.com/photo-1609527734189-1b3bda2fd445?auto=format&fit=crop&w=800&q=80', description: 'Classic gold hoop earrings set. Lightweight and perfect for everyday wear.', wholesale: false },
+      { id: 'p11', name: 'Sapphire Engagement Ring', category: 'Jewellery', price: 85000, cost: 50000, stock: 3, image: 'https://images.unsplash.com/photo-1605086976662-8c73d5520e0b?auto=format&fit=crop&w=800&q=80', description: 'Natural sapphire engagement ring with diamond accents in platinum setting.', wholesale: false },
+      { id: 'p12', name: 'Wholesale Perfume Bundle (12pcs)', category: 'Wholesale', price: 45000, cost: 24000, stock: 50, image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=800&q=80', description: 'Bundle of 12 assorted perfume bottles at wholesale price. Minimum order quantity: 12 units.', wholesale: true, wholesaleQty: 12 },
+      { id: 'p13', name: 'Wholesale Body Lotion Bundle (24pcs)', category: 'Wholesale', price: 48000, cost: 28000, stock: 30, image: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=800&q=80', description: 'Bundle of 24 body lotion bottles at wholesale price. Minimum order quantity: 24 units.', wholesale: true, wholesaleQty: 24 },
+      { id: 'p14', name: 'Wholesale Jewellery Set (10pcs)', category: 'Wholesale', price: 120000, cost: 70000, stock: 20, image: 'https://images.unsplash.com/photo-1596620185896-91e8f8a014c9?auto=format&fit=crop&w=800&q=80', description: 'Bundle of 10 jewellery pieces (earrings, necklaces, bracelets) at wholesale price. Minimum order quantity: 10 units.', wholesale: true, wholesaleQty: 10 },
     ];
 
     const DEFAULT_CAROUSEL = [
@@ -316,8 +310,6 @@
       orders: safeStorage.get('mp_orders', []),
       users: safeStorage.get('mp_users', []),
       currentUser: safeStorage.get('mp_current_user', null),
-      productSales: safeStorage.get('mp_product_sales', {}),
-      notifications: safeStorage.get('mp_notifications', []),
       adminUnlocked: false,
     };
 
@@ -327,8 +319,6 @@
       safeStorage.set('mp_settings', window.state.settings);
       safeStorage.set('mp_orders', window.state.orders);
       safeStorage.set('mp_users', window.state.users);
-      safeStorage.set('mp_product_sales', window.state.productSales);
-      safeStorage.set('mp_notifications', window.state.notifications);
     }
 
     const showToast = (msg, type = 'info') => {
@@ -341,39 +331,29 @@
       box.appendChild(el);
       setTimeout(() => el.remove(), 3200);
     };
-
     const addNotification = (text) => {
       window.state.notifications = window.state.notifications || [];
       window.state.notifications.unshift({ id: 'n_' + Date.now(), text, read: false });
       persist();
     };
-
-    const formatKES = (n) => 'KES ' + Number(n || 0).toLocaleString();
+    const formatKES = n => 'KES ' + Number(n || 0).toLocaleString();
 
     // ==================== ADMIN AUTH (SERVER-SIDE SESSION + CSRF) ====================
     let adminCsrfToken = '';
-    async function refreshCsrfToken() {
-      const r = await fetch('/api/csrf-token', { credentials: 'same-origin', cache: 'no-store' });
-      const d = await r.json().catch(() => ({}));
-      adminCsrfToken = d.csrfToken || r.headers.get('x-csrf-token') || '';
-      return adminCsrfToken;
-    }
-
-    async function adminApi(path, opts = {}, isRetry = false) {
+    async function adminApi(path, opts = {}) {
       const method = String(opts.method || 'GET').toUpperCase();
       const headers = { 'Content-Type': 'application/json', ...opts.headers };
       if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-        if (!adminCsrfToken) await refreshCsrfToken();
+        if (!adminCsrfToken) {
+          const r = await fetch('/api/csrf-token', { credentials: 'same-origin' });
+          const d = await r.json().catch(() => ({}));
+          adminCsrfToken = d.csrfToken || r.headers.get('x-csrf-token') || '';
+        }
         headers['X-CSRF-Token'] = adminCsrfToken;
       }
       const res = await fetch(path, { credentials: 'same-origin', ...opts, headers });
       const hdr = res.headers.get('x-csrf-token');
       if (hdr) adminCsrfToken = hdr;
-      if (res.status === 403 && !isRetry && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-        adminCsrfToken = '';
-        await refreshCsrfToken();
-        return adminApi(path, opts, true);
-      }
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
         throw new Error(e.error || 'Request failed');
@@ -401,7 +381,6 @@
       const err = document.getElementById('admin-login-error');
       err.classList.add('hidden');
       try {
-        await refreshCsrfToken();
         await adminApi('/api/auth/v1/admin-access-portal', {
           method: 'POST',
           body: JSON.stringify({ pin }),
@@ -429,33 +408,31 @@
       e.preventDefault();
       verifyAdminPin();
     });
+    renderAdminAll();
 
     // ==================== ADMIN DASHBOARD FUNCTIONS ====================
     function renderKPIs() {
       const rev = window.state.orders.reduce((s, o) => s + Number(o.total || 0), 0);
       const cogs = window.state.orders.reduce((s, o) => s + Number(o.cogs || Math.round(o.total * 0.55)), 0);
       const profit = Math.max(0, rev - cogs);
-      const cards = [
+      const el = document.getElementById('admin-kpi');
+      if (!el) return;
+      el.innerHTML = [
         { label: 'Total Revenue', val: formatKES(rev), c: 'text-presi-purple' },
         { label: 'Net Profit', val: formatKES(profit), c: 'text-green-600' },
         { label: 'Est. Loss / COGS', val: formatKES(cogs), c: 'text-red-500' },
         { label: 'Total Orders', val: window.state.orders.length, c: 'text-purple-950' },
-      ].map((k) => `<div class="bg-white p-5 rounded-2xl border border-purple-100"><p class="text-xs text-gray-500">${k.label}</p><p class="text-2xl font-bold ${k.c} mt-1">${k.val}</p></div>`).join('');
-
-      const mainEl = document.getElementById('admin-kpis');
-      const finEl = document.getElementById('admin-financial-kpis');
-      if (mainEl) mainEl.innerHTML = cards;
-      if (finEl) finEl.innerHTML = cards;
+      ].map(k => `<div class="bg-white p-5 rounded-2xl border border-purple-100"><p class="text-xs text-gray-500">${k.label}</p><p class="text-2xl font-bold ${k.c} mt-1">${k.val}</p></div>`).join('');
     }
 
     function checkLowStock() {
-      const low = window.state.products.filter((p) => Number(p.stock) < 4);
+      const low = window.state.products.filter(p => p.stock < 4);
       const banner = document.getElementById('admin-low-stock-banner');
       const text = document.getElementById('admin-low-stock-text');
       if (banner && text) {
         if (low.length) {
           banner.classList.remove('hidden');
-          text.textContent = low.map((p) => `${p.name} (${p.stock} left)`).join(', ');
+          text.textContent = low.map(p => `${p.name} (${p.stock} left)`).join(', ');
         } else {
           banner.classList.add('hidden');
         }
@@ -463,9 +440,9 @@
     }
 
     window.sendLowStockEmail = function() {
-      const low = window.state.products.filter((p) => Number(p.stock) < 4);
-      const body = encodeURIComponent('Low stock items (< 4 remaining):\n' + low.map((p) => `- ${p.name}: ${p.stock} left`).join('\n'));
-      window.location.href = `mailto:${encodeURIComponent(window.state.settings.email || 'maisonpresi@gmail.com')}?subject=Maison%20Presi%20Low%20Stock%20Alert&body=${body}`;
+      const low = window.state.products.filter(p => p.stock < 4);
+      const body = encodeURIComponent('Low stock items (< 4 remaining):\n' + low.map(p => `- ${p.name}: ${p.stock} left`).join('\n'));
+      window.location.href = `mailto:${window.state.settings.email}?subject=Maison%20Presi%20Low%20Stock%20Alert&body=${body}`;
     };
 
     let financeChartInstance = null;
@@ -475,6 +452,7 @@
       const rev = window.state.orders.reduce((s, o) => s + Number(o.total || 0), 0);
       const cogs = window.state.orders.reduce((s, o) => s + Number(o.cogs || Math.round(o.total * 0.55)), 0);
       const profit = Math.max(0, rev - cogs);
+      document.getElementById('kpi-revenue')?.textContent ? null : null;
       if (financeChartInstance) financeChartInstance.destroy();
       financeChartInstance = new Chart(ctx, {
         type: 'bar',
@@ -482,7 +460,7 @@
           labels: ['Revenue', 'Net Profit', 'Est. Loss / COGS'],
           datasets: [{ label: 'KES', data: [rev, profit, cogs], backgroundColor: ['#5B2182', '#16A34A', '#EF4444'], borderRadius: 10 }],
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+        options: { responsive: true, plugins: { legend: { display: false } } },
       });
     }
 
@@ -495,21 +473,19 @@
       window.productSalesChartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: sorted.map((p) => p.name || 'Unknown'),
-          datasets: [
-            {
-              label: 'Qty Sold',
-              data: sorted.map((p) => Number(p.totalQty || 0)),
-              backgroundColor: ['#5B2182', '#E0528A', '#9333EA', '#F472B6', '#C0356D'],
-              borderRadius: 6,
-            },
-            {
-              label: 'Revenue (KES)',
-              data: sorted.map((p) => Number(p.totalRevenue || 0)),
-              backgroundColor: ['#16A34A', '#10B981', '#059669', '#047857', '#065F46'],
-              borderRadius: 6,
-            },
-          ],
+          labels: sorted.map(p => p.name || 'Unknown'),
+          datasets: [{
+            label: 'Qty Sold',
+            data: sorted.map(p => p.totalQty || 0),
+            backgroundColor: ['#5B2182', '#E0528A', '#9333EA', '#F472B6', '#C0356D'],
+            borderRadius: 6,
+          }],
+          datasets2: [{
+            label: 'Revenue (KES)',
+            data: sorted.map(p => p.totalRevenue || 0),
+            backgroundColor: ['#16A34A', '#10B981', '#059669', '#047857', '#065F46'],
+            borderRadius: 6,
+          }],
         },
         options: {
           responsive: true,
@@ -520,56 +496,64 @@
       });
     }
 
+    function renderProductSalesChart() {
+      const ctx = document.getElementById('productSalesChart');
+      if (!ctx || typeof Chart === 'undefined') return;
+      const sales = window.state.productSales || {};
+      const sorted = Object.values(sales).sort((a, b) => (b.totalQty || 0) - (a.totalQty || 0)).slice(0, 5);
+      if (window.productSalesChartInstance) window.productSalesChartInstance.destroy();
+      window.productSalesChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: sorted.map(p => p.name || 'Unknown'),
+          datasets: [{
+            label: 'Qty Sold',
+            data: sorted.map(p => p.totalQty || 0),
+            backgroundColor: ['#5B2182', '#E0528A', '#9333EA', '#F472B6', '#C0356D'],
+            borderRadius: 6,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top' } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: 'Quantity' } } },
+        },
+      });
+    }
+
     function renderProductSalesTable() {
       const sales = Object.values(window.state.productSales || {}).sort((a, b) => (b.totalQty || 0) - (a.totalQty || 0));
       const tbody = document.getElementById('admin-product-sales-list');
       if (!tbody) return;
-      if (!sales.length) {
-        tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-4 text-center text-gray-400 text-xs">No sales recorded yet.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = sales.map((p) => `
-        <tr class="border-b border-purple-50">
-          <td class="px-4 py-3">${escapeHtml(p.name || 'Unknown')}</td>
-          <td class="px-4 py-3 text-sm">${escapeHtml(p.category || '-')}</td>
-          <td class="px-4 py-3 text-center">${Number(p.totalQty || 0)}</td>
-          <td class="px-4 py-3 text-right font-bold text-purple-950">${formatKES(p.totalRevenue || 0)}</td>
+      tbody.innerHTML = sales.map(p => `
+        <tr>
+          <td class="px-4 py-3">${p.name}</td>
+          <td class="px-4 py-3 text-sm">${p.category}</td>
+          <td class="px-4 py-3 text-center">${p.totalQty}</td>
+          <td class="px-4 py-3 text-right font-bold text-purple-950">KES ${p.totalRevenue}</td>
         </tr>
       `).join('');
     }
 
     window.switchAdminTab = function(tab) {
-      document.querySelectorAll('.admin-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-      document.querySelectorAll('.admin-panel').forEach((p) => p.classList.add('hidden'));
+      document.querySelectorAll('.admin-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.admin-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById(`admin-tab-${tab}`)?.classList.remove('hidden');
-      if (tab === 'overview') {
-        renderFinanceChart();
-        renderProductSalesChart();
-        renderProductSalesTable();
-      }
+      if (tab === 'overview') renderFinanceChart();
     };
 
+    // Products
     window.renderAdminProducts = function() {
-      const el = document.getElementById('admin-products-list');
-      if (!el) return;
-      el.innerHTML = window.state.products.map((p) => `
+      document.getElementById('admin-products-list').innerHTML = window.state.products.map(p => `
         <div class="bg-white p-3 rounded-2xl border border-purple-100 flex items-center justify-between gap-3 text-xs">
-          <div class="flex items-center gap-3 min-w-0">
-            <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" class="w-10 h-10 rounded-lg object-cover" />
-            <span class="font-bold truncate">${escapeHtml(p.name)}</span>
-            <span class="text-gray-400">Stock: ${Number(p.stock || 0)}</span>
-            <span class="text-xs text-gray-400">${p.wholesale ? 'Wholesale' : ''}</span>
-          </div>
-          <div class="flex gap-2">
-            <button type="button" onclick="editProductAdmin('${escapeHtml(p.id)}')" class="px-3 py-1 rounded-full bg-presi-blush text-presi-purple font-semibold">Edit</button>
-            <button type="button" onclick="deleteProductAdmin('${escapeHtml(p.id)}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Delete</button>
-          </div>
+          <div class="flex items-center gap-3 min-w-0"><img src="${p.image}" class="w-10 h-10 rounded-lg object-cover" /><span class="font-bold truncate">${p.name}</span><span class="text-gray-400">Stock: ${p.stock}</span><span class="text-xs text-gray-400">${p.wholesale ? 'Wholesale' : ''}</span></div>
+          <div class="flex gap-2"><button onclick="editProductAdmin('${p.id}')" class="px-3 py-1 rounded-full bg-presi-blush text-presi-purple font-semibold">Edit</button><button onclick="deleteProductAdmin('${p.id}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Delete</button></div>
         </div>
       `).join('');
     };
-
     window.editProductAdmin = function(id) {
-      const p = window.state.products.find((x) => x.id === id);
+      const p = window.state.products.find(x => x.id === id);
       if (!p) return;
       document.getElementById('prod-edit-id').value = p.id;
       document.getElementById('prod-name').value = p.name;
@@ -582,19 +566,14 @@
       document.getElementById('prod-desc').value = p.description;
       switchAdminTab('products');
     };
-
     window.deleteProductAdmin = function(id) {
-      window.state.products = window.state.products.filter((p) => p.id !== id);
+      window.state.products = window.state.products.filter(p => p.id !== id);
       persist();
       renderAdminProducts();
       checkLowStock();
       showToast('Product deleted.', 'info');
     };
-
-    window.resetProductForm = function() {
-      document.getElementById('prod-edit-id').value = '';
-    };
-
+    window.resetProductForm = function() { document.getElementById('prod-edit-id').value = ''; };
     window.saveProductFromAdmin = function(e) {
       e.preventDefault();
       const editId = document.getElementById('prod-edit-id').value;
@@ -610,7 +589,7 @@
         description: document.getElementById('prod-desc').value.trim() || 'Luxury Maison Presi item.',
       };
       if (editId) {
-        const idx = window.state.products.findIndex((p) => p.id === editId);
+        const idx = window.state.products.findIndex(p => p.id === editId);
         if (idx > -1) window.state.products[idx] = data;
       } else {
         window.state.products.unshift(data);
@@ -622,17 +601,15 @@
       showToast('Product saved.', 'success');
     };
 
+    // Carousel
     window.renderAdminCarousel = function() {
-      const el = document.getElementById('admin-carousel-list');
-      if (!el) return;
-      el.innerHTML = window.state.carousel.map((c) => `
+      document.getElementById('admin-carousel-list').innerHTML = window.state.carousel.map(c => `
         <div class="bg-white p-3 rounded-2xl border border-purple-100 flex items-center justify-between text-xs">
-          <div><p class="font-bold text-purple-950">${escapeHtml(c.title)}</p><p class="text-gray-400 uppercase">${escapeHtml(c.type)}</p></div>
-          <button type="button" onclick="deleteCarouselSlide('${escapeHtml(c.id)}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Remove</button>
+          <div><p class="font-bold text-purple-950">${c.title}</p><p class="text-gray-400 uppercase">${c.type}</p></div>
+          <button onclick="deleteCarouselSlide('${c.id}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Remove</button>
         </div>
       `).join('');
     };
-
     window.addCarouselSlide = function(e) {
       e.preventDefault();
       window.state.carousel.push({
@@ -647,21 +624,19 @@
       e.target.reset();
       showToast('Carousel slide added.', 'success');
     };
-
     window.deleteCarouselSlide = function(id) {
-      window.state.carousel = window.state.carousel.filter((s) => s.id !== id);
+      window.state.carousel = window.state.carousel.filter(s => s.id !== id);
       persist();
       renderAdminCarousel();
     };
-
     window.toggleSlideUploadUI = function() {
       const isVid = document.getElementById('slide-type').value === 'video';
       document.getElementById('slide-upload-label')?.classList.toggle('hidden', isVid);
     };
 
+    // Orders - categorized by status
     window.renderAdminOrders = function() {
       const container = document.getElementById('admin-orders-list');
-      if (!container) return;
       const statuses = [
         { key: 'Pending Payment', label: 'Awaiting Payment', color: 'text-amber-700 bg-amber-50', border: 'border-amber-200' },
         { key: 'Paid', label: 'Paid - Ready for Dispatch', color: 'text-green-700 bg-green-50', border: 'border-green-200' },
@@ -670,30 +645,30 @@
         { key: 'Cancelled', label: 'Cancelled / Terminated', color: 'text-red-700 bg-red-50', border: 'border-red-200' },
       ];
       let html = '';
-      statuses.forEach((s) => {
-        const list = window.state.orders.filter((o) => o.status === s.key);
+      statuses.forEach(s => {
+        const list = window.state.orders.filter(o => o.status === s.key);
         if (!list.length) return;
         html += `<div class="mb-6"><div class="flex items-center justify-between mb-3"><span class="text-xs font-bold uppercase tracking-wider ${s.color}">${s.label} (${list.length})</span></div><div class="space-y-2">`;
-        list.forEach((o) => {
+        list.forEach(o => {
           const isPending = o.status === 'Pending Payment';
           const isPaid = o.status === 'Paid';
           html += `<div class="bg-white p-3 rounded-2xl border ${s.border} flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div class="min-w-0"><strong class="text-purple-950">${escapeHtml(o.id)}</strong> • ${escapeHtml(o.customer || o.customerName || 'Customer')} • ${formatKES(o.total)} • ${escapeHtml(o.method)}</div>
+            <div class="min-w-0"><strong class="text-purple-950">${o.id}</strong> • ${o.customerName} • ${formatKES(o.total)} • ${o.method}</div>
             <div class="flex items-center gap-2 flex-wrap">`;
           if (isPending && o.method === 'WhatsApp') {
-            html += `<button type="button" onclick="confirmWhatsAppPayment('${escapeHtml(o.id)}')" class="px-3 py-1 rounded-full bg-presi-purple text-white text-xs font-bold">Confirm Payment</button>`;
+            html += `<button onclick="confirmWhatsAppPayment('${o.id}')" class="px-3 py-1 rounded-full bg-presi-purple text-white text-xs font-bold">Confirm Payment</button>`;
           } else if (isPending && o.method === 'M-Pesa STK') {
-            html += `<button type="button" onclick="confirmMpesaPaymentAdmin('${escapeHtml(o.id)}')" class="px-3 py-1 rounded-full bg-green-600 text-white text-xs font-bold">Confirm Payment</button>`;
+            html += `<button onclick="confirmMpesaPaymentAdmin('${o.id}')" class="px-3 py-1 rounded-full bg-green-600 text-white text-xs font-bold">Confirm Payment</button>`;
           } else if (isPaid) {
-            html += `<select onchange="updateOrderStatusAdmin('${escapeHtml(o.id)}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
-              ${['Dispatched', 'Delivered', 'Cancelled'].map((st) => `<option ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            html += `<select onchange="updateOrderStatusAdmin('${o.id}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
+              ${['Dispatched', 'Delivered', 'Cancelled'].map(st => `<option ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
             </select>`;
           } else if (o.status === 'Dispatched') {
-            html += `<select onchange="updateOrderStatusAdmin('${escapeHtml(o.id)}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
-              ${['Delivered', 'Cancelled'].map((st) => `<option ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            html += `<select onchange="updateOrderStatusAdmin('${o.id}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
+              ${['Delivered', 'Cancelled'].map(st => `<option ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
             </select>`;
           } else {
-            html += `<span class="px-2 py-0.5 rounded-full text-[10px] ${o.status === 'Delivered' ? 'text-emerald-600 bg-emerald-100' : 'text-red-600 bg-red-100'}">${escapeHtml(o.status)}</span>`;
+            html += `<span class="px-2 py-0.5 rounded-full text-[10px] ${o.status === 'Delivered' ? 'text-emerald-600 bg-emerald-100' : 'text-red-600 bg-red-100'}">${o.status}</span>`;
           }
           html += `</div></div>`;
         });
@@ -704,7 +679,7 @@
     };
 
     window.confirmWhatsAppPayment = function(id) {
-      const o = window.state.orders.find((x) => x.id === id);
+      const o = window.state.orders.find(x => x.id === id);
       if (!o) return;
       if (confirm(`Confirm payment for Order ${id} (${formatKES(o.total)}) via WhatsApp?`)) {
         o.paymentConfirmed = true;
@@ -717,7 +692,7 @@
     };
 
     window.confirmMpesaPaymentAdmin = function(id) {
-      const o = window.state.orders.find((x) => x.id === id);
+      const o = window.state.orders.find(x => x.id === id);
       if (!o) return;
       if (confirm(`Confirm M-Pesa payment for Order ${id} (${formatKES(o.total)})?`)) {
         o.paymentConfirmed = true;
@@ -731,7 +706,7 @@
     };
 
     window.updateOrderStatusAdmin = function(id, status) {
-      const o = window.state.orders.find((x) => x.id === id);
+      const o = window.state.orders.find(x => x.id === id);
       if (o) {
         o.status = status;
         persist();
@@ -741,39 +716,37 @@
       }
     };
 
+    // Users
     window.renderAdminUsers = function() {
-      const el = document.getElementById('admin-users-list');
-      if (!el) return;
-      el.innerHTML = window.state.users.map((u) => `
+      document.getElementById('admin-users-list').innerHTML = window.state.users.map(u => `
         <div class="bg-white p-3 rounded-2xl border border-purple-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div><strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.email)})</div>
+          <div><strong>${u.name}</strong> (${u.email})</div>
           <div class="flex items-center gap-2">
-            <select onchange="updateUserRoleAdmin('${escapeHtml(u.id)}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
+            <select onchange="updateUserRoleAdmin('${u.id}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
               <option ${u.role === 'Customer' ? 'selected' : ''}>Customer</option>
               <option ${u.role === 'Admin' ? 'selected' : ''}>Admin</option>
             </select>
-            <button type="button" onclick="deleteUserAdmin('${escapeHtml(u.id)}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Remove</button>
+            <button onclick="deleteUserAdmin('${u.id}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Remove</button>
           </div>
         </div>
       `).join('');
     };
-
     window.updateUserRoleAdmin = function(id, role) {
-      const u = window.state.users.find((x) => x.id === id);
+      const u = window.state.users.find(x => x.id === id);
       if (u) { u.role = role; persist(); showToast('User updated.', 'success'); }
     };
-
     window.deleteUserAdmin = function(id) {
-      window.state.users = window.state.users.filter((u) => u.id !== id);
+      window.state.users = window.state.users.filter(u => u.id !== id);
       persist();
       renderAdminUsers();
     };
 
+    // Settings
     function populateSettingsForm() {
       const s = window.state.settings;
       document.getElementById('set-email').value = s.email || '';
       document.getElementById('set-phone').value = s.phone || '';
-      document.getElementById('set-till').value = s.till || s.mpesaTill || '';
+      document.getElementById('set-till').value = s.till || '';
       document.getElementById('set-delivery').value = s.deliveryFee || 0;
       document.getElementById('set-nairobi-delivery').value = s.nairobiDeliveryFee || 150;
       document.getElementById('set-outside-delivery').value = s.outsideNairobiFee || 500;
@@ -781,7 +754,6 @@
       document.getElementById('set-tt').value = s.tiktok || '';
       document.getElementById('set-fb').value = s.facebook || '';
     }
-
     window.saveAdminSettings = function(e) {
       e.preventDefault();
       const s = window.state.settings;
@@ -798,25 +770,13 @@
       showToast('Settings saved.', 'success');
     };
 
+    // Image upload (URL or device)
     window.handleImageFileUpload = function(e, targetId) {
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => { document.getElementById(targetId).value = reader.result; };
       reader.readAsDataURL(file);
-    };
-
-    window.renderAdminAll = function() {
-      renderKPIs();
-      checkLowStock();
-      renderFinanceChart();
-      renderProductSalesChart();
-      renderProductSalesTable();
-      renderAdminProducts();
-      renderAdminCarousel();
-      renderAdminOrders();
-      renderAdminUsers();
-      populateSettingsForm();
     };
 
     // ==================== INIT ====================
