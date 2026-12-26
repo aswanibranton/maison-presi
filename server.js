@@ -18,8 +18,10 @@ const uploads = path.join(__dirname, 'public', 'uploads');
 fs.mkdirSync(uploads, { recursive: true });
 fs.mkdirSync(path.dirname(dataFile), { recursive: true });
 
-// Environment validation
 const env = process.env;
+const IS_PROD = env.NODE_ENV === 'production';
+
+// Environment validation
 const missing = [];
 if (!env.SESSION_SECRET || env.SESSION_SECRET === 'REPLACE_WITH_LONG_RANDOM_SESSION_SECRET') missing.push('SESSION_SECRET');
 if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD === 'REPLACE_WITH_STRONG_PASSWORD') missing.push('ADMIN_PASSWORD');
@@ -29,14 +31,14 @@ if (missing.length) {
 }
 
 // Daraja M-Pesa config
-const DARAJA_CONSUMER_KEY = env.DARAJA_CONSUMER_KEY || env.MPESA_CONSUMER_KEY;
-const DARAJA_CONSUMER_SECRET = env.DARAJA_CONSUMER_SECRET || env.MPESA_CONSUMER_SECRET;
-const DARAJA_SHORTCODE = env.DARAJA_SHORTCODE || env.MPESA_SHORTCODE || '5144060';
-const DARAJA_TILL_NUMBER = env.DARAJA_TILL_NUMBER || env.MPESA_TILL || '4552800';
-const DARAJA_PASSKEY = env.DARAJA_PASSKEY || env.MPESA_PASSKEY;
-const DARAJA_CALLBACK_TOKEN = env.DARAJA_CALLBACK_TOKEN || env.MPESA_CALLBACK_TOKEN;
+const DARAJA_CONSUMER_KEY = (env.DARAJA_CONSUMER_KEY || env.MPESA_CONSUMER_KEY || '').trim();
+const DARAJA_CONSUMER_SECRET = (env.DARAJA_CONSUMER_SECRET || env.MPESA_CONSUMER_SECRET || '').trim();
+const DARAJA_SHORTCODE = (env.DARAJA_SHORTCODE || env.MPESA_SHORTCODE || '5144060').trim();
+const DARAJA_TILL_NUMBER = (env.DARAJA_TILL_NUMBER || env.MPESA_TILL || '4552800').trim();
+const DARAJA_PASSKEY = (env.DARAJA_PASSKEY || env.MPESA_PASSKEY || '').trim();
+const DARAJA_CALLBACK_TOKEN = (env.DARAJA_CALLBACK_TOKEN || env.MPESA_CALLBACK_TOKEN || '').trim();
 const DARAJA_CALLBACK_URL = env.DARAJA_CALLBACK_URL || null;
-const DARAJA_ENV = env.DARAJA_ENV || env.MPESA_ENV || 'production';
+const DARAJA_ENV = (env.DARAJA_ENV || env.MPESA_ENV || 'production').trim();
 const DARAJA_BASE_URL = DARAJA_ENV === 'production' ? 'https://api.safaricom.co.ke' : 'https://sandbox.safaricom.co.ke';
 
 const darajaMissing = [];
@@ -51,7 +53,7 @@ if (darajaMissing.length) {
   console.log(`✅  M-Pesa Daraja configured: ${DARAJA_ENV} shortcode ${DARAJA_SHORTCODE} till ${DARAJA_TILL_NUMBER}`);
 }
 
-const GOOGLE_CLIENT_ID = env.GOOGLE_CLIENT_ID || '';
+const GOOGLE_CLIENT_ID = (env.GOOGLE_CLIENT_ID || '').trim();
 
 const emailConfigured = () =>
   Boolean(
@@ -97,27 +99,30 @@ async function sendLowStockAlert(product) {
   }
 }
 
+let writeQueue = Promise.resolve();
+const persist = () => {
+  const snapshot = JSON.stringify(store, null, 2);
+  writeQueue = writeQueue.then(async () => {
+    const tmp = `${dataFile}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+    await fs.promises.writeFile(tmp, snapshot, 'utf8');
+    await fs.promises.rename(tmp, dataFile);
+  });
+  return writeQueue;
+};
+
 function checkLowStock() {
   const low = store.products.filter((p) => p.stock < 4 && p.stock >= 0);
+  let changed = false;
   low.forEach((p) => {
     if (!p.lowStockAlerted) {
       p.lowStockAlerted = true;
+      changed = true;
       sendLowStockAlert(p);
     }
   });
+  if (changed) void persist();
   return low;
 }
-
-const persist = () => {
-  try {
-    const tmp = dataFile + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(store, null, 2));
-    fs.renameSync(tmp, dataFile);
-  } catch (err) {
-    console.error('Failed to persist store to disk:', err.message);
-    throw new Error('Could not save data safely.');
-  }
-};
 
 const sampleProducts = [
   { id: 'p1', name: 'Presi Royal Oud EDP', category: 'Men', price: 6500, cost: 3400, stock: 12, size: '50 ml', image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=800&q=80', description: 'A commanding evening fragrance blending smoky agarwood, warm saffron, and amber.' },
@@ -142,13 +147,16 @@ if (fs.existsSync(dataFile)) {
   store.settings = { ...defaultSettings, ...store.settings };
 } else {
   store.products = [...sampleProducts];
-  persist();
+  await persist();
 }
 
 const transactions = new Map();
 
+const cookieSecure =
+  env.COOKIE_SECURE === 'true' ? true : env.COOKIE_SECURE === 'false' ? false : IS_PROD;
+
 app.disable('x-powered-by');
-app.set('trust proxy', env.NODE_ENV === 'production' ? 1 : false);
+app.set('trust proxy', 1);
 app.use(
   helmet({
     contentSecurityPolicy: false,
@@ -162,10 +170,11 @@ app.use(
     secret: env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
     resave: false,
     saveUninitialized: false,
+    proxy: IS_PROD,
     cookie: {
       httpOnly: true,
       sameSite: 'lax',
-      secure: env.COOKIE_SECURE === 'true',
+      secure: cookieSecure,
       maxAge: 4 * 60 * 60 * 1000,
     },
   })
@@ -186,8 +195,9 @@ app.use('/api', (req, res, next) => {
   res.setHeader('X-CSRF-Token', req.session.csrfToken);
   if (mutating.has(req.method) && !req.path.startsWith('/mpesa/callback/')) {
     const origin = req.get('origin');
-    const siteOrigin = new URL(env.SITE_URL || 'http://localhost:3000').origin;
-    const hostOrigin = req.get('host') ? `${req.protocol}://${req.get('host')}` : '';
+    const siteOrigin = env.SITE_URL ? new URL(env.SITE_URL).origin : '';
+    const proto = req.get('x-forwarded-proto') || req.protocol;
+    const hostOrigin = req.get('host') ? `${proto}://${req.get('host')}` : '';
     if (origin && origin !== siteOrigin && origin !== hostOrigin) {
       return res.status(403).json({ error: 'Invalid request origin.' });
     }
@@ -237,9 +247,23 @@ function validProduct(body = {}) {
   return { name, category, price, cost, stock, size, image, description, top, heart, base, wholesale, wholesaleQty };
 }
 
+function recordProductSales(order) {
+  for (const it of order.items || []) {
+    const p = store.products.find((prod) => prod.id === it.id);
+    if (!p) continue;
+    const ps = store.productSales[p.id] || { name: p.name, category: p.category, totalQty: 0, totalRevenue: 0, orders: 0 };
+    ps.totalQty = (ps.totalQty || 0) + it.qty;
+    ps.totalRevenue = (ps.totalRevenue || 0) + it.price * it.qty;
+    ps.orders = (ps.orders || 0) + 1;
+    ps.lastSale = new Date().toISOString();
+    store.productSales[p.id] = ps;
+  }
+}
+
 function markOrderPaid(order, receipt = '', resultDesc = 'Success') {
   if (!order || order.paymentStatus === 'paid') return;
   order.paymentStatus = 'paid';
+  order.status = 'Paid';
   order.mpesaResult = cleanText(resultDesc, 200);
   if (receipt) order.mpesaReceipt = receipt;
 
@@ -250,7 +274,8 @@ function markOrderPaid(order, receipt = '', resultDesc = 'Success') {
       product.lowStockAlerted = false;
     }
   }
-  persist();
+  recordProductSales(order);
+  void persist();
   checkLowStock();
 }
 
@@ -350,7 +375,11 @@ app.get('/api/csrf-token', (req, res) => {
   if (!req.session.csrfToken) {
     req.session.csrfToken = crypto.randomBytes(32).toString('hex');
   }
-  res.json({ csrfToken: req.session.csrfToken });
+  res.set('Cache-Control', 'no-store');
+  req.session.save((err) => {
+    if (err) return res.status(500).json({ error: 'Session save failed' });
+    res.json({ csrfToken: req.session.csrfToken });
+  });
 });
 app.get('/api/settings', (req, res) => res.json(publicSettings()));
 
@@ -396,7 +425,7 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
       createdAt: new Date().toISOString(),
     };
     store.users.push(user);
-    persist();
+    await persist();
 
     const safe = publicUser(user);
     req.session.customer = safe;
@@ -485,7 +514,7 @@ app.post('/api/auth/google', authLimiter, async (req, res) => {
       user.googleSub = cleanText(payload.sub, 120);
       if (!user.name && name) user.name = name;
     }
-    persist();
+    await persist();
 
     const safe = publicUser(user);
     req.session.customer = safe;
@@ -508,7 +537,7 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-app.patch('/api/auth/profile', requireCustomer, (req, res) => {
+app.patch('/api/auth/profile', requireCustomer, async (req, res) => {
   const user = store.users.find((u) => u.id === req.session.customer.id);
   if (!user) return res.status(404).json({ error: 'Account not found.' });
 
@@ -520,14 +549,14 @@ app.patch('/api/auth/profile', requireCustomer, (req, res) => {
   if (req.body?.phone !== undefined) user.phone = phone;
   if (req.body?.address !== undefined) user.address = address;
   if (scentPreference) user.scentPreference = scentPreference;
-  persist();
+  await persist();
 
   const safe = publicUser(user);
   req.session.customer = safe;
   res.json({ user: safe });
 });
 
-app.post('/api/auth/addresses', requireCustomer, (req, res) => {
+app.post('/api/auth/addresses', requireCustomer, async (req, res) => {
   const user = store.users.find((u) => u.id === req.session.customer.id);
   if (!user) return res.status(404).json({ error: 'Account not found.' });
 
@@ -552,14 +581,14 @@ app.post('/api/auth/addresses', requireCustomer, (req, res) => {
     address,
     isDefault,
   });
-  persist();
+  await persist();
 
   const safe = publicUser(user);
   req.session.customer = safe;
   res.status(201).json({ user: safe });
 });
 
-app.patch('/api/auth/addresses/:id/default', requireCustomer, (req, res) => {
+app.patch('/api/auth/addresses/:id/default', requireCustomer, async (req, res) => {
   const user = store.users.find((u) => u.id === req.session.customer.id);
   if (!user) return res.status(404).json({ error: 'Account not found.' });
   user.savedAddresses = Array.isArray(user.savedAddresses) ? user.savedAddresses : [];
@@ -568,14 +597,14 @@ app.patch('/api/auth/addresses/:id/default', requireCustomer, (req, res) => {
 
   user.savedAddresses.forEach((a) => { a.isDefault = a.id === target.id; });
   user.address = target.address;
-  persist();
+  await persist();
 
   const safe = publicUser(user);
   req.session.customer = safe;
   res.json({ user: safe });
 });
 
-app.delete('/api/auth/addresses/:id', requireCustomer, (req, res) => {
+app.delete('/api/auth/addresses/:id', requireCustomer, async (req, res) => {
   const user = store.users.find((u) => u.id === req.session.customer.id);
   if (!user) return res.status(404).json({ error: 'Account not found.' });
   user.savedAddresses = Array.isArray(user.savedAddresses) ? user.savedAddresses : [];
@@ -589,14 +618,14 @@ app.delete('/api/auth/addresses/:id', requireCustomer, (req, res) => {
   } else if (removed.isDefault) {
     user.address = '';
   }
-  persist();
+  await persist();
 
   const safe = publicUser(user);
   req.session.customer = safe;
   res.json({ user: safe });
 });
 
-app.patch('/api/auth/preferences', requireCustomer, (req, res) => {
+app.patch('/api/auth/preferences', requireCustomer, async (req, res) => {
   const user = store.users.find((u) => u.id === req.session.customer.id);
   if (!user) return res.status(404).json({ error: 'Account not found.' });
 
@@ -606,7 +635,7 @@ app.patch('/api/auth/preferences', requireCustomer, (req, res) => {
     if (typeof req.body?.[key] === 'boolean') next[key] = req.body[key];
   }
   user.preferences = next;
-  persist();
+  await persist();
 
   const safe = publicUser(user);
   req.session.customer = safe;
@@ -635,7 +664,7 @@ app.post('/api/auth/change-password', requireCustomer, async (req, res) => {
     }
 
     user.passwordHash = await bcrypt.hash(newPassword, 12);
-    persist();
+    await persist();
 
     const safe = publicUser(user);
     req.session.customer = safe;
@@ -683,7 +712,7 @@ app.delete('/api/auth/account', requireCustomer, async (req, res) => {
 
     store.users.splice(idx, 1);
     store.resetTokens = store.resetTokens.filter((t) => t.userId !== user.id);
-    persist();
+    await persist();
 
     delete req.session.customer;
     if (!req.session.admin) {
@@ -732,7 +761,7 @@ app.post('/api/auth/forgot-password', resetLimiter, async (req, res) => {
       createdAt: new Date(now).toISOString(),
       expiresAt: now + 30 * 60 * 1000,
     });
-    persist();
+    await persist();
 
     const baseUrl = (env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
     const resetUrl = `${baseUrl}/?resetToken=${encodeURIComponent(rawToken)}`;
@@ -741,7 +770,7 @@ app.post('/api/auth/forgot-password', resetLimiter, async (req, res) => {
       await sendPasswordResetEmail(user.email, user.name, resetUrl);
     } catch (mailErr) {
       console.error('Password reset email failed:', mailErr.message);
-      if (env.NODE_ENV === 'production') {
+      if (IS_PROD) {
         return res.status(500).json({ error: 'Could not send reset email right now. Please try again later.' });
       }
       console.warn(`⚠️  Local fallback reset link for ${user.email}: ${resetUrl}`);
@@ -773,13 +802,13 @@ app.post('/api/auth/reset-password', resetLimiter, async (req, res) => {
     const user = store.users.find((u) => u.id === record.userId);
     if (!user) {
       store.resetTokens = store.resetTokens.filter((t) => t.tokenHash !== tokenHash);
-      persist();
+      await persist();
       return res.status(404).json({ error: 'Account not found.' });
     }
 
     user.passwordHash = await bcrypt.hash(password, 12);
     store.resetTokens = store.resetTokens.filter((t) => t.userId !== user.id);
-    persist();
+    await persist();
 
     const safe = publicUser(user);
     req.session.customer = safe;
@@ -813,7 +842,10 @@ app.get('/api/auth/admin-me', (req, res) => res.json({ admin: Boolean(req.sessio
 app.post('/api/auth/v1/admin-access-portal', authLimiter, (req, res) => {
   const { pin } = req.body || {};
   if (!pin) return res.status(400).json({ error: 'Admin PIN is required.' });
-  if (String(pin).trim() === String(env.ADMIN_PIN || '2580')) {
+  const expectedPin = String(env.ADMIN_PIN || '2580').trim();
+  const a = Buffer.from(String(pin).trim(), 'utf8');
+  const b = Buffer.from(expectedPin, 'utf8');
+  if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
     req.session.admin = true;
     return res.json({ ok: true });
   }
@@ -826,7 +858,7 @@ app.post('/api/auth/admin-logout', (req, res) => {
 });
 
 app.get('/api/orders', requireAdmin, (req, res) => res.json(store.orders));
-app.get('/api/orders/:id', (req, res) => {
+app.get('/api/orders/:id', requireAdmin, (req, res) => {
   const o = store.orders.find((x) => x.id === req.params.id);
   if (!o) return res.status(404).json({ error: 'Order not found' });
   res.json(o);
@@ -834,62 +866,62 @@ app.get('/api/orders/:id', (req, res) => {
 
 app.get('/api/admin/orders', requireAdmin, (req, res) => res.json(store.orders));
 app.get('/api/admin/users', requireAdmin, (req, res) => res.json(store.users.map(publicUser)));
-app.patch('/api/admin/users/:id', requireAdmin, (req, res) => {
+app.patch('/api/admin/users/:id', requireAdmin, async (req, res) => {
   const u = store.users.find((x) => x.id === req.params.id);
   if (!u) return res.status(404).json({ error: 'User not found' });
   if (req.body.name !== undefined) u.name = cleanText(req.body.name, 100);
   if (req.body.email !== undefined) u.email = cleanText(req.body.email, 200).toLowerCase();
   if (req.body.role !== undefined) u.role = req.body.role;
-  persist();
+  await persist();
   res.json(publicUser(u));
 });
-app.delete('/api/admin/users/:id', requireAdmin, (req, res) => {
+app.delete('/api/admin/users/:id', requireAdmin, async (req, res) => {
   const i = store.users.findIndex((x) => x.id === req.params.id);
   if (i < 0) return res.status(404).json({ error: 'Not found' });
   store.users.splice(i, 1);
-  persist();
+  await persist();
   res.json({ ok: true });
 });
 
-app.post('/api/admin/products', requireAdmin, (req, res) => {
+app.post('/api/admin/products', requireAdmin, async (req, res) => {
   try {
     const p = { id: crypto.randomUUID(), ...validProduct(req.body) };
     store.products.unshift(p);
-    persist();
+    await persist();
     checkLowStock();
     res.status(201).json(p);
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
 });
-app.put('/api/admin/products/:id', requireAdmin, (req, res) => {
+app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
   const i = store.products.findIndex((p) => p.id === req.params.id);
   if (i < 0) return res.status(404).json({ error: 'Product not found' });
   try {
     store.products[i] = { ...store.products[i], ...validProduct(req.body), lowStockAlerted: false };
-    persist();
+    await persist();
     checkLowStock();
     res.json(store.products[i]);
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
 });
-app.delete('/api/admin/products/:id', requireAdmin, (req, res) => {
+app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
   const i = store.products.findIndex((p) => p.id === req.params.id);
   if (i < 0) return res.status(404).json({ error: 'Not found' });
   store.products.splice(i, 1);
-  persist();
+  await persist();
   res.json({ ok: true });
 });
 
-app.patch('/api/admin/orders/:id', requireAdmin, (req, res) => {
+app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
   const o = store.orders.find((o) => o.id === req.params.id);
   if (!o) return res.status(404).json({ error: 'Not found' });
   if (!['new', 'processing', 'dispatched', 'completed', 'cancelled', 'Pending Payment', 'Paid', 'Dispatched', 'Delivered', 'Cancelled'].includes(req.body.status)) {
     return res.status(400).json({ error: 'Invalid status' });
   }
   o.status = req.body.status;
-  persist();
+  await persist();
   res.json(o);
 });
 
@@ -899,7 +931,7 @@ app.get('/api/ratings', (req, res) => {
   res.json(store.ratings);
 });
 app.get('/api/ratings/product/:id', (req, res) => res.json(store.ratings.filter((r) => r.productId === req.params.id)));
-app.post('/api/ratings', requireCustomer, (req, res) => {
+app.post('/api/ratings', requireCustomer, async (req, res) => {
   const { productId, rating, comment } = req.body || {};
   if (!productId || !rating || rating < 1 || rating > 5) {
     return res.status(400).json({ error: 'Product and rating (1-5) are required.' });
@@ -926,18 +958,18 @@ app.post('/api/ratings', requireCustomer, (req, res) => {
     createdAt: new Date().toISOString(),
   };
   store.ratings.push(ratingObj);
-  persist();
+  await persist();
   res.status(201).json(ratingObj);
 });
 app.get('/api/admin/ratings', requireAdmin, (req, res) => res.json(store.ratings));
 app.get('/api/admin/low-stock', requireAdmin, (req, res) => res.json(checkLowStock()));
 
-app.post('/api/admin/settings', requireAdmin, (req, res) => {
+app.post('/api/admin/settings', requireAdmin, async (req, res) => {
   const allowed = ['whatsapp', 'mpesaTill', 'instagram', 'facebook', 'tiktok', 'email', 'announcement', 'deliveryFee', 'nairobiDeliveryFee', 'outsideNairobiFee'];
   allowed.forEach((k) => {
     if (req.body[k] !== undefined) store.settings[k] = req.body[k];
   });
-  persist();
+  await persist();
   res.json(store.settings);
 });
 
@@ -956,7 +988,7 @@ app.post('/api/admin/upload', requireAdmin, upload.single('image'), (req, res) =
 
 // ==================== ORDERS & M-PESA ====================
 function orderFromBody(body, customer) {
-  const customerName = cleanText(body.customer, 100) || (customer ? customer.name : 'Guest');
+  const customerName = cleanText(body.customer || body.customerName, 100) || (customer ? customer.name : 'Guest');
   const phone = cleanText(body.phone, 22);
   const address = cleanText(body.address, 240);
   const notes = cleanText(body.notes, 240);
@@ -1011,7 +1043,7 @@ function orderFromBody(body, customer) {
   };
 }
 
-app.post('/api/orders/:id/cancel', requireCustomer, (req, res) => {
+app.post('/api/orders/:id/cancel', requireCustomer, async (req, res) => {
   const order = store.orders.find((o) => o.id === req.params.id);
   if (!order) return res.status(404).json({ error: 'Order not found.' });
   const uid = req.session.customer.id;
@@ -1033,7 +1065,7 @@ app.post('/api/orders/:id/cancel', requireCustomer, (req, res) => {
   }
   order.status = 'cancelled';
   order.cancelledAt = new Date().toISOString();
-  persist();
+  await persist();
   res.json({ ok: true, order });
 });
 
@@ -1056,31 +1088,26 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
       order.phone = msisdn;
     }
     store.orders.unshift(order);
-    order.items.forEach((it) => {
-      const p = store.products.find((p) => p.id === it.id);
-      if (!p) return;
-      const ps = store.productSales[p.id] || { name: p.name, category: p.category, totalQty: 0, totalRevenue: 0, orders: 0 };
-      ps.totalQty = (ps.totalQty || 0) + it.qty;
-      ps.totalRevenue = (ps.totalRevenue || 0) + it.price * it.qty;
-      ps.orders = (ps.orders || 0) + 1;
-      ps.lastSale = new Date().toISOString();
-      store.productSales[p.id] = ps;
-    });
-    persist();
-    checkLowStock();
+    await persist();
+
     if (order.method === 'mpesa') {
       try {
         const details = await mpesaStkPush(order);
         order.checkoutRequestId = details.CheckoutRequestID;
         order.paymentStatus = 'pending';
         transactions.set(details.CheckoutRequestID, { status: 'PENDING', createdAt: Date.now(), orderId: order.id });
-        persist();
+        await persist();
       } catch (e) {
         order.paymentStatus = 'error';
-        persist();
+        await persist();
         return res.status(502).json({ error: 'M-Pesa STK push failed: ' + e.message, orderId: order.id });
       }
+    } else {
+      recordProductSales(order);
+      await persist();
+      checkLowStock();
     }
+
     res.status(201).json({
       id: order.id,
       total: order.total,
@@ -1113,7 +1140,7 @@ async function mpesaStkPush(order) {
     BusinessShortCode: DARAJA_SHORTCODE,
     Password: password,
     Timestamp: timestamp,
-    TransactionType: 'CustomerBuyGoodsOnline',
+    TransactionType: (env.MPESA_TRANSACTION_TYPE || 'CustomerBuyGoodsOnline').trim(),
     Amount: Math.ceil(order.total),
     PartyA: order.phone,
     PartyB: DARAJA_TILL_NUMBER,
@@ -1186,14 +1213,14 @@ app.post('/api/mpesa/callback/:token', (req, res) => {
         order.paymentStatus = 'amount_mismatch';
         order.mpesaResult = `Expected ${Math.ceil(order.total)}, received ${paidAmount}`;
         if (receipt) order.mpesaReceipt = receipt;
-        persist();
+        void persist();
       } else {
         markOrderPaid(order, receipt, cb.ResultDesc);
       }
     } else {
       order.paymentStatus = 'failed';
       order.mpesaResult = cleanText(cb.ResultDesc, 200);
-      persist();
+      void persist();
     }
   }
 
@@ -1256,7 +1283,7 @@ app.get('/api/mpesa/status/:checkoutRequestId', async (req, res) => {
       if (order && order.paymentStatus !== 'paid') {
         order.paymentStatus = 'failed';
         order.mpesaResult = cleanText(data.ResultDesc, 200);
-        persist();
+        await persist();
       }
       const updated = { ...(tx || {}), status: 'FAILED', ResultCode: data.ResultCode, ResultDesc: data.ResultDesc };
       transactions.set(id, updated);
@@ -1275,7 +1302,7 @@ app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'adm
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 app.listen(Number(env.PORT || 3000), () => {
-  console.log('Maison Presi running at http://localhost:' + (env.PORT || 3000));
+  console.log('Maison Presi running at ' + (env.SITE_URL || `http://localhost:${env.PORT || 3000}`));
   console.log(
     'MPESA DEBUG: consumerKey=',
     Boolean(DARAJA_CONSUMER_KEY),
