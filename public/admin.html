@@ -289,15 +289,6 @@
       { id: 'p3', name: 'Amber Sovereign Unisex', category: 'Unisex', price: 7200, cost: 4300, stock: 8, image: 'https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=800&q=80', description: 'Balanced opulence crafted for anyone who loves golden amber, spice, and crisp citrus.' },
       { id: 'p4', name: 'Silk Glow Body Lotion', category: 'Lotions', price: 2800, cost: 1400, stock: 2, image: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=800&q=80', description: 'Whipped shea butter, vitamin E, and sweet almond oil for 24-hour luminous hydration.' },
       { id: 'p5', name: 'Noir Intense Pour Homme', category: 'Men', price: 5500, cost: 3100, stock: 10, image: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=800&q=80', description: 'Fresh black pepper and bergamot melting into deep leather and vetiver.' },
-      { id: 'p6', name: 'Blush Orchid Mist', category: 'Ladies', price: 4200, cost: 2200, stock: 15, image: 'https://images.unsplash.com/photo-1563170351-be82bc888aa4?auto=format&fit=crop&w=800&q=80', description: 'Sparkling pink orchid and ripe berries layered over soft cashmere wood.' },
-      { id: 'p7', name: 'Botanical Radiance Serum', category: 'Lotions', price: 3200, cost: 1700, stock: 3, image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80', description: 'Cold-pressed rosehip oil and hyaluronic acid for a velvety, youthful glow.' },
-      { id: 'p8', name: 'Celestial Oud & Vanilla', category: 'Unisex', price: 6900, cost: 4000, stock: 7, image: 'https://images.unsplash.com/photo-1615634260167-c8cdede054de?auto=format&fit=crop&w=800&q=80', description: 'A captivating blend where smoky resin meets sweet, addictive vanilla bean.' },
-      { id: 'p9', name: 'Emerald Diamond Necklace', category: 'Jewellery', price: 45000, cost: 25000, stock: 5, image: 'https://images.unsplash.com/photo-1596620185896-91e8f8a014c9?auto=format&fit=crop&w=800&q=80', description: 'Emerald-cut diamond solitaire necklace in 18k white gold. Timeless elegance for any occasion.', wholesale: false },
-      { id: 'p10', name: 'Gold Hoop Earrings Pair', category: 'Jewellery', price: 12000, cost: 7000, stock: 8, image: 'https://images.unsplash.com/photo-1609527734189-1b3bda2fd445?auto=format&fit=crop&w=800&q=80', description: 'Classic gold hoop earrings set. Lightweight and perfect for everyday wear.', wholesale: false },
-      { id: 'p11', name: 'Sapphire Engagement Ring', category: 'Jewellery', price: 85000, cost: 50000, stock: 3, image: 'https://images.unsplash.com/photo-1605086976662-8c73d5520e0b?auto=format&fit=crop&w=800&q=80', description: 'Natural sapphire engagement ring with diamond accents in platinum setting.', wholesale: false },
-      { id: 'p12', name: 'Wholesale Perfume Bundle (12pcs)', category: 'Wholesale', price: 45000, cost: 24000, stock: 50, image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=800&q=80', description: 'Bundle of 12 assorted perfume bottles at wholesale price. Minimum order quantity: 12 units.', wholesale: true, wholesaleQty: 12 },
-      { id: 'p13', name: 'Wholesale Body Lotion Bundle (24pcs)', category: 'Wholesale', price: 48000, cost: 28000, stock: 30, image: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=800&q=80', description: 'Bundle of 24 body lotion bottles at wholesale price. Minimum order quantity: 24 units.', wholesale: true, wholesaleQty: 24 },
-      { id: 'p14', name: 'Wholesale Jewellery Set (10pcs)', category: 'Wholesale', price: 120000, cost: 70000, stock: 20, image: 'https://images.unsplash.com/photo-1596620185896-91e8f8a014c9?auto=format&fit=crop&w=800&q=80', description: 'Bundle of 10 jewellery pieces (earrings, necklaces, bracelets) at wholesale price. Minimum order quantity: 10 units.', wholesale: true, wholesaleQty: 10 },
     ];
 
     const DEFAULT_CAROUSEL = [
@@ -361,20 +352,28 @@
 
     // ==================== ADMIN AUTH (SERVER-SIDE SESSION + CSRF) ====================
     let adminCsrfToken = '';
-    async function adminApi(path, opts = {}) {
+    async function refreshCsrfToken() {
+      const r = await fetch('/api/csrf-token', { credentials: 'same-origin', cache: 'no-store' });
+      const d = await r.json().catch(() => ({}));
+      adminCsrfToken = d.csrfToken || r.headers.get('x-csrf-token') || '';
+      return adminCsrfToken;
+    }
+
+    async function adminApi(path, opts = {}, isRetry = false) {
       const method = String(opts.method || 'GET').toUpperCase();
       const headers = { 'Content-Type': 'application/json', ...opts.headers };
       if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-        if (!adminCsrfToken) {
-          const r = await fetch('/api/csrf-token', { credentials: 'same-origin' });
-          const d = await r.json().catch(() => ({}));
-          adminCsrfToken = d.csrfToken || r.headers.get('x-csrf-token') || '';
-        }
+        if (!adminCsrfToken) await refreshCsrfToken();
         headers['X-CSRF-Token'] = adminCsrfToken;
       }
       const res = await fetch(path, { credentials: 'same-origin', ...opts, headers });
       const hdr = res.headers.get('x-csrf-token');
       if (hdr) adminCsrfToken = hdr;
+      if (res.status === 403 && !isRetry && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+        adminCsrfToken = '';
+        await refreshCsrfToken();
+        return adminApi(path, opts, true);
+      }
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
         throw new Error(e.error || 'Request failed');
@@ -402,6 +401,7 @@
       const err = document.getElementById('admin-login-error');
       err.classList.add('hidden');
       try {
+        await refreshCsrfToken();
         await adminApi('/api/auth/v1/admin-access-portal', {
           method: 'POST',
           body: JSON.stringify({ pin }),
@@ -549,7 +549,6 @@
       }
     };
 
-    // Products
     window.renderAdminProducts = function() {
       const el = document.getElementById('admin-products-list');
       if (!el) return;
@@ -623,7 +622,6 @@
       showToast('Product saved.', 'success');
     };
 
-    // Carousel
     window.renderAdminCarousel = function() {
       const el = document.getElementById('admin-carousel-list');
       if (!el) return;
@@ -661,7 +659,6 @@
       document.getElementById('slide-upload-label')?.classList.toggle('hidden', isVid);
     };
 
-    // Orders - categorized by status
     window.renderAdminOrders = function() {
       const container = document.getElementById('admin-orders-list');
       if (!container) return;
@@ -681,7 +678,7 @@
           const isPending = o.status === 'Pending Payment';
           const isPaid = o.status === 'Paid';
           html += `<div class="bg-white p-3 rounded-2xl border ${s.border} flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div class="min-w-0"><strong class="text-purple-950">${escapeHtml(o.id)}</strong> • ${escapeHtml(o.customerName)} • ${formatKES(o.total)} • ${escapeHtml(o.method)}</div>
+            <div class="min-w-0"><strong class="text-purple-950">${escapeHtml(o.id)}</strong> • ${escapeHtml(o.customer || o.customerName || 'Customer')} • ${formatKES(o.total)} • ${escapeHtml(o.method)}</div>
             <div class="flex items-center gap-2 flex-wrap">`;
           if (isPending && o.method === 'WhatsApp') {
             html += `<button type="button" onclick="confirmWhatsAppPayment('${escapeHtml(o.id)}')" class="px-3 py-1 rounded-full bg-presi-purple text-white text-xs font-bold">Confirm Payment</button>`;
@@ -744,7 +741,6 @@
       }
     };
 
-    // Users
     window.renderAdminUsers = function() {
       const el = document.getElementById('admin-users-list');
       if (!el) return;
@@ -773,7 +769,6 @@
       renderAdminUsers();
     };
 
-    // Settings
     function populateSettingsForm() {
       const s = window.state.settings;
       document.getElementById('set-email').value = s.email || '';
@@ -840,4 +835,3 @@
   </script>
 </body>
 </html>
-```[cite: 7]
