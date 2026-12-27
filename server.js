@@ -194,6 +194,12 @@ const publicSettings = () => ({
 app.get('/health', (req, res) => res.json({ ok: true, env: DARAJA_ENV, tillNumber: DARAJA_TILL_NUMBER, configured: missing.length === 0 && darajaMissing.length === 0 }));
 
 app.get('/api/settings', (req, res) => res.json(publicSettings()));
+app.get('/api/csrf-token', (req, res) => {
+  if (!req.session.csrfToken) {
+    req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+  }
+  res.json({ csrfToken: req.session.csrfToken });
+});
 app.get('/api/products', (req, res) => res.json(store.products));
 app.get('/api/products/:id', (req, res) => { const product = store.products.find(p => p.id === req.params.id); return product ? res.json(product) : res.status(404).json({ error: 'Not found' }); });
 

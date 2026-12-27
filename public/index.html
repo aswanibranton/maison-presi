@@ -3500,11 +3500,35 @@
       }
     };
     // ==================== API HELPER ====================
+    let csrfToken = null;
+    async function getCsrfToken() {
+      if (csrfToken) return csrfToken;
+      try {
+        const res = await fetch('/api/csrf-token', { credentials: 'same-origin' });
+        const data = await res.json();
+        csrfToken = data.csrfToken;
+        return csrfToken;
+      } catch (e) {
+        console.error('Failed to fetch CSRF token:', e);
+        return '';
+      }
+    }
+
     const api = async (path, opts = {}) => {
+      const method = String(opts.method || 'GET').toUpperCase();
+      const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
+      const headers = { 'Content-Type': 'application/json', ...opts.headers };
+
+      // Add CSRF token for mutating requests
+      if (isMutating) {
+        const token = await getCsrfToken();
+        if (token) headers['X-CSRF-Token'] = token;
+      }
+
       const res = await fetch(path, {
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', ...opts.headers },
         ...opts,
+        headers,
       });
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
