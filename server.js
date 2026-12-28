@@ -29,6 +29,11 @@ if (missing.length) {
   console.warn(`⚠️  Missing required env vars: ${missing.join(', ')}`);
 }
 
+const isRealDarajaVal = (v) => {
+  const s = String(v || '').trim();
+  return Boolean(s && !/^your_/i.test(s) && !/^REPLACE_/i.test(s));
+};
+
 // Daraja M-Pesa config
 const DARAJA_CONSUMER_KEY = env.DARAJA_CONSUMER_KEY || env.MPESA_CONSUMER_KEY;
 const DARAJA_CONSUMER_SECRET = env.DARAJA_CONSUMER_SECRET || env.MPESA_CONSUMER_SECRET;
@@ -39,15 +44,16 @@ const DARAJA_CALLBACK_TOKEN = env.DARAJA_CALLBACK_TOKEN || env.MPESA_CALLBACK_TO
 const DARAJA_CALLBACK_URL = env.DARAJA_CALLBACK_URL || null;
 const DARAJA_ENV = env.DARAJA_ENV || env.MPESA_ENV || 'production';
 const DARAJA_BASE_URL = DARAJA_ENV === 'production' ? 'https://api.safaricom.co.ke' : 'https://sandbox.safaricom.co.ke';
+const DARAJA_TX_TYPE = env.MPESA_TRANSACTION_TYPE || (DARAJA_ENV === 'sandbox' ? 'CustomerPayBillOnline' : 'CustomerBuyGoodsOnline');
 
 const darajaMissing = [];
-if (!DARAJA_CONSUMER_KEY) darajaMissing.push('DARAJA_CONSUMER_KEY');
-if (!DARAJA_CONSUMER_SECRET) darajaMissing.push('DARAJA_CONSUMER_SECRET');
-if (!DARAJA_SHORTCODE) darajaMissing.push('DARAJA_SHORTCODE');
-if (!DARAJA_PASSKEY) darajaMissing.push('DARAJA_PASSKEY');
-if (!DARAJA_CALLBACK_TOKEN) darajaMissing.push('DARAJA_CALLBACK_TOKEN');
+if (!isRealDarajaVal(DARAJA_CONSUMER_KEY)) darajaMissing.push('DARAJA_CONSUMER_KEY');
+if (!isRealDarajaVal(DARAJA_CONSUMER_SECRET)) darajaMissing.push('DARAJA_CONSUMER_SECRET');
+if (!isRealDarajaVal(DARAJA_SHORTCODE)) darajaMissing.push('DARAJA_SHORTCODE');
+if (!isRealDarajaVal(DARAJA_PASSKEY)) darajaMissing.push('DARAJA_PASSKEY');
+if (!isRealDarajaVal(DARAJA_CALLBACK_TOKEN)) darajaMissing.push('DARAJA_CALLBACK_TOKEN');
 if (darajaMissing.length) {
-  console.warn(`⚠️  Missing Daraja env vars: ${darajaMissing.join(', ')}`);
+  console.warn(`⚠️  Missing or placeholder Daraja env vars: ${darajaMissing.join(', ')}`);
 } else {
   console.log(`✅  M-Pesa Daraja configured: ${DARAJA_ENV} shortcode ${DARAJA_SHORTCODE} till ${DARAJA_TILL_NUMBER}`);
 }
@@ -529,7 +535,11 @@ const publicSettings = () => ({
   outsideNairobiFee: Number(store.settings.outsideNairobiFee ?? 500),
   customCategories: Array.isArray(store.settings.customCategories) ? store.settings.customCategories : [],
   mpesaReady: Boolean(
-    DARAJA_CONSUMER_KEY && DARAJA_CONSUMER_SECRET && DARAJA_SHORTCODE && DARAJA_PASSKEY && DARAJA_CALLBACK_TOKEN
+    isRealDarajaVal(DARAJA_CONSUMER_KEY) &&
+      isRealDarajaVal(DARAJA_CONSUMER_SECRET) &&
+      isRealDarajaVal(DARAJA_SHORTCODE) &&
+      isRealDarajaVal(DARAJA_PASSKEY) &&
+      isRealDarajaVal(DARAJA_CALLBACK_TOKEN)
   ),
   googleAuthReady: Boolean(GOOGLE_CLIENT_ID),
   googleClientId: GOOGLE_CLIENT_ID || null,
@@ -2209,7 +2219,7 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
       throw Error('WhatsApp ordering is not configured.');
     }
     if (order.method === 'mpesa' && !publicSettings().mpesaReady) {
-      throw Error('M-Pesa checkout is not configured yet.');
+      throw Error('M-Pesa STK Push credentials (MPESA_CONSUMER_KEY, MPESA_CONSUMER_SECRET, MPESA_PASSKEY) are not configured yet. Please pay via M-Pesa Till 4552800 or WhatsApp.');
     }
     if (order.method === 'mpesa') {
       const msisdn = normalizePhone(order.phone);
@@ -2283,6 +2293,9 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
 });
 
 async function mpesaStkPush(order) {
+  if (!publicSettings().mpesaReady) {
+    throw Error('M-Pesa Daraja credentials in .env / Render are missing or placeholders.');
+  }
   const phone = normalizePhone(order.phone);
   if (!/^254[71]\d{8}$/.test(phone)) throw Error('Invalid Kenyan M-Pesa phone number.');
   order.phone = phone;
@@ -2296,10 +2309,10 @@ async function mpesaStkPush(order) {
     BusinessShortCode: DARAJA_SHORTCODE,
     Password: password,
     Timestamp: timestamp,
-    TransactionType: 'CustomerBuyGoodsOnline',
+    TransactionType: DARAJA_TX_TYPE,
     Amount: Math.ceil(order.total),
     PartyA: order.phone,
-    PartyB: DARAJA_TILL_NUMBER,
+    PartyB: DARAJA_TX_TYPE === 'CustomerPayBillOnline' ? DARAJA_SHORTCODE : DARAJA_TILL_NUMBER,
     PhoneNumber: order.phone,
     CallBackURL: callback,
     AccountReference: order.id.slice(0, 12),

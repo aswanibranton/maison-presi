@@ -3922,6 +3922,11 @@
           window.open(`https://wa.me/${digits}?text=${text}`, '_blank');
         }
       } catch (err) {
+        const resEl = document.getElementById('mpesa-stk-result');
+        if (resEl && window.state.paymentMethod === 'mpesa') {
+          resEl.className = 'mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900';
+          resEl.innerHTML = `<strong>STK Push Note:</strong> ${err.message}<br>You can pay manually via <strong>M-Pesa Buy Goods Till ${window.state.settings.till || '4552800'}</strong> or switch to <strong>WhatsApp</strong> above.`;
+        }
         showToast(err.message, 'error');
       }
     };
