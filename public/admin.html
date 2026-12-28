@@ -1045,36 +1045,63 @@
     };
 
     // ==================== ADMIN DASHBOARD FUNCTIONS ====================
+    function isOrderPaid(o) {
+      const st = String(o?.status || '').toLowerCase();
+      return Boolean(
+        o?.paymentConfirmed ||
+        o?.paymentStatus === 'paid' ||
+        ['paid', 'dispatched', 'delivered', 'completed'].includes(st)
+      );
+    }
+
+    function isOrderFailedOrCancelled(o) {
+      const st = String(o?.status || '').toLowerCase();
+      const ps = String(o?.paymentStatus || '').toLowerCase();
+      return st === 'cancelled' || st === 'terminated' || ps === 'error' || ps === 'failed' || ps === 'amount_mismatch';
+    }
+
     function computeLiveAnalytics() {
       const orders = Array.isArray(window.state.orders) ? window.state.orders : [];
       const products = Array.isArray(window.state.products) ? window.state.products : [];
       const prodById = new Map(products.map(p => [String(p.id), p]));
       const prodByName = new Map(products.map(p => [String(p.name || '').toLowerCase(), p]));
 
-      let activeRevenue = 0;
       let paidRevenue = 0;
-      let totalCogs = 0;
-      let cancelledValue = 0;
+      let paidProductRevenue = 0;
+      let paidCogs = 0;
+      let pendingValue = 0;
+      let failedOrCancelledValue = 0;
+      let paidCount = 0;
+      let pendingCount = 0;
+      let failedCount = 0;
       const productAgg = new Map();
 
       for (const o of orders) {
-        const st = String(o.status || '').toLowerCase();
-        const isCancelled = st === 'cancelled' || st === 'terminated';
         const orderTotal = Number(o.total || 0);
-        if (isCancelled) {
-          cancelledValue += orderTotal;
+        if (isOrderFailedOrCancelled(o)) {
+          failedOrCancelledValue += orderTotal;
+          failedCount += 1;
           continue;
         }
-        activeRevenue += orderTotal;
-        if (o.paymentConfirmed || o.paymentStatus === 'paid' || ['paid', 'dispatched', 'delivered', 'completed'].includes(st)) {
-          paidRevenue += orderTotal;
+        if (!isOrderPaid(o)) {
+          pendingValue += orderTotal;
+          pendingCount += 1;
+          continue;
         }
+
+        paidCount += 1;
+        paidRevenue += orderTotal;
+        const deliveryFee = Number(o.deliveryFee || 0);
+        const discount = Number(o.discount || 0);
+        let itemsSub = 0;
         let orderCogs = 0;
+
         for (const it of (o.items || [])) {
           const qty = Number(it.qty || 1);
           const prod = prodById.get(String(it.id)) || prodByName.get(String(it.name || '').toLowerCase());
           const unitPrice = Number(it.price ?? prod?.price ?? 0);
-          const unitCost = Number(it.cost ?? prod?.cost ?? Math.round(unitPrice * 0.5));
+          const unitCost = Number(it.cost ?? prod?.cost ?? 0);
+          itemsSub += unitPrice * qty;
           orderCogs += unitCost * qty;
 
           const key = String(it.id || it.name || 'item');
@@ -1083,35 +1110,26 @@
           cur.totalRevenue += unitPrice * qty;
           productAgg.set(key, cur);
         }
-        totalCogs += o.cogs !== undefined ? Number(o.cogs) : orderCogs;
+
+        paidProductRevenue += itemsSub > 0 ? Math.max(0, itemsSub - discount) : Math.max(0, orderTotal - deliveryFee);
+        paidCogs += o.cogs !== undefined ? Number(o.cogs) : orderCogs;
       }
 
-      // Merge any server productSales records if orders list didn't already cover them
-      if (productAgg.size === 0 && window.state.productSales) {
-        const list = Array.isArray(window.state.productSales)
-          ? window.state.productSales
-          : Object.values(window.state.productSales);
-        for (const ps of list) {
-          if (!ps?.name) continue;
-          productAgg.set(ps.name, {
-            name: ps.name,
-            totalQty: Number(ps.totalQty || 0),
-            totalRevenue: Number(ps.totalRevenue || 0),
-          });
-        }
-      }
-
-      const netProfit = Math.max(0, activeRevenue - totalCogs);
+      const netProfit = paidProductRevenue - paidCogs;
       const topProducts = [...productAgg.values()]
         .sort((a, b) => (b.totalQty - a.totalQty) || (b.totalRevenue - a.totalRevenue))
         .slice(0, 7);
 
       return {
-        activeRevenue,
         paidRevenue,
-        totalCogs,
+        paidProductRevenue,
+        paidCogs,
         netProfit,
-        cancelledValue,
+        pendingValue,
+        failedOrCancelledValue,
+        paidCount,
+        pendingCount,
+        failedCount,
         totalOrders: orders.length,
         topProducts,
       };
@@ -1122,10 +1140,10 @@
       const el = document.getElementById('admin-kpis');
       if (!el) return;
       el.innerHTML = [
-        { label: 'Active Revenue', val: formatKES(a.activeRevenue), c: 'text-presi-purple' },
-        { label: 'Collected (Paid)', val: formatKES(a.paidRevenue), c: 'text-emerald-600' },
-        { label: 'Net Profit', val: formatKES(a.netProfit), c: 'text-green-600' },
-        { label: 'Total Orders', val: a.totalOrders, c: 'text-purple-950' },
+        { label: `Collected (Paid: ${a.paidCount})`, val: formatKES(a.paidRevenue), c: 'text-emerald-600' },
+        { label: 'Real Net Profit', val: formatKES(a.netProfit), c: a.netProfit >= 0 ? 'text-green-600' : 'text-red-600' },
+        { label: `Awaiting Payment (${a.pendingCount})`, val: formatKES(a.pendingValue), c: 'text-amber-600' },
+        { label: `Total Orders (${a.failedCount} Failed)`, val: a.totalOrders, c: 'text-purple-950' },
       ].map(k => `<div class="bg-white p-5 rounded-2xl border border-purple-100 shadow-sm"><p class="text-xs text-gray-500">${k.label}</p><p class="text-2xl font-bold ${k.c} mt-1">${k.val}</p></div>`).join('');
     }
 
@@ -1156,17 +1174,17 @@
       const a = computeLiveAnalytics();
       const sumEl = document.getElementById('finance-live-summary');
       if (sumEl) {
-        sumEl.textContent = `Paid: ${formatKES(a.paidRevenue)} • Active Orders: ${a.totalOrders}`;
+        sumEl.textContent = `Paid Orders: ${a.paidCount} • Awaiting Payment: ${a.pendingCount} • Failed/Cancelled: ${a.failedCount}`;
       }
       if (financeChartInstance) financeChartInstance.destroy();
       financeChartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: ['Active Revenue', 'Paid Revenue', 'Net Profit', 'Product Cost (COGS)', 'Cancelled'],
+          labels: ['Collected (Paid)', 'Net Profit (Paid)', 'Paid COGS', 'Awaiting Payment', 'Failed / Cancelled'],
           datasets: [{
             label: 'KES',
-            data: [a.activeRevenue, a.paidRevenue, a.netProfit, a.totalCogs, a.cancelledValue],
-            backgroundColor: ['#5B2182', '#059669', '#16A34A', '#F59E0B', '#EF4444'],
+            data: [a.paidRevenue, a.netProfit, a.paidCogs, a.pendingValue, a.failedOrCancelledValue],
+            backgroundColor: ['#059669', '#16A34A', '#F59E0B', '#5B2182', '#EF4444'],
             borderRadius: 10,
           }],
         },
@@ -1188,17 +1206,17 @@
       window.productSalesChartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: sorted.length ? sorted.map(p => p.name) : ['No sales recorded yet'],
+          labels: sorted.length ? sorted.map(p => p.name) : ['No confirmed paid sales yet'],
           datasets: [
             {
-              label: 'Qty Sold',
+              label: 'Qty Sold (Paid)',
               data: sorted.length ? sorted.map(p => p.totalQty) : [0],
               backgroundColor: '#5B2182',
               borderRadius: 6,
               yAxisID: 'y',
             },
             {
-              label: 'Revenue (KES)',
+              label: 'Paid Revenue (KES)',
               data: sorted.length ? sorted.map(p => p.totalRevenue) : [0],
               backgroundColor: '#E0528A',
               borderRadius: 6,
@@ -1211,7 +1229,7 @@
           maintainAspectRatio: false,
           plugins: { legend: { position: 'top' } },
           scales: {
-            y: { beginAtZero: true, position: 'left', title: { display: true, text: 'Units Sold' } },
+            y: { beginAtZero: true, position: 'left', ticks: { precision: 0 }, title: { display: true, text: 'Units Sold' } },
             y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Revenue (KES)' } },
           },
         },
@@ -1466,44 +1484,74 @@
       document.getElementById('slide-upload-label')?.classList.toggle('hidden', isVid);
     };
 
-    // Orders - categorized by status
+    // Orders - categorized by real payment & lifecycle status
     window.renderAdminOrders = function() {
       const container = document.getElementById('admin-orders-list');
-      const statuses = [
-        { key: 'Pending Payment', label: 'Awaiting Payment', color: 'text-amber-700 bg-amber-50', border: 'border-amber-200' },
-        { key: 'Paid', label: 'Paid - Ready for Dispatch', color: 'text-green-700 bg-green-50', border: 'border-green-200' },
-        { key: 'Dispatched', label: 'Dispatched / In Transit', color: 'text-blue-700 bg-blue-50', border: 'border-blue-200' },
-        { key: 'Delivered', label: 'Delivered', color: 'text-emerald-700 bg-emerald-50', border: 'border-emerald-200' },
-        { key: 'Cancelled', label: 'Cancelled / Terminated', color: 'text-red-700 bg-red-50', border: 'border-red-200' },
+      const groups = [
+        {
+          label: 'Awaiting Payment',
+          color: 'text-amber-700 bg-amber-50',
+          border: 'border-amber-200',
+          match: (o) => !isOrderPaid(o) && !isOrderFailedOrCancelled(o),
+        },
+        {
+          label: 'Paid - Ready for Dispatch',
+          color: 'text-green-700 bg-green-50',
+          border: 'border-green-200',
+          match: (o) => String(o.status || '').toLowerCase() === 'paid' || (isOrderPaid(o) && !['dispatched', 'delivered', 'completed'].includes(String(o.status || '').toLowerCase())),
+        },
+        {
+          label: 'Dispatched / In Transit',
+          color: 'text-blue-700 bg-blue-50',
+          border: 'border-blue-200',
+          match: (o) => String(o.status || '').toLowerCase() === 'dispatched',
+        },
+        {
+          label: 'Delivered / Completed',
+          color: 'text-emerald-700 bg-emerald-50',
+          border: 'border-emerald-200',
+          match: (o) => ['delivered', 'completed'].includes(String(o.status || '').toLowerCase()),
+        },
+        {
+          label: 'Payment Failed / Cancelled',
+          color: 'text-red-700 bg-red-50',
+          border: 'border-red-200',
+          match: (o) => isOrderFailedOrCancelled(o),
+        },
       ];
       let html = '';
-      statuses.forEach(s => {
-        const list = window.state.orders.filter(o => o.status === s.key);
+      groups.forEach(s => {
+        const list = window.state.orders.filter(s.match);
         if (!list.length) return;
-        html += `<div class="mb-6"><div class="flex items-center justify-between mb-3"><span class="text-xs font-bold uppercase tracking-wider ${s.color}">${s.label} (${list.length})</span></div><div class="space-y-2">`;
+        html += `<div class="mb-6"><div class="flex items-center justify-between mb-3"><span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${s.color}">${s.label} (${list.length})</span></div><div class="space-y-2">`;
         list.forEach(o => {
-          const isPending = o.status === 'Pending Payment';
-          const isPaid = o.status === 'Paid';
+          const paid = isOrderPaid(o);
+          const failed = isOrderFailedOrCancelled(o);
+          const stLow = String(o.status || '').toLowerCase();
+          const methodLow = String(o.method || '').toLowerCase();
           html += `<div class="bg-white p-3 rounded-2xl border ${s.border} flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-2.5 min-w-0">
               <input type="checkbox" class="ord-chk rounded text-presi-pink" value="${o.id}" />
-              <div class="min-w-0"><strong class="text-purple-950">${o.id}</strong> • ${o.customerName || o.customer || 'Customer'} • ${formatKES(o.total)} • ${o.method}</div>
+              <div class="min-w-0">
+                <strong class="text-purple-950">${o.id}</strong> • ${o.customerName || o.customer || 'Customer'} • <strong>${formatKES(o.total)}</strong> • ${o.method}
+                ${o.paymentStatus ? `<span class="ml-1 text-[10px] text-gray-500">(${o.paymentStatus})</span>` : ''}
+              </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap">`;
-          if (isPending && o.method === 'WhatsApp') {
+          if (!paid && !failed && methodLow === 'whatsapp') {
             html += `<button onclick="confirmWhatsAppPayment('${o.id}')" class="px-3 py-1 rounded-full bg-presi-purple text-white text-xs font-bold">Confirm Payment</button>`;
-          } else if (isPending && o.method === 'M-Pesa STK') {
+          } else if (!paid && !failed) {
             html += `<button onclick="confirmMpesaPaymentAdmin('${o.id}')" class="px-3 py-1 rounded-full bg-green-600 text-white text-xs font-bold">Confirm Payment</button>`;
-          } else if (isPaid) {
+          } else if (paid && stLow !== 'dispatched' && stLow !== 'delivered' && stLow !== 'completed') {
+            html += `<select onchange="updateOrderStatusAdmin('${o.id}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
+              ${['Paid', 'Dispatched', 'Delivered', 'Cancelled'].map(st => `<option ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>`;
+          } else if (stLow === 'dispatched') {
             html += `<select onchange="updateOrderStatusAdmin('${o.id}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
               ${['Dispatched', 'Delivered', 'Cancelled'].map(st => `<option ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
             </select>`;
-          } else if (o.status === 'Dispatched') {
-            html += `<select onchange="updateOrderStatusAdmin('${o.id}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
-              ${['Delivered', 'Cancelled'].map(st => `<option ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-            </select>`;
           } else {
-            html += `<span class="px-2 py-0.5 rounded-full text-[10px] ${o.status === 'Delivered' ? 'text-emerald-600 bg-emerald-100' : 'text-red-600 bg-red-100'}">${o.status}</span>`;
+            html += `<span class="px-2 py-0.5 rounded-full text-[10px] ${paid ? 'text-emerald-600 bg-emerald-100' : 'text-red-600 bg-red-100'}">${o.paymentStatus === 'error' ? 'STK Error' : o.status}</span>`;
           }
           html += `<button onclick="deleteOrderAdmin('${o.id}')" class="px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold">Delete</button>`;
           html += `</div></div>`;
@@ -1527,6 +1575,7 @@
           persist();
           addNotification(`WhatsApp payment confirmed for Order ${id}.`);
           renderAdminOrders();
+          renderKPIs(); renderFinanceChart(); renderProductSalesChart();
           showToast(`Order ${id} confirmed and saved as Paid.`, 'success');
         } catch (ex) {
           showToast(ex.message || 'Could not update order.', 'warning');
@@ -1547,6 +1596,7 @@
           persist();
           addNotification(`M-Pesa payment confirmed for Order ${id}.`);
           renderAdminOrders();
+          renderKPIs(); renderFinanceChart(); renderProductSalesChart();
           showToast(`Order ${id} confirmed and saved as Paid.`, 'success');
         } catch (ex) {
           showToast(ex.message || 'Could not update order.', 'warning');
@@ -1566,6 +1616,7 @@
         persist();
         addNotification(`Order ${id} status updated to ${status}.`);
         renderAdminOrders();
+        renderKPIs(); renderFinanceChart(); renderProductSalesChart();
         showToast(`Order ${id} -> ${status}`, 'success');
       } catch (ex) {
         showToast(ex.message || 'Could not update order status.', 'warning');
@@ -1746,6 +1797,7 @@
         window.state.orders = window.state.orders.filter(o => o.id !== id);
         persist();
         renderAdminOrders();
+        renderKPIs(); renderFinanceChart(); renderProductSalesChart();
         showToast('Order deleted from database.', 'info');
       } catch (ex) {
         showToast(ex.message || 'Could not delete order.', 'warning');
