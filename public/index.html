@@ -3493,47 +3493,48 @@
     }
 
     function createRealMapLayers(map) {
-      const streetLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd',
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-      });
       const esriStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 19,
-        attribution: '&copy; Esri',
+        attribution: '&copy; Esri, HERE, Garmin, OpenStreetMap contributors',
       });
-      const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      const esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 19,
         attribution: '&copy; Esri World Imagery',
       });
-      let fellBack = false;
-      streetLayer.on('tileerror', () => {
-        if (!fellBack) {
-          fellBack = true;
-          if (map.hasLayer(streetLayer)) map.removeLayer(streetLayer);
-          esriStreet.addTo(map);
-        }
+      const esriLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
       });
-      streetLayer.addTo(map);
-      L.control.layers({ 'Street Map': streetLayer, 'Satellite': satelliteLayer }, null, { position: 'topright', collapsed: true }).addTo(map);
+      const satelliteWithLabels = L.layerGroup([esriSatellite, esriLabels]);
+      esriStreet.addTo(map);
+      L.control.layers({ 'Kenya Street Map': esriStreet, 'Satellite': satelliteWithLabels }, null, { position: 'topright', collapsed: true }).addTo(map);
     }
 
-    function initCheckoutMap(initialLat = NAIROBI_CBD.lat, initialLng = NAIROBI_CBD.lng) {
+    const KENYA_CENTER = { lat: -0.6, lng: 37.2 };
+    const KENYA_DEFAULT_ZOOM = 7;
+
+    function initCheckoutMap(initialLat = null, initialLng = null) {
       const el = document.getElementById('chk-map');
       if (!el || typeof L === 'undefined') return;
+      const hasCustom = Number.isFinite(initialLat) && Number.isFinite(initialLng);
+      const centerLat = hasCustom ? initialLat : KENYA_CENTER.lat;
+      const centerLng = hasCustom ? initialLng : KENYA_CENTER.lng;
+      const zoom = hasCustom ? 10 : KENYA_DEFAULT_ZOOM;
+      const markerLat = hasCustom ? initialLat : NAIROBI_CBD.lat;
+      const markerLng = hasCustom ? initialLng : NAIROBI_CBD.lng;
+
       if (!chkMapInstance) {
-        chkMapInstance = L.map(el).setView([initialLat, initialLng], 10);
+        chkMapInstance = L.map(el).setView([centerLat, centerLng], zoom);
         createRealMapLayers(chkMapInstance);
-        L.circle([NAIROBI_CBD.lat, NAIROBI_CBD.lng], { radius: NAIROBI_METRO_RADIUS_KM * 1000, color: '#5B2182', fillOpacity: 0.06, weight: 1.5 }).addTo(chkMapInstance);
-        chkMapMarker = L.marker([initialLat, initialLng], { draggable: true }).addTo(chkMapInstance);
+        L.circle([NAIROBI_CBD.lat, NAIROBI_CBD.lng], { radius: NAIROBI_METRO_RADIUS_KM * 1000, color: '#5B2182', fillOpacity: 0.08, weight: 1.5 }).addTo(chkMapInstance);
+        chkMapMarker = L.marker([markerLat, markerLng], { draggable: true }).addTo(chkMapInstance);
         chkMapInstance.on('click', (e) => setCheckoutMapPoint(e.latlng.lat, e.latlng.lng));
         chkMapMarker.on('dragend', () => {
           const pos = chkMapMarker.getLatLng();
           setCheckoutMapPoint(pos.lat, pos.lng);
         });
       } else {
-        chkMapMarker.setLatLng([initialLat, initialLng]);
-        chkMapInstance.setView([initialLat, initialLng], 10);
+        chkMapMarker.setLatLng([markerLat, markerLng]);
+        chkMapInstance.setView([centerLat, centerLng], zoom);
       }
       setTimeout(() => chkMapInstance.invalidateSize(), 180);
     }
@@ -3589,14 +3590,21 @@
       );
     };
 
-    function initAccountMap(initialLat = NAIROBI_CBD.lat, initialLng = NAIROBI_CBD.lng) {
+    function initAccountMap(initialLat = null, initialLng = null) {
       const el = document.getElementById('acc-map');
       if (!el || typeof L === 'undefined') return;
+      const hasCustom = Number.isFinite(initialLat) && Number.isFinite(initialLng);
+      const centerLat = hasCustom ? initialLat : KENYA_CENTER.lat;
+      const centerLng = hasCustom ? initialLng : KENYA_CENTER.lng;
+      const zoom = hasCustom ? 10 : KENYA_DEFAULT_ZOOM;
+      const markerLat = hasCustom ? initialLat : NAIROBI_CBD.lat;
+      const markerLng = hasCustom ? initialLng : NAIROBI_CBD.lng;
+
       if (!accMapInstance) {
-        accMapInstance = L.map(el).setView([initialLat, initialLng], 10);
+        accMapInstance = L.map(el).setView([centerLat, centerLng], zoom);
         createRealMapLayers(accMapInstance);
-        L.circle([NAIROBI_CBD.lat, NAIROBI_CBD.lng], { radius: NAIROBI_METRO_RADIUS_KM * 1000, color: '#5B2182', fillOpacity: 0.06, weight: 1.5 }).addTo(accMapInstance);
-        accMapMarker = L.marker([initialLat, initialLng], { draggable: true }).addTo(accMapInstance);
+        L.circle([NAIROBI_CBD.lat, NAIROBI_CBD.lng], { radius: NAIROBI_METRO_RADIUS_KM * 1000, color: '#5B2182', fillOpacity: 0.08, weight: 1.5 }).addTo(accMapInstance);
+        accMapMarker = L.marker([markerLat, markerLng], { draggable: true }).addTo(accMapInstance);
         accMapInstance.on('click', (e) => setAccountMapPoint(e.latlng.lat, e.latlng.lng));
         accMapMarker.on('dragend', () => {
           const pos = accMapMarker.getLatLng();
@@ -3652,8 +3660,8 @@
     window.openCheckoutModal = function(method) {
       if (!window.state.cart.length) { showToast('Your bag is empty.', 'warning'); return; }
       const u = window.state.currentUser;
-      let initLat = NAIROBI_CBD.lat;
-      let initLng = NAIROBI_CBD.lng;
+      let initLat = null;
+      let initLng = null;
       window.state.checkoutCoords = null;
       if (u) {
         document.getElementById('chk-name').value = u.name || '';
@@ -3934,7 +3942,8 @@
       });
       if (tab === 'addresses') {
         const u = window.state.currentUser;
-        initAccountMap(Number(u?.lat) || NAIROBI_CBD.lat, Number(u?.lng) || NAIROBI_CBD.lng);
+        const hasCoords = Number.isFinite(Number(u?.lat)) && Number.isFinite(Number(u?.lng));
+        initAccountMap(hasCoords ? Number(u.lat) : null, hasCoords ? Number(u.lng) : null);
       }
     };
 
