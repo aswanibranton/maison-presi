@@ -2456,8 +2456,9 @@
 
     const DEFAULT_CAROUSEL = [
       { id: 'c1', type: 'image', title: 'Maison Presi Signature Scents', subtitle: 'Curated fragrances & radiant skincare for men and ladies.', url: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1400&q=80' },
-      { id: 'c2', type: 'video', title: 'Silky Skincare Rituals', subtitle: 'Watch our nourishing lotions in action.', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4', poster: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=1400&q=80' },
+      { id: 'c2', type: 'image', title: 'Silky Skincare Rituals', subtitle: 'Nourishing lotions and serums for a luminous daily glow.', url: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=1400&q=80' },
       { id: 'c3', type: 'image', title: 'Golden Hour Luxury', subtitle: 'Long-lasting Eau de Parfum crafted to leave an impression.', url: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=1400&q=80' },
+      { id: 'c4', type: 'image', title: 'Velvet Rose & Oud Collection', subtitle: 'Handpicked designer scents delivered across Nairobi & Kenya.', url: 'https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=1400&q=80' },
     ];
 
     const DEFAULT_SETTINGS = {
@@ -2477,7 +2478,13 @@
 
     window.state = {
       products: safeStorage.get('mp_products', DEFAULT_PRODUCTS),
-      carousel: safeStorage.get('mp_carousel', DEFAULT_CAROUSEL),
+      carousel: (() => {
+        const stored = safeStorage.get('mp_carousel', DEFAULT_CAROUSEL);
+        if (!Array.isArray(stored) || !stored.length || stored.some(s => String(s?.url || '').includes('ForBiggerBlazes.mp4'))) {
+          return DEFAULT_CAROUSEL;
+        }
+        return stored;
+      })(),
       settings: { ...DEFAULT_SETTINGS, ...safeStorage.get('mp_settings', {}) },
       orders: safeStorage.get('mp_orders', [
         { id: 'MP-1042', customerName: 'Amina Wanjiku', phone: '0712345678', address: 'Kilimani, Nairobi', items: [{ name: 'Velvet Rose Elixir', qty: 1, price: 5800 }], total: 6100, method: 'M-Pesa STK', status: 'Delivered', date: '2026-12-10', latestDeliveryTime: Date.now() - 3600000, rating: 5 },
@@ -3060,105 +3067,140 @@
     }
 
     let carouselPaused = false;
-    function startCarouselProgress(durationMs) {
-      const bar = document.getElementById('carousel-progress');
-      if (!bar) return;
-      bar.style.transition = 'none';
-      bar.style.width = '0%';
-      if (carouselPaused) return;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          bar.style.transition = `width ${durationMs}ms linear`;
-          bar.style.width = '100%';
-        });
-      });
+    let carouselIntervalId = null;
+    const CAROUSEL_INTERVAL_MS = 4500;
+
+    function buildSlideTrackHtml(slide, index) {
+      const media = parseMediaSlide(slide);
+      if (media.kind === 'youtube') {
+        return `<div class="mp-slide flex-shrink-0 w-full h-full relative" data-slide-idx="${index}">
+          <iframe class="w-full h-full border-0 pointer-events-none" src="https://www.youtube.com/embed/${media.id}?autoplay=1&mute=1&controls=0&rel=0&playsinline=1&loop=1&playlist=${media.id}" allow="autoplay; encrypted-media" title="${slide.title || 'Slide'}"></iframe>
+        </div>`;
+      }
+      if (media.kind === 'vimeo') {
+        return `<div class="mp-slide flex-shrink-0 w-full h-full relative" data-slide-idx="${index}">
+          <iframe class="w-full h-full border-0 pointer-events-none" src="https://player.vimeo.com/video/${media.id}?autoplay=1&muted=1&background=1" allow="autoplay; fullscreen" title="${slide.title || 'Slide'}"></iframe>
+        </div>`;
+      }
+      if (media.kind === 'video') {
+        return `<div class="mp-slide flex-shrink-0 w-full h-full relative" data-slide-idx="${index}">
+          <video poster="${slide.poster || 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=1400&q=80'}" class="w-full h-full object-cover" autoplay muted loop playsinline>
+            <source src="${media.url}" />
+          </video>
+        </div>`;
+      }
+      return `<div class="mp-slide flex-shrink-0 w-full h-full relative" data-slide-idx="${index}">
+        <img src="${media.url}" alt="${slide.title || 'Maison Presi'}" onerror="this.src='https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1400&q=80'" class="w-full h-full object-cover" />
+      </div>`;
     }
 
-    function renderCarousel() {
-      clearTimeout(window.state.carouselTimer);
-      const slides = window.state.carousel;
+    function applyCarouselPosition() {
+      const slides = window.state.carousel || [];
       if (!slides.length) return;
       const idx = ((window.state.carouselIndex % slides.length) + slides.length) % slides.length;
       window.state.carouselIndex = idx;
+
+      const track = document.getElementById('carousel-slide-track');
+      if (track) {
+        track.style.transform = `translate3d(-${idx * 100}%, 0, 0)`;
+      }
+
       const slide = slides[idx];
-      const media = parseMediaSlide(slide);
-      const container = document.getElementById('carousel-media-container');
       const titleEl = document.getElementById('carousel-title');
       const subEl = document.getElementById('carousel-subtitle');
       if (titleEl && slide.title) titleEl.textContent = slide.title;
       if (subEl && slide.subtitle) subEl.textContent = slide.subtitle;
 
-      const scheduleNext = (ms) => {
-        const prog = document.getElementById('carousel-progress');
-        if (prog) {
-          prog.style.transition = 'none';
-          prog.style.width = '0%';
-          void prog.offsetWidth;
-          prog.style.transition = `width ${ms}ms linear`;
+      document.querySelectorAll('[data-carousel-dot]').forEach((dot, i) => {
+        dot.className = i === idx
+          ? 'w-6 h-1.5 rounded-full bg-white transition-all duration-300 cursor-pointer'
+          : 'w-2 h-1.5 rounded-full bg-white/40 hover:bg-white/70 transition-all duration-300 cursor-pointer';
+      });
+
+      const prog = document.getElementById('carousel-progress');
+      if (prog) {
+        prog.style.transition = 'none';
+        prog.style.width = '0%';
+        void prog.offsetWidth;
+        if (!carouselPaused) {
+          prog.style.transition = `width ${CAROUSEL_INTERVAL_MS}ms linear`;
           prog.style.width = '100%';
         }
-        if (!carouselPaused) {
-          window.state.carouselTimer = setTimeout(() => {
-            window.state.carouselIndex = (window.state.carouselIndex + 1) % window.state.carousel.length;
-            renderCarousel();
-          }, ms);
-        }
-      };
-
-      if (media.kind === 'youtube') {
-        const muteParam = window.state.carouselMuted ? 1 : 0;
-        container.innerHTML = `<iframe class="w-full h-full border-0 mp-carousel-enter" src="https://www.youtube.com/embed/${media.id}?autoplay=1&mute=${muteParam}&controls=0&rel=0&playsinline=1&loop=1&playlist=${media.id}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="${slide.title || 'Video slide'}"></iframe>`;
-        scheduleNext(12000);
-      } else if (media.kind === 'vimeo') {
-        const muteParam = window.state.carouselMuted ? 1 : 0;
-        container.innerHTML = `<iframe class="w-full h-full border-0 mp-carousel-enter" src="https://player.vimeo.com/video/${media.id}?autoplay=1&muted=${muteParam}&background=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${slide.title || 'Video slide'}"></iframe>`;
-        scheduleNext(12000);
-      } else if (media.kind === 'video') {
-        container.innerHTML = `<video id="active-carousel-video" poster="${slide.poster || 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=1400&q=80'}" class="w-full h-full object-cover mp-carousel-enter" autoplay playsinline ${window.state.carouselMuted ? 'muted' : ''}><source src="${media.url}" /></video>`;
-        const vid = document.getElementById('active-carousel-video');
-        vid.addEventListener('ended', () => {
-          if (!carouselPaused) {
-            window.state.carouselIndex = (window.state.carouselIndex + 1) % window.state.carousel.length;
-            renderCarousel();
-          }
-        });
-        vid.addEventListener('loadedmetadata', () => {
-          const ms = Number.isFinite(vid.duration) && vid.duration > 0 ? Math.min(vid.duration * 1000, 15000) : 7000;
-          scheduleNext(ms);
-        });
-        vid.addEventListener('error', () => scheduleNext(2500));
-        vid.play().catch(() => scheduleNext(4500));
-      } else {
-        container.innerHTML = `<img src="${media.url}" alt="${slide.title || 'Maison Presi'}" onerror="this.src='https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1400&q=80'" class="w-full h-full object-cover mp-carousel-enter" />`;
-        scheduleNext(4500);
       }
     }
-    window.nextSlide = () => { window.state.carouselIndex = (window.state.carouselIndex + 1) % window.state.carousel.length; renderCarousel(); };
-    window.prevSlide = () => { window.state.carouselIndex = (window.state.carouselIndex - 1 + window.state.carousel.length) % window.state.carousel.length; renderCarousel(); };
-    window.goToSlide = (i) => { window.state.carouselIndex = i; renderCarousel(); };
+
+    function startCarouselLoop() {
+      if (carouselIntervalId) clearInterval(carouselIntervalId);
+      if (carouselPaused || (window.state.carousel || []).length <= 1) return;
+      carouselIntervalId = setInterval(() => {
+        const len = (window.state.carousel || []).length;
+        if (len <= 1 || carouselPaused) return;
+        window.state.carouselIndex = (window.state.carouselIndex + 1) % len;
+        applyCarouselPosition();
+      }, CAROUSEL_INTERVAL_MS);
+    }
+
+    function renderCarousel() {
+      const slides = window.state.carousel || [];
+      if (!slides.length) return;
+      const container = document.getElementById('carousel-media-container');
+      if (!container) return;
+
+      container.innerHTML = `
+        <div id="carousel-slide-track" class="flex w-full h-full transition-transform duration-700 ease-in-out will-change-transform">
+          ${slides.map((s, i) => buildSlideTrackHtml(s, i)).join('')}
+        </div>
+        <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5">
+          ${slides.map((_, i) => `<button type="button" data-carousel-dot="${i}" onclick="goToSlide(${i})" aria-label="Slide ${i + 1}"></button>`).join('')}
+        </div>
+      `;
+
+      applyCarouselPosition();
+      startCarouselLoop();
+    }
+
+    window.nextSlide = () => {
+      const len = (window.state.carousel || []).length;
+      if (!len) return;
+      window.state.carouselIndex = (window.state.carouselIndex + 1) % len;
+      applyCarouselPosition();
+      startCarouselLoop();
+    };
+    window.prevSlide = () => {
+      const len = (window.state.carousel || []).length;
+      if (!len) return;
+      window.state.carouselIndex = (window.state.carouselIndex - 1 + len) % len;
+      applyCarouselPosition();
+      startCarouselLoop();
+    };
+    window.goToSlide = (i) => {
+      const len = (window.state.carousel || []).length;
+      if (!len) return;
+      window.state.carouselIndex = ((Number(i) % len) + len) % len;
+      applyCarouselPosition();
+      startCarouselLoop();
+    };
     window.toggleCarouselPause = () => {
       carouselPaused = !carouselPaused;
-      const vid = document.getElementById('active-carousel-video');
-      if (vid) { carouselPaused ? vid.pause() : vid.play().catch(() => {}); }
       if (carouselPaused) {
-        clearTimeout(window.state.carouselTimer);
+        if (carouselIntervalId) clearInterval(carouselIntervalId);
       } else {
-        renderCarousel();
+        applyCarouselPosition();
+        startCarouselLoop();
       }
     };
     window.pauseCarouselAuto = () => {
-      if (!carouselPaused) clearTimeout(window.state.carouselTimer);
+      if (carouselIntervalId) clearInterval(carouselIntervalId);
     };
     window.resumeCarouselAuto = () => {
       if (!carouselPaused) {
-        clearTimeout(window.state.carouselTimer);
-        window.state.carouselTimer = setTimeout(nextSlide, 4500);
+        applyCarouselPosition();
+        startCarouselLoop();
       }
     };
     window.toggleCarouselMute = () => {
       window.state.carouselMuted = !window.state.carouselMuted;
-      const vid = document.getElementById('active-carousel-video');
-      if (vid) vid.muted = window.state.carouselMuted;
+      document.querySelectorAll('#carousel-slide-track video').forEach((v) => { v.muted = window.state.carouselMuted; });
     };
     // Touch swipe support for carousel
     (() => {
