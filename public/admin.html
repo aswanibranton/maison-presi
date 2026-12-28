@@ -81,9 +81,14 @@
       box-sizing: border-box;
     }
     #admin-login-view input,
-    #admin-login-view button {
+    #admin-login-view button,
+    #admin-login-view a {
       max-width: 100%;
       box-sizing: border-box;
+      touch-action: manipulation;
+    }
+    #admin-login-view button {
+      cursor: pointer;
     }
   </style>
 </head>
@@ -429,7 +434,7 @@
   <!-- Toast -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
 
-  <script type="module">
+  <script>
     const safeStorage = {
       get(k, fallback) {
         try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
@@ -852,7 +857,9 @@
       const wrap = document.getElementById('admin-google-btn-wrap');
       if (!section || !wrap) return;
       section.classList.remove('hidden');
+      let attempts = 0;
       const tryRender = () => {
+        attempts += 1;
         if (window.google?.accounts?.id) {
           window.google.accounts.id.initialize({
             client_id: clientId,
@@ -878,8 +885,10 @@
             text: 'continue_with',
             width: btnWidth,
           });
-        } else {
+        } else if (attempts < 24) {
           setTimeout(tryRender, 250);
+        } else {
+          wrap.innerHTML = '<p class="text-[11px] text-gray-500 text-center">Google Sign-In script blocked or offline. Use Password or Email Code above.</p>';
         }
       };
       tryRender();
