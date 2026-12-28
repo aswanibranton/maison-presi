@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import nodemailer from 'nodemailer';
+import { initDatabase } from './db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -114,11 +115,16 @@ function checkLowStock() {
 
 const persist = () => {
   try {
-    const tmp = dataFile + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(store, null, 2));
-    fs.renameSync(tmp, dataFile);
+    dbHandle.persistStore(store);
   } catch (err) {
-    console.error('Failed to persist store to disk:', err.message);
+    console.error('Failed to persist store to database:', err.message);
+    reportSystemAlert({
+      severity: 'critical',
+      sector: 'database',
+      title: 'Database Persistence Failure',
+      detail: err.message,
+      context: { dbPath: dbHandle?.dbPath },
+    }).catch(() => {});
     throw new Error('Could not save data safely.');
   }
 };
@@ -131,22 +137,142 @@ const sampleProducts = [
   { id: 'p5', name: 'Noir Intense Pour Homme', category: 'Men', price: 5500, cost: 2800, stock: 10, size: '50 ml', image: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=800&q=80', description: 'Fresh black pepper and bergamot melting into deep leather and vetiver.' },
 ];
 
-let store = { products: [], orders: [], users: [], ratings: [], resetTokens: [], productSales: {}, settings: { ...defaultSettings } };
+const dbHandle = initDatabase({
+  dataDir: path.dirname(dataFile),
+  jsonFile: dataFile,
+  sampleProducts,
+  defaultSettings,
+  defaultCarousel: [],
+});
+let store = dbHandle.store;
 
-if (fs.existsSync(dataFile)) {
+function recordAdminAudit(action, target = '', details = '', actor = 'Admin') {
   try {
-    store = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+    dbHandle.addAuditLog({
+      id: 'aud_' + crypto.randomUUID(),
+      actor,
+      action,
+      target,
+      details,
+    });
+  } catch (e) {
+    console.error('Audit log write failed:', e.message);
+  }
+}
+
+const ALERT_TARGET_EMAIL = (env.ALERT_EMAIL || env.ADMIN_EMAIL || 'maisonpresi@gmail.com').trim();
+const ALERT_TARGET_WHATSAPP = String(env.WHATSAPP_NUMBER || '254716051865').replace(/\D/g, '');
+const recentAlertSentAt = new Map();
+
+function whatsappConfiguredMode() {
+  if (env.WHATSAPP_CLOUD_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID) return 'meta_cloud';
+  if (env.WHATSAPP_CALLMEBOT_APIKEY) return 'callmebot';
+  if (env.WHATSAPP_WEBHOOK_URL) return 'webhook';
+  return 'none';
+}
+
+async function sendAutomaticWhatsAppAlert(text) {
+  const mode = whatsappConfiguredMode();
+  if (mode === 'none') return 'not_configured';
+  try {
+    if (mode === 'meta_cloud') {
+      const r = await fetch(`https://graph.facebook.com/v20.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.WHATSAPP_CLOUD_TOKEN}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: ALERT_TARGET_WHATSAPP,
+          type: 'text',
+          text: { body: text.slice(0, 4000) },
+        }),
+      });
+      return r.ok ? 'sent' : `failed:HTTP_${r.status}`;
+    }
+    if (mode === 'callmebot') {
+      const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(ALERT_TARGET_WHATSAPP)}&text=${encodeURIComponent(text.slice(0, 1500))}&apikey=${encodeURIComponent(env.WHATSAPP_CALLMEBOT_APIKEY)}`;
+      const r = await fetch(url);
+      return r.ok ? 'sent' : `failed:HTTP_${r.status}`;
+    }
+    if (mode === 'webhook') {
+      const r = await fetch(env.WHATSAPP_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: ALERT_TARGET_WHATSAPP, message: text }),
+      });
+      return r.ok ? 'sent' : `failed:HTTP_${r.status}`;
+    }
+    return 'not_configured';
+  } catch (e) {
+    return `failed:${e.message}`;
+  }
+}
+
+async function reportSystemAlert({ severity = 'high', sector = 'system', title, detail = '', context = {}, force = false }) {
+  const alertId = 'alt_' + crypto.randomUUID();
+  const createdAt = new Date().toISOString();
+  const cleanTitle = cleanText(title || 'System Alarm', 160);
+  const cleanDetail = cleanText(detail || '', 800);
+
+  try {
+    dbHandle.insertAlert({
+      id: alertId,
+      severity,
+      sector,
+      title: cleanTitle,
+      detail: cleanDetail,
+      context,
+      emailStatus: 'pending',
+      whatsappStatus: 'pending',
+      resolved: false,
+      createdAt,
+    });
+  } catch (e) {
+    console.error('Failed to store system alert:', e.message);
+  }
+
+  const dedupeKey = `${sector}:${cleanTitle}`;
+  const lastAt = recentAlertSentAt.get(dedupeKey) || 0;
+  if (!force && Date.now() - lastAt < 60 * 1000) {
+    try {
+      dbHandle.updateAlertDispatchStatus(alertId, { emailStatus: 'throttled', whatsappStatus: 'throttled' });
+    } catch {}
+    return { id: alertId, emailStatus: 'throttled', whatsappStatus: 'throttled' };
+  }
+  recentAlertSentAt.set(dedupeKey, Date.now());
+
+  const contextStr = Object.keys(context || {}).length ? JSON.stringify(context, null, 2) : 'None';
+  const plainBody =
+    `MAISON PRESI SYSTEM ALARM [${String(severity).toUpperCase()}]\n` +
+    `Sector: ${sector}\n` +
+    `Issue: ${cleanTitle}\n` +
+    `Details: ${cleanDetail}\n` +
+    `Time: ${createdAt}\n` +
+    `Context: ${contextStr}`;
+
+  let emailStatus = 'not_configured';
+  if (emailConfigured() && ALERT_TARGET_EMAIL) {
+    try {
+      await transporter.sendMail({
+        from: `"Maison Presi Monitor" <${env.SMTP_USER}>`,
+        to: ALERT_TARGET_EMAIL,
+        subject: `[${String(severity).toUpperCase()}] ${sector}: ${cleanTitle}`,
+        text: plainBody,
+      });
+      emailStatus = 'sent';
+    } catch (e) {
+      emailStatus = `failed:${e.message}`;
+      console.error('Alert email failed:', e.message);
+    }
+  }
+
+  const whatsappStatus = await sendAutomaticWhatsAppAlert(plainBody);
+  try {
+    dbHandle.updateAlertDispatchStatus(alertId, { emailStatus, whatsappStatus });
   } catch {}
-  store.products = Array.isArray(store.products) && store.products.length ? store.products : sampleProducts;
-  store.orders = Array.isArray(store.orders) ? store.orders : [];
-  store.users = Array.isArray(store.users) ? store.users : [];
-  store.ratings = Array.isArray(store.ratings) ? store.ratings : [];
-  store.resetTokens = Array.isArray(store.resetTokens) ? store.resetTokens : [];
-  store.productSales = store.productSales && typeof store.productSales === 'object' ? store.productSales : {};
-  store.settings = { ...defaultSettings, ...store.settings };
-} else {
-  store.products = [...sampleProducts];
-  persist();
+  return { id: alertId, emailStatus, whatsappStatus };
 }
 
 const transactions = new Map();
@@ -471,22 +597,28 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
 
     const user = store.users.find((u) => u.email.toLowerCase() === email);
     if (!user) {
+      reportSystemAlert({ severity: 'medium', sector: 'auth', title: 'Customer Login Failed (Unknown Email)', detail: `Failed sign-in attempt for ${email}`, context: { email, ip: req.ip } }).catch(() => {});
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
     if (!user.passwordHash) {
+      reportSystemAlert({ severity: 'low', sector: 'auth', title: 'Customer Login Mismatch (Google Account)', detail: `Password sign-in attempted on Google account ${email}`, context: { email, ip: req.ip } }).catch(() => {});
       return res.status(401).json({ error: 'This account uses Google Sign-In. Please continue with Google or reset your password.' });
     }
 
     const ok = await bcrypt.compare(password, user.passwordHash);
     if (!ok) {
+      reportSystemAlert({ severity: 'medium', sector: 'auth', title: 'Customer Login Failed (Wrong Password)', detail: `Wrong password entered for ${email}`, context: { email, ip: req.ip } }).catch(() => {});
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
+    user.lastLoginAt = new Date().toISOString();
+    persist();
     const safe = publicUser(user);
     req.session.customer = safe;
     res.json({ user: safe });
   } catch (e) {
     console.error('Login error:', e.message);
+    reportSystemAlert({ severity: 'high', sector: 'auth', title: 'Customer Login Exception', detail: e.message, context: { ip: req.ip } }).catch(() => {});
     res.status(500).json({ error: 'Could not sign in. Please try again.' });
   }
 });
@@ -521,6 +653,7 @@ app.post('/api/auth/google', authLimiter, async (req, res) => {
     const email = cleanText(payload.email, 200).toLowerCase();
     const name = cleanText(payload.name || email.split('@')[0], 100);
     let user = store.users.find((u) => u.email.toLowerCase() === email);
+    const nowIso = new Date().toISOString();
     if (!user) {
       user = {
         id: 'u_' + crypto.randomUUID(),
@@ -531,11 +664,14 @@ app.post('/api/auth/google', authLimiter, async (req, res) => {
         role: 'Customer',
         provider: 'google',
         googleSub: cleanText(payload.sub, 120),
-        createdAt: new Date().toISOString(),
+        createdAt: nowIso,
+        lastLoginAt: nowIso,
       };
       store.users.push(user);
     } else {
       user.googleSub = cleanText(payload.sub, 120);
+      user.lastLoginAt = nowIso;
+      if (!user.provider) user.provider = 'google';
       if (!user.name && name) user.name = name;
     }
     persist();
@@ -545,6 +681,7 @@ app.post('/api/auth/google', authLimiter, async (req, res) => {
     res.json({ user: safe });
   } catch (e) {
     console.error('Google auth error:', e.message);
+    reportSystemAlert({ severity: 'high', sector: 'auth', title: 'Google Sign-In Failure', detail: e.message, context: { ip: req.ip } }).catch(() => {});
     res.status(500).json({ error: 'Google Sign-In failed. Please try again.' });
   }
 });
@@ -1005,6 +1142,7 @@ app.post('/api/auth/v1/admin-access-portal', authLimiter, async (req, res) => {
   const secret = password ?? pin;
   if (!secret) return res.status(400).json({ error: 'Admin password is required.' });
   if (!(await verifyAdminSecret(secret))) {
+    reportSystemAlert({ severity: 'high', sector: 'admin-auth', title: 'Failed Admin Portal Login', detail: 'Incorrect admin password submitted.', context: { ip: req.ip } }).catch(() => {});
     return res.status(401).json({ error: 'Invalid Admin password.' });
   }
   if (store.adminAuth?.totpEnabled && store.adminAuth?.totpSecret) {
@@ -1015,11 +1153,13 @@ app.post('/api/auth/v1/admin-access-portal', authLimiter, async (req, res) => {
     }
     const valid2fa = verifyTotpCode(store.adminAuth.totpSecret, code) || consumeBackupCode(code);
     if (!valid2fa) {
+      reportSystemAlert({ severity: 'high', sector: 'admin-auth', title: 'Failed Admin 2FA Verification', detail: 'Invalid 2FA or backup code entered.', context: { ip: req.ip } }).catch(() => {});
       return res.status(401).json({ error: 'Invalid 2FA or backup recovery code.' });
     }
   }
   delete req.session.pendingAdmin2fa;
   req.session.admin = true;
+  recordAdminAudit('admin_login', 'admin-portal', 'Unlocked via password');
   return res.json({ ok: true });
 });
 
@@ -1286,13 +1426,16 @@ app.patch('/api/admin/users/:id', requireAdmin, (req, res) => {
   if (req.body.email !== undefined) u.email = cleanText(req.body.email, 200).toLowerCase();
   if (req.body.role !== undefined) u.role = req.body.role;
   persist();
+  recordAdminAudit('user_updated', u.email, `Role set to ${u.role}`);
   res.json(publicUser(u));
 });
 app.delete('/api/admin/users/:id', requireAdmin, (req, res) => {
   const i = store.users.findIndex((x) => x.id === req.params.id);
   if (i < 0) return res.status(404).json({ error: 'Not found' });
+  const removed = store.users[i];
   store.users.splice(i, 1);
   persist();
+  recordAdminAudit('user_deleted', removed?.email || req.params.id, 'Removed user account');
   res.json({ ok: true });
 });
 
@@ -1301,6 +1444,7 @@ app.post('/api/admin/products', requireAdmin, (req, res) => {
     const p = { id: crypto.randomUUID(), ...validProduct(req.body) };
     store.products.unshift(p);
     persist();
+    recordAdminAudit('product_created', p.name, `Category: ${p.category}, Price: KES ${p.price}, Stock: ${p.stock}`);
     checkLowStock();
     res.status(201).json(p);
   } catch (e) {
@@ -1313,6 +1457,7 @@ app.put('/api/admin/products/:id', requireAdmin, (req, res) => {
   try {
     store.products[i] = { ...store.products[i], ...validProduct(req.body), lowStockAlerted: false };
     persist();
+    recordAdminAudit('product_updated', store.products[i].name, `Price: KES ${store.products[i].price}, Stock: ${store.products[i].stock}`);
     checkLowStock();
     res.json(store.products[i]);
   } catch (e) {
@@ -1322,8 +1467,35 @@ app.put('/api/admin/products/:id', requireAdmin, (req, res) => {
 app.delete('/api/admin/products/:id', requireAdmin, (req, res) => {
   const i = store.products.findIndex((p) => p.id === req.params.id);
   if (i < 0) return res.status(404).json({ error: 'Not found' });
+  const removed = store.products[i];
   store.products.splice(i, 1);
   persist();
+  recordAdminAudit('product_deleted', removed?.name || req.params.id, 'Deleted product');
+  res.json({ ok: true });
+});
+
+app.get('/api/carousel', (req, res) => res.json(store.carousel || []));
+app.post('/api/admin/carousel', requireAdmin, (req, res) => {
+  const title = cleanText(req.body?.title, 120);
+  const subtitle = cleanText(req.body?.subtitle, 220);
+  const type = req.body?.type === 'video' ? 'video' : 'image';
+  const url = String(req.body?.url || '').trim();
+  if (!title || !url) return res.status(400).json({ error: 'Slide title and URL are required.' });
+  const slide = { id: 'c_' + crypto.randomUUID(), title, subtitle, type, url, createdAt: new Date().toISOString() };
+  store.carousel = Array.isArray(store.carousel) ? store.carousel : [];
+  store.carousel.push(slide);
+  persist();
+  recordAdminAudit('carousel_added', slide.title, `Type: ${slide.type}`);
+  res.status(201).json(slide);
+});
+app.delete('/api/admin/carousel/:id', requireAdmin, (req, res) => {
+  const list = Array.isArray(store.carousel) ? store.carousel : [];
+  const idx = list.findIndex((s) => s.id === req.params.id);
+  if (idx < 0) return res.status(404).json({ error: 'Slide not found' });
+  const [removed] = list.splice(idx, 1);
+  store.carousel = list;
+  persist();
+  recordAdminAudit('carousel_deleted', removed?.title || req.params.id, 'Removed slide');
   res.json({ ok: true });
 });
 
@@ -1333,8 +1505,12 @@ app.patch('/api/admin/orders/:id', requireAdmin, (req, res) => {
   if (!['new', 'processing', 'dispatched', 'completed', 'cancelled', 'Pending Payment', 'Paid', 'Dispatched', 'Delivered', 'Cancelled'].includes(req.body.status)) {
     return res.status(400).json({ error: 'Invalid status' });
   }
+  const prevStatus = o.status;
   o.status = req.body.status;
+  if (req.body.paymentConfirmed !== undefined) o.paymentConfirmed = Boolean(req.body.paymentConfirmed);
+  if (req.body.status === 'Paid') o.paymentStatus = 'paid';
   persist();
+  recordAdminAudit('order_updated', o.id, `${prevStatus} -> ${o.status}`);
   res.json(o);
 });
 
@@ -1421,12 +1597,72 @@ app.get('/api/admin/ratings', requireAdmin, (req, res) => res.json(store.ratings
 app.get('/api/admin/low-stock', requireAdmin, (req, res) => res.json(checkLowStock()));
 
 app.post('/api/admin/settings', requireAdmin, (req, res) => {
-  const allowed = ['whatsapp', 'mpesaTill', 'instagram', 'facebook', 'tiktok', 'email', 'announcement', 'deliveryFee', 'nairobiDeliveryFee', 'outsideNairobiFee'];
+  const allowed = ['whatsapp', 'mpesaTill', 'till', 'instagram', 'facebook', 'tiktok', 'email', 'announcement', 'deliveryFee', 'nairobiDeliveryFee', 'outsideNairobiFee'];
   allowed.forEach((k) => {
-    if (req.body[k] !== undefined) store.settings[k] = req.body[k];
+    if (req.body[k] !== undefined) {
+      if (k === 'till') store.settings.mpesaTill = req.body[k];
+      else store.settings[k] = req.body[k];
+    }
   });
   persist();
+  recordAdminAudit('settings_updated', 'store-settings', 'Updated store settings & delivery fees');
   res.json(store.settings);
+});
+
+app.get('/api/admin/system-alerts', requireAdmin, (req, res) => {
+  res.json({
+    alerts: dbHandle.listAlerts(150),
+    config: {
+      alertEmail: ALERT_TARGET_EMAIL,
+      emailReady: emailConfigured(),
+      alertWhatsapp: ALERT_TARGET_WHATSAPP,
+      whatsappMode: whatsappConfiguredMode(),
+    },
+  });
+});
+
+app.patch('/api/admin/system-alerts/:id/resolve', requireAdmin, (req, res) => {
+  const ok = dbHandle.resolveAlert(req.params.id);
+  if (!ok) return res.status(404).json({ error: 'Alert not found' });
+  recordAdminAudit('alert_resolved', req.params.id, 'Marked system alert resolved');
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/system-alerts/test', requireAdmin, async (req, res) => {
+  const result = await reportSystemAlert({
+    severity: 'info',
+    sector: 'system-test',
+    title: 'Admin Test Alarm',
+    detail: 'Manual test triggered from Maison Presi Admin Portal to verify automatic Email & WhatsApp alerting.',
+    context: { targetEmail: ALERT_TARGET_EMAIL, targetWhatsapp: ALERT_TARGET_WHATSAPP },
+    force: true,
+  });
+  res.json({ ok: true, ...result });
+});
+
+app.get('/api/admin/audit-logs', requireAdmin, (req, res) => {
+  res.json(dbHandle.listAuditLogs(150));
+});
+
+app.get('/api/admin/db-stats', requireAdmin, (req, res) => {
+  res.json(dbHandle.getStats());
+});
+
+const telemetryLimiter = rateLimit({ windowMs: 5 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
+app.post('/api/telemetry/client-error', telemetryLimiter, (req, res) => {
+  const sector = cleanText(req.body?.sector || 'frontend', 40);
+  const title = cleanText(req.body?.title || 'Frontend Error', 120);
+  const detail = cleanText(req.body?.detail || '', 600);
+  const url = cleanText(req.body?.url || '', 200);
+  if (!title && !detail) return res.status(400).json({ error: 'Missing error details' });
+  reportSystemAlert({
+    severity: 'high',
+    sector,
+    title,
+    detail,
+    context: { url, ip: req.ip },
+  }).catch(() => {});
+  res.json({ ok: true });
 });
 
 const upload = multer({
@@ -1566,6 +1802,13 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
       } catch (e) {
         order.paymentStatus = 'error';
         persist();
+        reportSystemAlert({
+          severity: 'critical',
+          sector: 'mpesa',
+          title: 'M-Pesa STK Push Failed',
+          detail: e.message,
+          context: { orderId: order.id, phone: order.phone, total: order.total },
+        }).catch(() => {});
         return res.status(502).json({ error: 'M-Pesa STK push failed: ' + e.message, orderId: order.id });
       }
     }
@@ -1582,6 +1825,13 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
       checkoutRequestId: order.checkoutRequestId,
     });
   } catch (e) {
+    reportSystemAlert({
+      severity: 'high',
+      sector: 'checkout',
+      title: 'Purchase Request Failed',
+      detail: e.message,
+      context: { ip: req.ip, method: req.body?.method, phone: req.body?.phone },
+    }).catch(() => {});
     res.status(400).json({ error: e.message });
   }
 });
@@ -1675,6 +1925,13 @@ app.post('/api/mpesa/callback/:token', (req, res) => {
         order.mpesaResult = `Expected ${Math.ceil(order.total)}, received ${paidAmount}`;
         if (receipt) order.mpesaReceipt = receipt;
         persist();
+        reportSystemAlert({
+          severity: 'critical',
+          sector: 'mpesa',
+          title: 'M-Pesa Amount Mismatch',
+          detail: order.mpesaResult,
+          context: { orderId: order.id, receipt, paidAmount },
+        }).catch(() => {});
       } else {
         markOrderPaid(order, receipt, cb.ResultDesc);
       }
@@ -1682,6 +1939,13 @@ app.post('/api/mpesa/callback/:token', (req, res) => {
       order.paymentStatus = 'failed';
       order.mpesaResult = cleanText(cb.ResultDesc, 200);
       persist();
+      reportSystemAlert({
+        severity: 'high',
+        sector: 'mpesa',
+        title: 'M-Pesa Payment Failed / Cancelled',
+        detail: order.mpesaResult || `ResultCode ${cb.ResultCode}`,
+        context: { orderId: order.id, resultCode: cb.ResultCode },
+      }).catch(() => {});
     }
   }
 
@@ -1757,7 +2021,25 @@ app.get('/api/mpesa/status/:checkoutRequestId', async (req, res) => {
 
 app.use('/api', (err, req, res, next) => {
   if (err instanceof multer.MulterError) return res.status(400).json({ error: err.message });
+  reportSystemAlert({
+    severity: 'critical',
+    sector: 'server',
+    title: 'Unhandled API Error',
+    detail: err?.message || 'Unknown Express error',
+    context: { method: req.method, path: req.originalUrl },
+  }).catch(() => {});
   res.status(500).json({ error: 'Server error' });
+});
+
+process.on('unhandledRejection', (reason) => {
+  const msg = reason instanceof Error ? reason.message : String(reason);
+  console.error('UnhandledRejection:', msg);
+  reportSystemAlert({ severity: 'critical', sector: 'server', title: 'Unhandled Promise Rejection', detail: msg }).catch(() => {});
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('UncaughtException:', err.message);
+  reportSystemAlert({ severity: 'critical', sector: 'server', title: 'Uncaught Server Exception', detail: err.message }).catch(() => {});
 });
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 

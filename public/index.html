@@ -3966,6 +3966,33 @@
     updateAuthUI();
     hydrateAuthSession();
     checkPasswordResetTokenInUrl();
+
+    // Automatic client-side failure reporting to Admin System Health & Alerts
+    (function setupErrorTelemetry() {
+      let sentCount = 0;
+      async function reportClientFailure(title, detail) {
+        if (sentCount >= 5) return;
+        sentCount += 1;
+        try {
+          const csrfRes = await fetch('/api/csrf-token', { credentials: 'same-origin' });
+          const csrfData = await csrfRes.json().catch(() => ({}));
+          if (!csrfData.csrfToken) return;
+          await fetch('/api/telemetry/client-error', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfData.csrfToken },
+            body: JSON.stringify({ sector: 'frontend', title, detail, url: location.pathname }),
+          });
+        } catch {}
+      }
+      window.addEventListener('error', (ev) => {
+        if (ev?.message) reportClientFailure('Storefront JS Error', `${ev.message} (${ev.filename || ''}:${ev.lineno || 0})`);
+      });
+      window.addEventListener('unhandledrejection', (ev) => {
+        const msg = ev?.reason?.message || String(ev?.reason || '');
+        if (msg) reportClientFailure('Storefront Unhandled Rejection', msg);
+      });
+    })();
   </script>
 </body>
 </html>

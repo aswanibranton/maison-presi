@@ -275,6 +275,7 @@
         <button onclick="switchAdminTab('carousel')" data-tab="carousel" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-film mr-1.5"></i>Carousel Media</button>
         <button onclick="switchAdminTab('orders')" data-tab="orders" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-receipt mr-1.5"></i>Orders</button>
         <button onclick="switchAdminTab('users')" data-tab="users" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-users-gear mr-1.5"></i>Users</button>
+        <button onclick="switchAdminTab('alerts')" data-tab="alerts" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-heart-pulse mr-1.5"></i>System Health &amp; Alerts <span id="admin-alert-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px]">0</span></button>
         <button onclick="switchAdminTab('settings')" data-tab="settings" class="admin-tab px-4 py-2 rounded-full bg-white border border-purple-200 text-xs font-semibold"><i class="fa-solid fa-share-nodes mr-1.5"></i>Settings &amp; Links</button>
       </div>
 
@@ -354,6 +355,40 @@
         <!-- Users -->
         <div id="admin-tab-users" class="admin-panel hidden space-y-3">
           <div id="admin-users-list" class="space-y-2"></div>
+        </div>
+
+        <!-- System Health & Alerts -->
+        <div id="admin-tab-alerts" class="admin-panel hidden space-y-6">
+          <div class="bg-white p-6 rounded-3xl border border-purple-100 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-serif text-lg font-bold text-purple-950">Database &amp; Automatic Alert Channels</h3>
+                <p id="admin-alert-config-summary" class="text-xs text-gray-500 mt-0.5">Loading SQLite &amp; notification channel status...</p>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" onclick="sendTestSystemAlert()" class="px-4 py-2 rounded-full bg-presi-pink hover:bg-pink-600 text-white text-xs font-semibold transition">
+                  <i class="fa-solid fa-bell mr-1.5"></i>Send Test Alarm
+                </button>
+                <button type="button" onclick="refreshSystemHealthAndLogs()" class="px-4 py-2 rounded-full bg-presi-blush text-presi-purple text-xs font-semibold">
+                  Refresh
+                </button>
+              </div>
+            </div>
+            <div id="admin-db-stats-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-3xl border border-purple-100 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-serif text-lg font-bold text-purple-950">Detected System Failures &amp; Security Alarms</h3>
+              <span class="text-xs text-gray-400">Auto-logged across Auth, Checkout, M-Pesa, Database &amp; Frontend</span>
+            </div>
+            <div id="admin-alerts-list" class="space-y-2.5"></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-3xl border border-purple-100 space-y-3">
+            <h3 class="font-serif text-lg font-bold text-purple-950">Admin Change History (Database Audit Log)</h3>
+            <div id="admin-audit-logs-list" class="space-y-2 max-h-96 overflow-y-auto"></div>
+          </div>
         </div>
 
         <!-- Settings -->
@@ -544,16 +579,27 @@
 
     async function hydrateAdminData() {
       try {
-        const [products, orders, users, settings] = await Promise.all([
+        const [products, orders, users, settings, carousel, alertsRes, auditLogs, dbStats] = await Promise.all([
           adminApi('/api/products').catch(() => null),
           adminApi('/api/admin/orders').catch(() => null),
           adminApi('/api/admin/users').catch(() => null),
           adminApi('/api/settings').catch(() => null),
+          adminApi('/api/carousel').catch(() => null),
+          adminApi('/api/admin/system-alerts').catch(() => null),
+          adminApi('/api/admin/audit-logs').catch(() => null),
+          adminApi('/api/admin/db-stats').catch(() => null),
         ]);
         if (Array.isArray(products) && products.length) window.state.products = products;
         if (Array.isArray(orders)) window.state.orders = orders;
         if (Array.isArray(users)) window.state.users = users;
         if (settings) window.state.settings = { ...window.state.settings, ...settings };
+        if (Array.isArray(carousel) && carousel.length) window.state.carousel = carousel;
+        if (alertsRes) {
+          window.state.systemAlerts = alertsRes.alerts || [];
+          window.state.alertConfig = alertsRes.config || null;
+        }
+        if (Array.isArray(auditLogs)) window.state.auditLogs = auditLogs;
+        if (dbStats) window.state.dbStats = dbStats;
       } catch {}
     }
 
@@ -915,6 +961,7 @@
       safe(() => window.renderAdminCarousel());
       safe(() => window.renderAdminOrders());
       safe(() => window.renderAdminUsers());
+      safe(() => window.renderSystemHealthAndAlerts());
       safe(() => populateSettingsForm());
     };
 
@@ -1049,6 +1096,7 @@
       document.querySelectorAll('.admin-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById(`admin-tab-${tab}`)?.classList.remove('hidden');
       if (tab === 'overview') renderFinanceChart();
+      if (tab === 'alerts') window.renderSystemHealthAndAlerts();
     };
 
     // Products
@@ -1074,19 +1122,24 @@
       document.getElementById('prod-desc').value = p.description;
       switchAdminTab('products');
     };
-    window.deleteProductAdmin = function(id) {
-      window.state.products = window.state.products.filter(p => p.id !== id);
-      persist();
-      renderAdminProducts();
-      checkLowStock();
-      showToast('Product deleted.', 'info');
+    window.deleteProductAdmin = async function(id) {
+      if (!confirm('Delete this product permanently from the database?')) return;
+      try {
+        await adminApi('/api/admin/products/' + encodeURIComponent(id), { method: 'DELETE' });
+        window.state.products = window.state.products.filter(p => p.id !== id);
+        persist();
+        renderAdminProducts();
+        checkLowStock();
+        showToast('Product deleted from database.', 'info');
+      } catch (ex) {
+        showToast(ex.message || 'Could not delete product.', 'warning');
+      }
     };
     window.resetProductForm = function() { document.getElementById('prod-edit-id').value = ''; };
-    window.saveProductFromAdmin = function(e) {
+    window.saveProductFromAdmin = async function(e) {
       e.preventDefault();
       const editId = document.getElementById('prod-edit-id').value;
-      const data = {
-        id: editId || 'p_' + Date.now(),
+      const payload = {
         name: document.getElementById('prod-name').value.trim(),
         category: document.getElementById('prod-category').value,
         price: Number(document.getElementById('prod-price').value),
@@ -1096,17 +1149,31 @@
         image: document.getElementById('prod-image').value.trim() || 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=800&q=80',
         description: document.getElementById('prod-desc').value.trim() || 'Luxury Maison Presi item.',
       };
-      if (editId) {
-        const idx = window.state.products.findIndex(p => p.id === editId);
-        if (idx > -1) window.state.products[idx] = data;
-      } else {
-        window.state.products.unshift(data);
+      try {
+        if (editId) {
+          const updated = await adminApi('/api/admin/products/' + encodeURIComponent(editId), {
+            method: 'PUT',
+            body: JSON.stringify(payload),
+          });
+          const idx = window.state.products.findIndex(p => p.id === editId);
+          if (idx > -1) window.state.products[idx] = updated;
+          else window.state.products.unshift(updated);
+        } else {
+          const created = await adminApi('/api/admin/products', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+          window.state.products.unshift(created);
+        }
+        persist();
+        resetProductForm();
+        e.target.reset();
+        renderAdminProducts();
+        checkLowStock();
+        showToast('Product saved to database.', 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Could not save product.', 'warning');
       }
-      persist();
-      resetProductForm();
-      renderAdminProducts();
-      checkLowStock();
-      showToast('Product saved.', 'success');
     };
 
     // Carousel
@@ -1118,24 +1185,37 @@
         </div>
       `).join('');
     };
-    window.addCarouselSlide = function(e) {
+    window.addCarouselSlide = async function(e) {
       e.preventDefault();
-      window.state.carousel.push({
-        id: 'c_' + Date.now(),
-        title: document.getElementById('slide-title').value.trim(),
-        subtitle: document.getElementById('slide-subtitle').value.trim(),
-        type: document.getElementById('slide-type').value,
-        url: document.getElementById('slide-url').value.trim(),
-      });
-      persist();
-      renderAdminCarousel();
-      e.target.reset();
-      showToast('Carousel slide added.', 'success');
+      try {
+        const slide = await adminApi('/api/admin/carousel', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: document.getElementById('slide-title').value.trim(),
+            subtitle: document.getElementById('slide-subtitle').value.trim(),
+            type: document.getElementById('slide-type').value,
+            url: document.getElementById('slide-url').value.trim(),
+          }),
+        });
+        window.state.carousel.push(slide);
+        persist();
+        renderAdminCarousel();
+        e.target.reset();
+        showToast('Carousel slide saved to database.', 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Could not save slide.', 'warning');
+      }
     };
-    window.deleteCarouselSlide = function(id) {
-      window.state.carousel = window.state.carousel.filter(s => s.id !== id);
-      persist();
-      renderAdminCarousel();
+    window.deleteCarouselSlide = async function(id) {
+      try {
+        await adminApi('/api/admin/carousel/' + encodeURIComponent(id), { method: 'DELETE' });
+        window.state.carousel = window.state.carousel.filter(s => s.id !== id);
+        persist();
+        renderAdminCarousel();
+        showToast('Slide removed.', 'info');
+      } catch (ex) {
+        showToast(ex.message || 'Could not delete slide.', 'warning');
+      }
     };
     window.toggleSlideUploadUI = function() {
       const isVid = document.getElementById('slide-type').value === 'video';
@@ -1186,49 +1266,85 @@
       container.innerHTML = html;
     };
 
-    window.confirmWhatsAppPayment = function(id) {
+    window.confirmWhatsAppPayment = async function(id) {
       const o = window.state.orders.find(x => x.id === id);
       if (!o) return;
       if (confirm(`Confirm payment for Order ${id} (${formatKES(o.total)}) via WhatsApp?`)) {
-        o.paymentConfirmed = true;
-        o.status = 'Paid';
-        persist();
-        addNotification(`WhatsApp payment confirmed for Order ${id}.`);
-        renderAdminOrders();
-        showToast(`Order ${id} confirmed and moved to Paid.`, 'success');
+        try {
+          const updated = await adminApi('/api/admin/orders/' + encodeURIComponent(id), {
+            method: 'PATCH',
+            body: JSON.stringify({ status: 'Paid', paymentConfirmed: true }),
+          });
+          Object.assign(o, updated);
+          persist();
+          addNotification(`WhatsApp payment confirmed for Order ${id}.`);
+          renderAdminOrders();
+          showToast(`Order ${id} confirmed and saved as Paid.`, 'success');
+        } catch (ex) {
+          showToast(ex.message || 'Could not update order.', 'warning');
+        }
       }
     };
 
-    window.confirmMpesaPaymentAdmin = function(id) {
+    window.confirmMpesaPaymentAdmin = async function(id) {
       const o = window.state.orders.find(x => x.id === id);
       if (!o) return;
       if (confirm(`Confirm M-Pesa payment for Order ${id} (${formatKES(o.total)})?`)) {
-        o.paymentConfirmed = true;
-        o.paymentConfirmedAt = Date.now();
-        o.status = 'Paid';
-        persist();
-        addNotification(`M-Pesa payment confirmed for Order ${id}.`);
-        renderAdminOrders();
-        showToast(`Order ${id} confirmed and moved to Paid.`, 'success');
+        try {
+          const updated = await adminApi('/api/admin/orders/' + encodeURIComponent(id), {
+            method: 'PATCH',
+            body: JSON.stringify({ status: 'Paid', paymentConfirmed: true }),
+          });
+          Object.assign(o, updated);
+          persist();
+          addNotification(`M-Pesa payment confirmed for Order ${id}.`);
+          renderAdminOrders();
+          showToast(`Order ${id} confirmed and saved as Paid.`, 'success');
+        } catch (ex) {
+          showToast(ex.message || 'Could not update order.', 'warning');
+        }
       }
     };
 
-    window.updateOrderStatusAdmin = function(id, status) {
+    window.updateOrderStatusAdmin = async function(id, status) {
       const o = window.state.orders.find(x => x.id === id);
-      if (o) {
-        o.status = status;
+      if (!o) return;
+      try {
+        const updated = await adminApi('/api/admin/orders/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          body: JSON.stringify({ status }),
+        });
+        Object.assign(o, updated);
         persist();
         addNotification(`Order ${id} status updated to ${status}.`);
         renderAdminOrders();
-        showToast(`Order ${id} → ${status}`, 'success');
+        showToast(`Order ${id} -> ${status}`, 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Could not update order status.', 'warning');
       }
     };
 
     // Users
     window.renderAdminUsers = function() {
-      document.getElementById('admin-users-list').innerHTML = window.state.users.map(u => `
-        <div class="bg-white p-3 rounded-2xl border border-purple-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div><strong>${u.name}</strong> (${u.email})</div>
+      const listEl = document.getElementById('admin-users-list');
+      if (!listEl) return;
+      if (!window.state.users.length) {
+        listEl.innerHTML = '<div class="bg-white p-5 rounded-2xl border border-purple-100 text-xs text-gray-500 text-center">No registered users yet.</div>';
+        return;
+      }
+      listEl.innerHTML = window.state.users.map(u => {
+        const isGoogle = u.provider === 'google' || Boolean(u.googleSub);
+        const badge = isGoogle
+          ? '<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">Google</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-purple-50 text-presi-purple text-[10px] font-bold">Email</span>';
+        const joined = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—';
+        const lastLogin = u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : '—';
+        return `
+        <div class="bg-white p-3.5 rounded-2xl border border-purple-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <div class="flex items-center gap-2"><strong>${u.name || 'User'}</strong> ${badge}</div>
+            <div class="text-gray-500 mt-0.5">${u.email}${u.phone ? ' • ' + u.phone : ''} • Joined ${joined} • Last login: ${lastLogin}</div>
+          </div>
           <div class="flex items-center gap-2">
             <select onchange="updateUserRoleAdmin('${u.id}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
               <option ${u.role === 'Customer' ? 'selected' : ''}>Customer</option>
@@ -1237,24 +1353,156 @@
             <button onclick="deleteUserAdmin('${u.id}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Remove</button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     };
-    window.updateUserRoleAdmin = function(id, role) {
-      const u = window.state.users.find(x => x.id === id);
-      if (u) { u.role = role; persist(); showToast('User updated.', 'success'); }
+    window.updateUserRoleAdmin = async function(id, role) {
+      try {
+        const updated = await adminApi('/api/admin/users/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          body: JSON.stringify({ role }),
+        });
+        const u = window.state.users.find(x => x.id === id);
+        if (u) Object.assign(u, updated);
+        persist();
+        showToast('User role saved to database.', 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Could not update user.', 'warning');
+      }
     };
-    window.deleteUserAdmin = function(id) {
-      window.state.users = window.state.users.filter(u => u.id !== id);
-      persist();
-      renderAdminUsers();
+    window.deleteUserAdmin = async function(id) {
+      if (!confirm('Remove this user from the database?')) return;
+      try {
+        await adminApi('/api/admin/users/' + encodeURIComponent(id), { method: 'DELETE' });
+        window.state.users = window.state.users.filter(u => u.id !== id);
+        persist();
+        renderAdminUsers();
+        showToast('User removed from database.', 'info');
+      } catch (ex) {
+        showToast(ex.message || 'Could not delete user.', 'warning');
+      }
+    };
+
+    // System Health, Alerts & Audit Logs
+    window.renderSystemHealthAndAlerts = function() {
+      const cfg = window.state.alertConfig || {};
+      const stats = window.state.dbStats || {};
+      const alerts = window.state.systemAlerts || [];
+      const logs = window.state.auditLogs || [];
+
+      const unresolvedCount = alerts.filter(a => !a.resolved).length;
+      const badge = document.getElementById('admin-alert-badge');
+      if (badge) {
+        badge.textContent = unresolvedCount;
+        badge.classList.toggle('hidden', unresolvedCount === 0);
+      }
+
+      const cfgEl = document.getElementById('admin-alert-config-summary');
+      if (cfgEl) {
+        const emailTxt = cfg.emailReady ? `Email -> ${cfg.alertEmail} (Ready)` : `Email -> ${cfg.alertEmail || 'N/A'} (SMTP Not Configured)`;
+        const waTxt = cfg.whatsappMode && cfg.whatsappMode !== 'none'
+          ? `WhatsApp -> ${cfg.alertWhatsapp} (${cfg.whatsappMode})`
+          : `WhatsApp -> ${cfg.alertWhatsapp || '254716051865'} (Add WHATSAPP_CALLMEBOT_APIKEY or WHATSAPP_CLOUD_TOKEN in .env for auto-send)`;
+        cfgEl.textContent = `${emailTxt} | ${waTxt}`;
+      }
+
+      const statsEl = document.getElementById('admin-db-stats-grid');
+      if (statsEl) {
+        const cards = [
+          { label: 'Total Users', val: stats.users ?? window.state.users.length },
+          { label: 'Google Users', val: stats.googleUsers ?? 0 },
+          { label: 'Products', val: stats.products ?? window.state.products.length },
+          { label: 'Orders', val: stats.orders ?? window.state.orders.length },
+          { label: 'Audit Logs', val: stats.auditLogs ?? logs.length },
+          { label: 'Open Alarms', val: stats.unresolvedAlerts ?? unresolvedCount },
+        ];
+        statsEl.innerHTML = cards.map(c => `
+          <div class="p-3 rounded-2xl bg-presi-blush border border-purple-100 text-center">
+            <p class="text-[11px] text-gray-500">${c.label}</p>
+            <p class="text-lg font-bold text-presi-purple">${c.val}</p>
+          </div>
+        `).join('');
+      }
+
+      const alertsEl = document.getElementById('admin-alerts-list');
+      if (alertsEl) {
+        if (!alerts.length) {
+          alertsEl.innerHTML = '<div class="p-4 rounded-2xl bg-green-50 border border-green-200 text-xs text-green-700 text-center">No system failures or alarms recorded. All sectors operating normally.</div>';
+        } else {
+          alertsEl.innerHTML = alerts.map(a => {
+            const sevColor = a.severity === 'critical' ? 'bg-red-100 text-red-700' : a.severity === 'high' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-700';
+            const resBadge = a.resolved
+              ? '<span class="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold">Resolved</span>'
+              : `<button onclick="resolveSystemAlert('${a.id}')" class="px-3 py-1 rounded-full bg-presi-purple text-white text-[11px] font-semibold">Mark Resolved</button>`;
+            return `
+              <div class="p-3.5 rounded-2xl border ${a.resolved ? 'border-gray-200 bg-gray-50/60' : 'border-red-200 bg-red-50/40'} text-xs space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${sevColor}">${a.severity}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-purple-100 text-presi-purple text-[10px] font-bold">${a.sector}</span>
+                    <strong class="text-purple-950">${a.title}</strong>
+                  </div>
+                  ${resBadge}
+                </div>
+                <p class="text-gray-700">${a.detail || 'No additional detail.'}</p>
+                <div class="flex flex-wrap gap-3 text-[11px] text-gray-500">
+                  <span>Time: ${new Date(a.createdAt).toLocaleString()}</span>
+                  <span>Email: <strong>${a.emailStatus}</strong></span>
+                  <span>WhatsApp: <strong>${a.whatsappStatus}</strong></span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      const logsEl = document.getElementById('admin-audit-logs-list');
+      if (logsEl) {
+        if (!logs.length) {
+          logsEl.innerHTML = '<div class="p-3 text-xs text-gray-400 text-center">No admin changes recorded yet.</div>';
+        } else {
+          logsEl.innerHTML = logs.map(l => `
+            <div class="p-2.5 rounded-xl bg-presi-blush/50 border border-purple-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div><strong class="text-presi-purple">${l.action}</strong> <span class="text-gray-700">${l.target}</span> — <span class="text-gray-500">${l.details}</span></div>
+              <span class="text-[11px] text-gray-400">${new Date(l.createdAt).toLocaleString()}</span>
+            </div>
+          `).join('');
+        }
+      }
+    };
+
+    window.refreshSystemHealthAndLogs = async function() {
+      await hydrateAdminData();
+      window.renderSystemHealthAndAlerts();
+      showToast('System health & database logs refreshed.', 'info');
+    };
+
+    window.resolveSystemAlert = async function(id) {
+      try {
+        await adminApi('/api/admin/system-alerts/' + encodeURIComponent(id) + '/resolve', { method: 'PATCH', body: '{}' });
+        await refreshSystemHealthAndLogs();
+        showToast('Alert marked resolved.', 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Could not resolve alert.', 'warning');
+      }
+    };
+
+    window.sendTestSystemAlert = async function() {
+      try {
+        const res = await adminApi('/api/admin/system-alerts/test', { method: 'POST', body: '{}' });
+        await refreshSystemHealthAndLogs();
+        showToast(`Test alarm logged! Email: ${res.emailStatus}, WhatsApp: ${res.whatsappStatus}`, 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Could not send test alert.', 'warning');
+      }
     };
 
     // Settings
     function populateSettingsForm() {
       const s = window.state.settings;
       document.getElementById('set-email').value = s.email || '';
-      document.getElementById('set-phone').value = s.phone || '';
-      document.getElementById('set-till').value = s.till || '';
+      document.getElementById('set-phone').value = s.phone || s.whatsapp || '';
+      document.getElementById('set-till').value = s.till || s.mpesaTill || '';
       document.getElementById('set-delivery').value = s.deliveryFee || 0;
       document.getElementById('set-nairobi-delivery').value = s.nairobiDeliveryFee || 150;
       document.getElementById('set-outside-delivery').value = s.outsideNairobiFee || 500;
@@ -1262,20 +1510,30 @@
       document.getElementById('set-tt').value = s.tiktok || '';
       document.getElementById('set-fb').value = s.facebook || '';
     }
-    window.saveAdminSettings = function(e) {
+    window.saveAdminSettings = async function(e) {
       e.preventDefault();
-      const s = window.state.settings;
-      s.email = document.getElementById('set-email').value.trim() || s.email;
-      s.phone = document.getElementById('set-phone').value.trim() || s.phone;
-      s.till = document.getElementById('set-till').value.trim() || s.till;
-      s.deliveryFee = Number(document.getElementById('set-delivery').value || 0);
-      s.nairobiDeliveryFee = Number(document.getElementById('set-nairobi-delivery').value || 150);
-      s.outsideNairobiFee = Number(document.getElementById('set-outside-delivery').value || 500);
-      s.instagram = document.getElementById('set-ig').value.trim() || s.instagram;
-      s.tiktok = document.getElementById('set-tt').value.trim() || s.tiktok;
-      s.facebook = document.getElementById('set-fb').value.trim() || s.facebook;
-      persist();
-      showToast('Settings saved.', 'success');
+      const payload = {
+        email: document.getElementById('set-email').value.trim(),
+        whatsapp: document.getElementById('set-phone').value.trim(),
+        mpesaTill: document.getElementById('set-till').value.trim(),
+        deliveryFee: Number(document.getElementById('set-delivery').value || 0),
+        nairobiDeliveryFee: Number(document.getElementById('set-nairobi-delivery').value || 150),
+        outsideNairobiFee: Number(document.getElementById('set-outside-delivery').value || 500),
+        instagram: document.getElementById('set-ig').value.trim(),
+        tiktok: document.getElementById('set-tt').value.trim(),
+        facebook: document.getElementById('set-fb').value.trim(),
+      };
+      try {
+        const saved = await adminApi('/api/admin/settings', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        window.state.settings = { ...window.state.settings, ...saved };
+        persist();
+        showToast('Settings saved to database.', 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Could not save settings.', 'warning');
+      }
     };
 
     // Image upload (URL or device)
