@@ -859,14 +859,81 @@ app.get('/api/products/:id', (req, res) => {
 
 app.get('/api/auth/admin-me', (req, res) => res.json({ admin: Boolean(req.session.admin) }));
 
-app.post('/api/auth/v1/admin-access-portal', authLimiter, (req, res) => {
-  const { pin } = req.body || {};
-  if (!pin) return res.status(400).json({ error: 'Admin PIN is required.' });
-  if (String(pin).trim() === String(env.ADMIN_PIN || '2580')) {
+async function verifyAdminSecret(input) {
+  const candidate = String(input ?? '').trim();
+  if (!candidate) return false;
+  if (store.adminAuth?.passwordHash) {
+    return bcrypt.compare(candidate, store.adminAuth.passwordHash);
+  }
+  const envPwd = env.ADMIN_PASSWORD && env.ADMIN_PASSWORD !== 'REPLACE_WITH_STRONG_PASSWORD' ? env.ADMIN_PASSWORD : '';
+  const envPin = env.ADMIN_PIN || '2580';
+  return (envPwd && candidate === envPwd) || candidate === envPin;
+}
+
+app.post('/api/auth/v1/admin-access-portal', authLimiter, async (req, res) => {
+  const { pin, password } = req.body || {};
+  const secret = password ?? pin;
+  if (!secret) return res.status(400).json({ error: 'Admin password is required.' });
+  if (await verifyAdminSecret(secret)) {
     req.session.admin = true;
     return res.json({ ok: true });
   }
-  return res.status(401).json({ error: 'Invalid Admin PIN.' });
+  return res.status(401).json({ error: 'Invalid Admin password.' });
+});
+
+app.post('/api/admin/change-password', requireAdmin, async (req, res) => {
+  try {
+    const currentPassword = String(req.body?.currentPassword ?? '');
+    const newPassword = String(req.body?.newPassword ?? '').trim();
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Current and new passwords are required.' });
+    }
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      return res.status(400).json({ error: 'New password must be between 6 and 128 characters.' });
+    }
+    if (!(await verifyAdminSecret(currentPassword))) {
+      return res.status(401).json({ error: 'Current admin password is incorrect.' });
+    }
+    store.adminAuth = {
+      passwordHash: await bcrypt.hash(newPassword, 12),
+      updatedAt: new Date().toISOString(),
+    };
+    persist();
+    res.json({ ok: true, message: 'Admin password updated successfully.' });
+  } catch (e) {
+    res.status(500).json({ error: 'Could not update admin password.' });
+  }
+});
+
+app.post('/api/auth/v1/admin-recovery', resetLimiter, async (req, res) => {
+  try {
+    const expectedKey = String(env.ADMIN_RECOVERY_KEY || '').trim();
+    if (!expectedKey) {
+      return res.status(503).json({ error: 'Admin recovery key is not configured on this server.' });
+    }
+    const providedKey = String(req.body?.recoveryKey ?? '').trim();
+    const newPassword = String(req.body?.newPassword ?? '').trim();
+    if (!providedKey || !newPassword) {
+      return res.status(400).json({ error: 'Recovery key and new password are required.' });
+    }
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      return res.status(400).json({ error: 'New password must be between 6 and 128 characters.' });
+    }
+    const a = Buffer.from(providedKey);
+    const b = Buffer.from(expectedKey);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(401).json({ error: 'Invalid recovery key.' });
+    }
+    store.adminAuth = {
+      passwordHash: await bcrypt.hash(newPassword, 12),
+      updatedAt: new Date().toISOString(),
+    };
+    persist();
+    req.session.admin = true;
+    res.json({ ok: true, message: 'Admin password reset and portal unlocked.' });
+  } catch (e) {
+    res.status(500).json({ error: 'Could not reset admin password.' });
+  }
 });
 
 app.post('/api/auth/admin-logout', (req, res) => {

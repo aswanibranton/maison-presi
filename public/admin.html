@@ -69,21 +69,35 @@
   <div id="admin-login-view" class="min-h-screen flex items-center justify-center bg-presi-blush px-4">
     <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl border border-purple-100 p-8 sm:p-12">
       <div class="text-center mb-8">
-        <div class="w-16 h-16 rounded-full bg-gradient-to-br from-presi-purple to-presi-pink text-white mx-auto flex items-center justify-center font-serif font-bold text-xl mb-4 shadow-lg">MP</div>
+        <div id="admin-secret-trigger" ondblclick="toggleAdminRecovery()" title="Maison Presi" class="w-16 h-16 rounded-full bg-gradient-to-br from-presi-purple to-presi-pink text-white mx-auto flex items-center justify-center font-serif font-bold text-xl mb-4 shadow-lg select-none cursor-default">MP</div>
         <h1 class="font-serif text-3xl font-bold text-presi-purple mb-2">Maison Presi Admin</h1>
         <p class="text-gray-500 text-sm">Store management &amp; analytics</p>
       </div>
 
       <form id="admin-login-form" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-purple-900 mb-1.5">Admin PIN</label>
-          <input id="admin-pin-input" type="password" placeholder="••••" class="w-full px-4 py-3 rounded-xl border border-purple-200 text-center text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-presi-pink" />
+          <label class="block text-xs font-semibold text-purple-900 mb-1.5">Admin Password</label>
+          <div class="relative">
+            <input id="admin-pin-input" type="password" autocomplete="current-password" placeholder="Enter admin password" class="w-full px-4 py-3 pr-11 rounded-xl border border-purple-200 text-center text-base tracking-wider focus:outline-none focus:ring-2 focus:ring-presi-pink" />
+            <button type="button" onclick="toggleAdminPwdVisibility()" aria-label="Show password" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-presi-purple text-sm">
+              <i id="admin-pwd-eye" class="fa-regular fa-eye"></i>
+            </button>
+          </div>
         </div>
         <button type="submit" class="w-full py-3.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white font-semibold text-sm shadow-sm transition">
           Unlock Portal
         </button>
       </form>
       <div id="admin-login-error" class="hidden mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 text-center"></div>
+
+      <!-- Secret Recovery Drawer (double-click MP emblem or press Ctrl+Shift+R) -->
+      <form id="admin-recovery-form" onsubmit="recoverAdminPassword(event)" class="hidden mt-5 pt-5 border-t border-purple-100 space-y-3">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-presi-pink text-center">Secret Admin Recovery</p>
+        <input id="admin-rec-key" type="password" autocomplete="off" placeholder="Recovery Key (from .env / Render)" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-xs" />
+        <input id="admin-rec-newpwd" type="password" minlength="6" autocomplete="new-password" placeholder="New Admin Password (min 6 chars)" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-xs" />
+        <button type="submit" class="w-full py-2.5 rounded-full bg-presi-pink hover:bg-pink-600 text-white text-xs font-bold transition">Reset &amp; Unlock Portal</button>
+      </form>
+
       <p class="text-center text-xs text-gray-400 mt-6">
         <a href="/" class="text-presi-pink hover:underline">← Back to Store</a>
       </p>
@@ -234,7 +248,7 @@
         </div>
 
         <!-- Settings -->
-        <div id="admin-tab-settings" class="admin-panel hidden">
+        <div id="admin-tab-settings" class="admin-panel hidden space-y-6">
           <form onsubmit="saveAdminSettings(event)" class="bg-white p-6 rounded-3xl border border-purple-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label class="text-xs font-semibold">Business Email</label><input id="set-email" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
             <div><label class="text-xs font-semibold">WhatsApp Number</label><input id="set-phone" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
@@ -246,6 +260,17 @@
             <div><label class="text-xs font-semibold">TikTok URL</label><input id="set-tt" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
             <div class="sm:col-span-2"><label class="text-xs font-semibold">Facebook URL</label><input id="set-fb" class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
             <div class="sm:col-span-2"><button type="submit" class="px-6 py-2.5 rounded-full bg-presi-purple text-white text-xs font-semibold">Save Settings</button></div>
+          </form>
+
+          <form onsubmit="changeAdminPassword(event)" class="bg-white p-6 rounded-3xl border border-purple-100 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="sm:col-span-3">
+              <h3 class="font-serif text-lg font-bold text-purple-950">Admin Password &amp; Security</h3>
+              <p class="text-xs text-gray-500 mt-0.5">Change your admin portal password anytime. Tip: double-click the MP badge on the login page (or press Ctrl+Shift+R) for secret recovery.</p>
+            </div>
+            <div><label class="text-xs font-semibold">Current Password</label><input id="adm-cur-pwd" type="password" required class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
+            <div><label class="text-xs font-semibold">New Password (min 6 chars)</label><input id="adm-new-pwd" type="password" minlength="6" required class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
+            <div><label class="text-xs font-semibold">Confirm New Password</label><input id="adm-cnf-pwd" type="password" minlength="6" required class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
+            <div class="sm:col-span-3"><button type="submit" class="px-6 py-2.5 rounded-full bg-presi-pink hover:bg-pink-600 text-white text-xs font-semibold transition">Update Admin Password</button></div>
           </form>
         </div>
       </div>
@@ -339,36 +364,145 @@
     };
     const formatKES = n => 'KES ' + Number(n || 0).toLocaleString();
 
-    // ==================== ADMIN AUTH ====================
-    window.verifyAdminPin = function() {
-      const pin = document.getElementById('admin-pin-input').value.trim();
-      const settingsPin = window.state.settings.adminPin || '2580';
-      console.log('Entered PIN:', pin, 'Expected:', settingsPin);
-      if (pin === settingsPin) {
+    // ==================== ADMIN AUTH (SERVER-SIDE SESSION + SECRET RECOVERY) ====================
+    let adminCsrfToken = '';
+    async function adminApi(path, opts = {}, retryOnCsrf = true) {
+      const method = String(opts.method || 'GET').toUpperCase();
+      const headers = { 'Content-Type': 'application/json', ...opts.headers };
+      if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+        if (!adminCsrfToken) {
+          const r = await fetch('/api/csrf-token', { credentials: 'same-origin' });
+          const d = await r.json().catch(() => ({}));
+          adminCsrfToken = d.csrfToken || r.headers.get('x-csrf-token') || '';
+        }
+        headers['X-CSRF-Token'] = adminCsrfToken;
+      }
+      const res = await fetch(path, { credentials: 'same-origin', ...opts, headers });
+      const hdr = res.headers.get('x-csrf-token');
+      if (hdr) adminCsrfToken = hdr;
+      if (res.status === 403 && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && retryOnCsrf) {
+        adminCsrfToken = '';
+        return adminApi(path, opts, false);
+      }
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        throw new Error(e.error || 'Request failed');
+      }
+      return res.json();
+    }
+
+    async function hydrateAdminData() {
+      try {
+        const [products, orders, users, settings] = await Promise.all([
+          adminApi('/api/products').catch(() => null),
+          adminApi('/api/admin/orders').catch(() => null),
+          adminApi('/api/admin/users').catch(() => null),
+          adminApi('/api/settings').catch(() => null),
+        ]);
+        if (Array.isArray(products) && products.length) window.state.products = products;
+        if (Array.isArray(orders)) window.state.orders = orders;
+        if (Array.isArray(users)) window.state.users = users;
+        if (settings) window.state.settings = { ...window.state.settings, ...settings };
+      } catch {}
+    }
+
+    window.toggleAdminPwdVisibility = function() {
+      const inp = document.getElementById('admin-pin-input');
+      const eye = document.getElementById('admin-pwd-eye');
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (eye) eye.className = show ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+    };
+
+    window.toggleAdminRecovery = function() {
+      document.getElementById('admin-recovery-form')?.classList.toggle('hidden');
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'r') {
+        if (!document.getElementById('admin-login-view')?.classList.contains('hidden')) {
+          e.preventDefault();
+          toggleAdminRecovery();
+        }
+      }
+    });
+
+    window.verifyAdminPin = async function() {
+      const password = document.getElementById('admin-pin-input').value.trim();
+      const err = document.getElementById('admin-login-error');
+      err.classList.add('hidden');
+      try {
+        await adminApi('/api/auth/v1/admin-access-portal', {
+          method: 'POST',
+          body: JSON.stringify({ password }),
+        });
         window.state.adminUnlocked = true;
-        persist();
         document.getElementById('admin-login-view').classList.add('hidden');
         document.getElementById('admin-dashboard-view').classList.remove('hidden');
+        await hydrateAdminData();
         renderAdminAll();
-      } else {
-        const err = document.getElementById('admin-login-error');
-        err.textContent = 'Invalid Admin PIN.';
+      } catch (e) {
+        err.textContent = e.message || 'Invalid Admin password.';
         err.classList.remove('hidden');
       }
     };
-    window.lockAdminPortal = function() {
+
+    window.recoverAdminPassword = async function(e) {
+      e.preventDefault();
+      const err = document.getElementById('admin-login-error');
+      err.classList.add('hidden');
+      const recoveryKey = document.getElementById('admin-rec-key').value.trim();
+      const newPassword = document.getElementById('admin-rec-newpwd').value.trim();
+      try {
+        await adminApi('/api/auth/v1/admin-recovery', {
+          method: 'POST',
+          body: JSON.stringify({ recoveryKey, newPassword }),
+        });
+        window.state.adminUnlocked = true;
+        e.target.reset();
+        e.target.classList.add('hidden');
+        document.getElementById('admin-login-view').classList.add('hidden');
+        document.getElementById('admin-dashboard-view').classList.remove('hidden');
+        await hydrateAdminData();
+        renderAdminAll();
+        showToast('Admin password reset & portal unlocked!', 'success');
+      } catch (ex) {
+        err.textContent = ex.message || 'Recovery failed.';
+        err.classList.remove('hidden');
+      }
+    };
+
+    window.changeAdminPassword = async function(e) {
+      e.preventDefault();
+      const currentPassword = document.getElementById('adm-cur-pwd').value;
+      const newPassword = document.getElementById('adm-new-pwd').value.trim();
+      const confirmPwd = document.getElementById('adm-cnf-pwd').value.trim();
+      if (newPassword !== confirmPwd) return showToast('New passwords do not match.', 'warning');
+      try {
+        const res = await adminApi('/api/admin/change-password', {
+          method: 'POST',
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        e.target.reset();
+        showToast(res.message || 'Admin password updated!', 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Could not update password.', 'warning');
+      }
+    };
+
+    window.lockAdminPortal = async function() {
+      try { await adminApi('/api/auth/admin-logout', { method: 'POST', body: '{}' }); } catch {}
       window.state.adminUnlocked = false;
-      persist();
       document.getElementById('admin-dashboard-view').classList.add('hidden');
       document.getElementById('admin-login-view').classList.remove('hidden');
       document.getElementById('admin-pin-input').value = '';
     };
 
-    window.state.adminUnlocked = true;
-    document.getElementById('admin-login-view').classList.add('hidden');
-    document.getElementById('admin-dashboard-view').classList.remove('hidden');
-    renderAdminAll();
-    renderAdminAll();
+    document.getElementById('admin-login-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      verifyAdminPin();
+    });
 
     // ==================== ADMIN DASHBOARD FUNCTIONS ====================
     function renderKPIs() {
@@ -740,12 +874,18 @@
     };
 
     // ==================== INIT ====================
-    // If already unlocked, show dashboard; otherwise show login
-    if (window.state.adminUnlocked) {
-      document.getElementById('admin-login-view').classList.add('hidden');
-      document.getElementById('admin-dashboard-view').classList.remove('hidden');
-      renderAdminAll();
-    }
+    (async () => {
+      try {
+        const res = await adminApi('/api/auth/admin-me');
+        if (res.admin) {
+          window.state.adminUnlocked = true;
+          document.getElementById('admin-login-view').classList.add('hidden');
+          document.getElementById('admin-dashboard-view').classList.remove('hidden');
+          await hydrateAdminData();
+          renderAdminAll();
+        }
+      } catch {}
+    })();
   </script>
 </body>
 </html>
