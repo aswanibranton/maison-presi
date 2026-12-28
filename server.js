@@ -615,9 +615,32 @@ async function sendPasswordResetEmail(toEmail, userName, resetUrl) {
   return true;
 }
 
-function getMpesaCallbackUrl() {
-  const baseCallbackUrl = (env.SITE_URL || '').replace(/\/$/, '');
-  return DARAJA_CALLBACK_URL || (baseCallbackUrl && DARAJA_CALLBACK_TOKEN ? `${baseCallbackUrl}/api/mpesa/callback/${DARAJA_CALLBACK_TOKEN}` : '');
+function getMpesaCallbackUrl(req = null) {
+  if (DARAJA_CALLBACK_URL && /^https?:\/\//i.test(DARAJA_CALLBACK_URL)) {
+    return DARAJA_CALLBACK_URL.trim();
+  }
+  if (!DARAJA_CALLBACK_TOKEN) return '';
+
+  const candidates = [
+    env.RENDER_EXTERNAL_URL,
+    env.SITE_URL,
+    req?.get?.('host') ? `${req.get('x-forwarded-proto') || req.protocol}://${req.get('host')}` : '',
+  ]
+    .map((u) => String(u || '').trim().replace(/\/$/, ''))
+    .filter(Boolean);
+
+  // Prefer HTTPS URLs first (including auto-upgrading non-localhost http:// hosts like onrender.com)
+  for (const raw of candidates) {
+    if (raw.startsWith('https://')) {
+      return `${raw}/api/mpesa/callback/${DARAJA_CALLBACK_TOKEN}`;
+    }
+    if (raw.startsWith('http://') && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(raw)) {
+      return `${raw.replace(/^http:\/\//i, 'https://')}/api/mpesa/callback/${DARAJA_CALLBACK_TOKEN}`;
+    }
+  }
+
+  const first = candidates[0];
+  return first ? `${first}/api/mpesa/callback/${DARAJA_CALLBACK_TOKEN}` : '';
 }
 
 // Health, CSRF & Public Settings
@@ -2241,7 +2264,7 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
     checkLowStock();
     if (order.method === 'mpesa') {
       try {
-        const details = await mpesaStkPush(order);
+        const details = await mpesaStkPush(order, req);
         order.checkoutRequestId = details.CheckoutRequestID;
         order.paymentStatus = 'pending';
         const txRecord = { checkoutRequestId: details.CheckoutRequestID, status: 'PENDING', createdAt: Date.now(), orderId: order.id, amount: order.total };
@@ -2292,7 +2315,7 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
   }
 });
 
-async function mpesaStkPush(order) {
+async function mpesaStkPush(order, req = null) {
   if (!publicSettings().mpesaReady) {
     throw Error('M-Pesa Daraja credentials in .env / Render are missing or placeholders.');
   }
@@ -2302,9 +2325,11 @@ async function mpesaStkPush(order) {
   const token = await getDarajaAccessToken();
   const timestamp = getDarajaTimestamp();
   const password = Buffer.from(`${DARAJA_SHORTCODE}${DARAJA_PASSKEY}${timestamp}`).toString('base64');
-  const callback = getMpesaCallbackUrl();
+  const callback = getMpesaCallbackUrl(req);
   if (!callback || !/^https?:\/\//.test(callback)) throw Error('M-Pesa callback URL is not configured.');
-  if (!callback.startsWith('https://') && DARAJA_ENV !== 'sandbox') throw Error('Production requires HTTPS SITE_URL.');
+  if (!callback.startsWith('https://') && DARAJA_ENV !== 'sandbox') {
+    throw Error('Production requires HTTPS SITE_URL (e.g. https://maison-presi.onrender.com).');
+  }
   const payload = {
     BusinessShortCode: DARAJA_SHORTCODE,
     Password: password,
