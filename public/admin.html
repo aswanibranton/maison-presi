@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
     if (typeof tailwind !== 'undefined') {
       tailwind.config = {
@@ -62,45 +63,148 @@
     html.dark .border-purple-100, html.dark .border-purple-200 { border-color: #3D2454 !important; }
     .nav-active { color: #E0528A !important; font-weight: 700; }
     .admin-tab.active { background-color: #5B2182; color: #FFFFFF; }
+    /* Critical responsive fallback styles in case Tailwind CDN is slow */
+    #admin-login-view {
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 0.75rem;
+      box-sizing: border-box;
+    }
+    .admin-login-card {
+      width: 100%;
+      max-width: 28rem;
+      background: #ffffff;
+      border-radius: 1.5rem;
+      box-sizing: border-box;
+    }
+    #admin-login-view input,
+    #admin-login-view button {
+      max-width: 100%;
+      box-sizing: border-box;
+    }
   </style>
 </head>
 <body>
   <!-- ==================== ADMIN LOGIN GATE ==================== -->
-  <div id="admin-login-view" class="min-h-screen flex items-center justify-center bg-presi-blush px-4">
-    <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl border border-purple-100 p-8 sm:p-12">
-      <div class="text-center mb-8">
-        <div id="admin-secret-trigger" ondblclick="toggleAdminRecovery()" title="Maison Presi" class="w-16 h-16 rounded-full bg-gradient-to-br from-presi-purple to-presi-pink text-white mx-auto flex items-center justify-center font-serif font-bold text-xl mb-4 shadow-lg select-none cursor-default">MP</div>
-        <h1 class="font-serif text-3xl font-bold text-presi-purple mb-2">Maison Presi Admin</h1>
-        <p class="text-gray-500 text-sm">Store management &amp; analytics</p>
+  <div id="admin-login-view" class="min-h-[100dvh] w-full flex items-center justify-center bg-presi-blush px-3 sm:px-4 py-6">
+    <div class="admin-login-card max-w-md w-full bg-white rounded-3xl shadow-2xl border border-purple-100 p-5 sm:p-8">
+      <div class="text-center mb-5 sm:mb-6">
+        <div id="admin-secret-trigger" ondblclick="toggleAdminRecovery()" title="Maison Presi" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-presi-purple to-presi-pink text-white mx-auto flex items-center justify-center font-serif font-bold text-lg sm:text-xl mb-3 sm:mb-4 shadow-lg select-none cursor-default">MP</div>
+        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-presi-purple mb-1">Maison Presi Admin</h1>
+        <p class="text-gray-500 text-xs">Protected store management &amp; analytics</p>
       </div>
 
-      <form id="admin-login-form" class="space-y-4">
+      <!-- Auth Method Switcher -->
+      <div id="admin-auth-tabs" class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-presi-blush mb-5">
+        <button type="button" id="tab-btn-pwd" onclick="switchAdminAuthMode('password')" class="py-2 rounded-xl text-xs font-bold bg-white text-presi-purple shadow-sm transition">
+          <i class="fa-solid fa-key mr-1.5"></i>Password
+        </button>
+        <button type="button" id="tab-btn-otp" onclick="switchAdminAuthMode('otp')" class="py-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-presi-purple transition">
+          <i class="fa-solid fa-envelope mr-1.5"></i>Email Code
+        </button>
+      </div>
+
+      <!-- 1. Password Login Form -->
+      <form id="admin-login-form" onsubmit="verifyAdminPin(event)" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-purple-900 mb-1.5">Admin Password</label>
+          <label for="admin-pin-input" class="block text-xs font-semibold text-purple-900 mb-1.5">Admin Password</label>
           <div class="relative">
-            <input id="admin-pin-input" type="password" autocomplete="current-password" placeholder="Enter admin password" class="w-full px-4 py-3 pr-11 rounded-xl border border-purple-200 text-center text-base tracking-wider focus:outline-none focus:ring-2 focus:ring-presi-pink" />
-            <button type="button" onclick="toggleAdminPwdVisibility()" aria-label="Show password" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-presi-purple text-sm">
+            <input id="admin-pin-input" type="password" required autocomplete="current-password" placeholder="Enter admin password" class="w-full px-4 py-3 pr-11 rounded-xl border border-purple-200 text-center text-sm sm:text-base tracking-wider focus:outline-none focus:ring-2 focus:ring-presi-pink" />
+            <button type="button" onclick="toggleAdminPwdVisibility()" aria-label="Show password" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-presi-purple text-sm p-1">
               <i id="admin-pwd-eye" class="fa-regular fa-eye"></i>
             </button>
           </div>
         </div>
-        <button type="submit" class="w-full py-3.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white font-semibold text-sm shadow-sm transition">
+        <button id="admin-login-submit-btn" type="submit" class="w-full py-3.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple disabled:opacity-60 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
           Unlock Portal
         </button>
       </form>
-      <div id="admin-login-error" class="hidden mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 text-center"></div>
 
-      <!-- Secret Recovery Drawer (double-click MP emblem or press Ctrl+Shift+R) -->
-      <form id="admin-recovery-form" onsubmit="recoverAdminPassword(event)" class="hidden mt-5 pt-5 border-t border-purple-100 space-y-3">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-presi-pink text-center">Secret Admin Recovery</p>
-        <input id="admin-rec-key" type="password" autocomplete="off" placeholder="Recovery Key (from .env / Render)" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-xs" />
-        <input id="admin-rec-newpwd" type="password" minlength="6" autocomplete="new-password" placeholder="New Admin Password (min 6 chars)" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-xs" />
-        <button type="submit" class="w-full py-2.5 rounded-full bg-presi-pink hover:bg-pink-600 text-white text-xs font-bold transition">Reset &amp; Unlock Portal</button>
+      <!-- 1b. 2FA Step (shown if TOTP is enabled) -->
+      <form id="admin-2fa-form" onsubmit="verifyAdmin2faStep(event)" class="hidden space-y-4">
+        <div class="p-3 rounded-2xl bg-presi-blush text-center">
+          <p class="text-xs font-bold text-presi-purple"><i class="fa-solid fa-shield-halved mr-1"></i>Two-Factor Verification</p>
+          <p class="text-[11px] text-gray-600 mt-0.5">Enter your 6-digit authenticator code or a single-use backup code (e.g. MP-XXXX-XXXX).</p>
+        </div>
+        <input id="admin-2fa-code" type="text" autocomplete="one-time-code" required placeholder="6-digit code or backup code" class="w-full px-4 py-3 rounded-xl border border-purple-200 text-center text-base font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-presi-pink" />
+        <button type="submit" class="w-full py-3.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white font-semibold text-sm shadow-sm transition">
+          Verify &amp; Unlock
+        </button>
+        <button type="button" onclick="cancelAdmin2faStep()" class="w-full text-xs text-gray-500 hover:text-presi-purple">← Use a different sign-in method</button>
       </form>
 
-      <p class="text-center text-xs text-gray-400 mt-6">
+      <!-- 2. Email OTP Form -->
+      <form id="admin-otp-form" onsubmit="verifyAdminEmailOtpLogin(event)" class="hidden space-y-4">
+        <div class="p-3 rounded-2xl bg-presi-blush text-center">
+          <p class="text-xs font-semibold text-presi-purple">Passwordless Email Sign-In</p>
+          <p id="admin-otp-hint" class="text-[11px] text-gray-600 mt-0.5">We will send a 6-digit one-time code to your admin email.</p>
+        </div>
+        <button type="button" id="admin-otp-send-btn" onclick="requestAdminEmailOtp('login')" class="w-full py-2.5 rounded-full border border-presi-purple text-presi-purple hover:bg-presi-blush text-xs font-bold transition">
+          Send 6-Digit Code to Admin Email
+        </button>
+        <input id="admin-otp-code" type="text" inputmode="numeric" maxlength="6" required placeholder="Enter 6-digit code" class="w-full px-4 py-3 rounded-xl border border-purple-200 text-center text-base font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-presi-pink" />
+        <button type="submit" class="w-full py-3.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white font-semibold text-sm shadow-sm transition">
+          Verify Code &amp; Unlock
+        </button>
+      </form>
+
+      <!-- 3. Google Admin Sign-In -->
+      <div id="admin-google-section" class="hidden mt-5">
+        <div class="relative flex py-2 items-center">
+          <div class="flex-grow border-t border-purple-100"></div>
+          <span class="flex-shrink mx-3 text-[11px] text-gray-400 uppercase tracking-wider">or</span>
+          <div class="flex-grow border-t border-purple-100"></div>
+        </div>
+        <div id="admin-google-btn-wrap" class="flex justify-center mt-2"></div>
+        <p class="text-[10px] text-center text-gray-400 mt-1.5">Authorized admin Google account only</p>
+      </div>
+
+      <div id="admin-login-error" class="hidden mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 text-center"></div>
+      <div id="admin-login-success" class="hidden mt-3 p-3 rounded-xl bg-green-50 border border-green-200 text-xs text-green-700 text-center"></div>
+
+      <!-- Recovery Drawer (toggle via Recovery options or double-click MP / Ctrl+Shift+R) -->
+      <div id="admin-recovery-drawer" class="hidden mt-5 pt-5 border-t border-purple-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-presi-pink">Account Recovery</p>
+          <div class="flex gap-1 text-[11px]">
+            <button type="button" id="rec-tab-email" onclick="switchRecoveryTab('email')" class="px-2.5 py-1 rounded-full bg-presi-pink text-white font-semibold">Email OTP</button>
+            <button type="button" id="rec-tab-key" onclick="switchRecoveryTab('key')" class="px-2.5 py-1 rounded-full bg-presi-blush text-presi-purple font-semibold">Secret Key</button>
+          </div>
+        </div>
+
+        <!-- Email Recovery -->
+        <form id="admin-email-recovery-form" onsubmit="recoverAdminViaEmail(event)" class="space-y-2.5">
+          <button type="button" onclick="requestAdminEmailOtp('recovery')" class="w-full py-2 rounded-xl border border-purple-200 text-presi-purple hover:bg-presi-blush text-xs font-semibold transition">
+            Send Recovery Code to Admin Email
+          </button>
+          <input id="admin-rec-otp" type="text" inputmode="numeric" maxlength="6" required placeholder="6-digit Email Recovery Code" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-xs font-mono" />
+          <input id="admin-rec-email-newpwd" type="password" minlength="6" required autocomplete="new-password" placeholder="New Admin Password (min 6 chars)" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-xs" />
+          <label class="flex items-center gap-2 text-[11px] text-gray-600 cursor-pointer">
+            <input id="admin-rec-email-reset2fa" type="checkbox" class="rounded text-presi-pink" />
+            <span>Also reset/disable lost 2FA authenticator</span>
+          </label>
+          <button type="submit" class="w-full py-2.5 rounded-full bg-presi-pink hover:bg-pink-600 text-white text-xs font-bold transition">Reset Password via Email</button>
+        </form>
+
+        <!-- Secret Key Recovery -->
+        <form id="admin-recovery-form" onsubmit="recoverAdminPassword(event)" class="hidden space-y-2.5">
+          <input id="admin-rec-key" type="password" required autocomplete="off" placeholder="Secret Recovery Key (ADMIN_RECOVERY_KEY)" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-xs" />
+          <input id="admin-rec-newpwd" type="password" minlength="6" required autocomplete="new-password" placeholder="New Admin Password (min 6 chars)" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-xs" />
+          <label class="flex items-center gap-2 text-[11px] text-gray-600 cursor-pointer">
+            <input id="admin-rec-key-reset2fa" type="checkbox" class="rounded text-presi-pink" />
+            <span>Also reset/disable lost 2FA authenticator</span>
+          </label>
+          <button type="submit" class="w-full py-2.5 rounded-full bg-presi-pink hover:bg-pink-600 text-white text-xs font-bold transition">Reset via Secret Key</button>
+        </form>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-gray-400 mt-6">
         <a href="/" class="text-presi-pink hover:underline">← Back to Store</a>
-      </p>
+        <button type="button" onclick="toggleAdminRecovery()" class="text-gray-500 hover:text-presi-purple underline underline-offset-2">Recovery options</button>
+      </div>
     </div>
   </div>
 
@@ -265,13 +369,55 @@
           <form onsubmit="changeAdminPassword(event)" class="bg-white p-6 rounded-3xl border border-purple-100 grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="sm:col-span-3">
               <h3 class="font-serif text-lg font-bold text-purple-950">Admin Password &amp; Security</h3>
-              <p class="text-xs text-gray-500 mt-0.5">Change your admin portal password anytime. Tip: double-click the MP badge on the login page (or press Ctrl+Shift+R) for secret recovery.</p>
+              <p class="text-xs text-gray-500 mt-0.5">Change your admin portal password anytime. You can also sign in via Google Allowlist or Email OTP.</p>
             </div>
             <div><label class="text-xs font-semibold">Current Password</label><input id="adm-cur-pwd" type="password" required class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
             <div><label class="text-xs font-semibold">New Password (min 6 chars)</label><input id="adm-new-pwd" type="password" minlength="6" required class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
             <div><label class="text-xs font-semibold">Confirm New Password</label><input id="adm-cnf-pwd" type="password" minlength="6" required class="w-full mt-1 px-4 py-2 rounded-xl border border-purple-200 text-sm" /></div>
             <div class="sm:col-span-3"><button type="submit" class="px-6 py-2.5 rounded-full bg-presi-pink hover:bg-pink-600 text-white text-xs font-semibold transition">Update Admin Password</button></div>
           </form>
+
+          <!-- Two-Factor Authentication & Backup Codes -->
+          <div class="bg-white p-6 rounded-3xl border border-purple-100 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-serif text-lg font-bold text-purple-950">Two-Factor Authentication (Authenticator App)</h3>
+                <p id="adm-2fa-status-text" class="text-xs text-gray-500 mt-0.5">Add a 6-digit Google Authenticator / Authy / 1Password code plus 8 backup recovery codes.</p>
+              </div>
+              <span id="adm-2fa-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-600">Checking...</span>
+            </div>
+
+            <div id="adm-2fa-setup-controls" class="flex flex-wrap gap-3">
+              <button type="button" id="adm-2fa-start-btn" onclick="startAdmin2faSetup()" class="px-5 py-2.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-semibold transition">
+                <i class="fa-solid fa-shield-halved mr-1.5"></i>Set Up 2FA Authenticator
+              </button>
+              <button type="button" id="adm-2fa-disable-btn" onclick="disableAdmin2fa()" class="hidden px-5 py-2.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold transition">
+                Disable 2FA
+              </button>
+            </div>
+
+            <div id="adm-2fa-qr-panel" class="hidden p-4 rounded-2xl bg-presi-blush grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+              <div class="text-center">
+                <img id="adm-2fa-qr-img" alt="2FA QR Code" class="mx-auto rounded-xl border border-purple-200 bg-white p-2 w-44 h-44" />
+                <p class="text-[11px] text-gray-600 mt-2">Manual Key: <code id="adm-2fa-secret" class="font-mono font-bold text-presi-purple select-all"></code></p>
+              </div>
+              <form onsubmit="confirmEnableAdmin2fa(event)" class="space-y-3">
+                <p class="text-xs text-purple-950 font-semibold">1. Scan the QR code with Google Authenticator, Authy, or 1Password.</p>
+                <p class="text-xs text-purple-950 font-semibold">2. Enter the 6-digit code below to activate:</p>
+                <input id="adm-2fa-setup-code" type="text" inputmode="numeric" maxlength="6" required placeholder="000000" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-center font-mono text-base tracking-widest bg-white" />
+                <button type="submit" class="w-full py-2.5 rounded-full bg-presi-pink hover:bg-pink-600 text-white text-xs font-bold transition">Verify &amp; Enable 2FA</button>
+              </form>
+            </div>
+
+            <div id="adm-backup-codes-box" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-bold text-amber-900"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Save Your Single-Use Backup Recovery Codes</p>
+                <button type="button" onclick="copyAdminBackupCodes()" class="px-3 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-semibold">Copy Codes</button>
+              </div>
+              <p class="text-[11px] text-amber-800">Store these safely. Each code can be used once if you lose your authenticator app.</p>
+              <div id="adm-backup-codes-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs text-center"></div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -406,6 +552,28 @@
       } catch {}
     }
 
+    function setLoginFeedback(errMsg = '', okMsg = '') {
+      const err = document.getElementById('admin-login-error');
+      const ok = document.getElementById('admin-login-success');
+      if (err) {
+        err.textContent = errMsg;
+        err.classList.toggle('hidden', !errMsg);
+      }
+      if (ok) {
+        ok.textContent = okMsg;
+        ok.classList.toggle('hidden', !okMsg);
+      }
+    }
+
+    async function completeAdminUnlock() {
+      window.state.adminUnlocked = true;
+      document.getElementById('admin-login-view').classList.add('hidden');
+      document.getElementById('admin-dashboard-view').classList.remove('hidden');
+      await hydrateAdminData();
+      await refreshAdminSecurityStatus();
+      renderAdminAll();
+    }
+
     window.toggleAdminPwdVisibility = function() {
       const inp = document.getElementById('admin-pin-input');
       const eye = document.getElementById('admin-pwd-eye');
@@ -415,8 +583,34 @@
       if (eye) eye.className = show ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
     };
 
+    window.switchAdminAuthMode = function(mode) {
+      setLoginFeedback();
+      const isPwd = mode === 'password';
+      document.getElementById('admin-login-form').classList.toggle('hidden', !isPwd);
+      document.getElementById('admin-otp-form').classList.toggle('hidden', isPwd);
+      document.getElementById('admin-2fa-form').classList.add('hidden');
+      document.getElementById('tab-btn-pwd').className = isPwd
+        ? 'py-2 rounded-xl text-xs font-bold bg-white text-presi-purple shadow-sm transition'
+        : 'py-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-presi-purple transition';
+      document.getElementById('tab-btn-otp').className = !isPwd
+        ? 'py-2 rounded-xl text-xs font-bold bg-white text-presi-purple shadow-sm transition'
+        : 'py-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-presi-purple transition';
+    };
+
     window.toggleAdminRecovery = function() {
-      document.getElementById('admin-recovery-form')?.classList.toggle('hidden');
+      document.getElementById('admin-recovery-drawer')?.classList.toggle('hidden');
+    };
+
+    window.switchRecoveryTab = function(tab) {
+      const isEmail = tab === 'email';
+      document.getElementById('admin-email-recovery-form').classList.toggle('hidden', !isEmail);
+      document.getElementById('admin-recovery-form').classList.toggle('hidden', isEmail);
+      document.getElementById('rec-tab-email').className = isEmail
+        ? 'px-2.5 py-1 rounded-full bg-presi-pink text-white font-semibold'
+        : 'px-2.5 py-1 rounded-full bg-presi-blush text-presi-purple font-semibold';
+      document.getElementById('rec-tab-key').className = !isEmail
+        ? 'px-2.5 py-1 rounded-full bg-presi-pink text-white font-semibold'
+        : 'px-2.5 py-1 rounded-full bg-presi-blush text-presi-purple font-semibold';
     };
 
     document.addEventListener('keydown', (e) => {
@@ -428,48 +622,124 @@
       }
     });
 
-    window.verifyAdminPin = async function() {
+    window.verifyAdminPin = async function(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
       const password = document.getElementById('admin-pin-input').value.trim();
-      const err = document.getElementById('admin-login-error');
-      err.classList.add('hidden');
+      const btn = document.getElementById('admin-login-submit-btn');
+      setLoginFeedback();
+      if (!password) {
+        setLoginFeedback('Please enter your admin password.');
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Unlocking...'; }
       try {
-        await adminApi('/api/auth/v1/admin-access-portal', {
+        const res = await adminApi('/api/auth/v1/admin-access-portal', {
           method: 'POST',
           body: JSON.stringify({ password }),
         });
-        window.state.adminUnlocked = true;
-        document.getElementById('admin-login-view').classList.add('hidden');
-        document.getElementById('admin-dashboard-view').classList.remove('hidden');
-        await hydrateAdminData();
-        renderAdminAll();
-      } catch (e) {
-        err.textContent = e.message || 'Invalid Admin password.';
-        err.classList.remove('hidden');
+        if (res.requires2fa) {
+          document.getElementById('admin-login-form').classList.add('hidden');
+          document.getElementById('admin-auth-tabs').classList.add('hidden');
+          document.getElementById('admin-2fa-form').classList.remove('hidden');
+          document.getElementById('admin-2fa-code').focus();
+          return;
+        }
+        await completeAdminUnlock();
+      } catch (err) {
+        setLoginFeedback(err.message || 'Invalid Admin password.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Unlock Portal'; }
+      }
+    };
+
+    window.verifyAdmin2faStep = async function(e) {
+      e.preventDefault();
+      setLoginFeedback();
+      const code = document.getElementById('admin-2fa-code').value.trim();
+      try {
+        await adminApi('/api/auth/v1/admin-verify-2fa', {
+          method: 'POST',
+          body: JSON.stringify({ code }),
+        });
+        document.getElementById('admin-2fa-form').reset();
+        await completeAdminUnlock();
+      } catch (ex) {
+        setLoginFeedback(ex.message || 'Invalid 2FA code.');
+      }
+    };
+
+    window.cancelAdmin2faStep = function() {
+      document.getElementById('admin-2fa-form').classList.add('hidden');
+      document.getElementById('admin-auth-tabs').classList.remove('hidden');
+      switchAdminAuthMode('password');
+    };
+
+    window.requestAdminEmailOtp = async function(purpose = 'login') {
+      setLoginFeedback();
+      try {
+        const res = await adminApi('/api/auth/admin-email-otp/request', {
+          method: 'POST',
+          body: JSON.stringify({ purpose }),
+        });
+        setLoginFeedback('', res.message || 'Verification code sent to admin email.');
+      } catch (ex) {
+        setLoginFeedback(ex.message || 'Could not send verification email.');
+      }
+    };
+
+    window.verifyAdminEmailOtpLogin = async function(e) {
+      e.preventDefault();
+      setLoginFeedback();
+      const code = document.getElementById('admin-otp-code').value.trim();
+      try {
+        await adminApi('/api/auth/admin-email-otp/verify', {
+          method: 'POST',
+          body: JSON.stringify({ code }),
+        });
+        e.target.reset();
+        await completeAdminUnlock();
+      } catch (ex) {
+        setLoginFeedback(ex.message || 'Invalid email verification code.');
+      }
+    };
+
+    window.recoverAdminViaEmail = async function(e) {
+      e.preventDefault();
+      setLoginFeedback();
+      const code = document.getElementById('admin-rec-otp').value.trim();
+      const newPassword = document.getElementById('admin-rec-email-newpwd').value.trim();
+      const reset2fa = document.getElementById('admin-rec-email-reset2fa').checked;
+      try {
+        const res = await adminApi('/api/auth/v1/admin-email-recovery', {
+          method: 'POST',
+          body: JSON.stringify({ code, newPassword, reset2fa }),
+        });
+        e.target.reset();
+        document.getElementById('admin-recovery-drawer').classList.add('hidden');
+        await completeAdminUnlock();
+        showToast(res.message || 'Admin password reset via email!', 'success');
+      } catch (ex) {
+        setLoginFeedback(ex.message || 'Email recovery failed.');
       }
     };
 
     window.recoverAdminPassword = async function(e) {
       e.preventDefault();
-      const err = document.getElementById('admin-login-error');
-      err.classList.add('hidden');
+      setLoginFeedback();
       const recoveryKey = document.getElementById('admin-rec-key').value.trim();
       const newPassword = document.getElementById('admin-rec-newpwd').value.trim();
+      const reset2fa = document.getElementById('admin-rec-key-reset2fa').checked;
       try {
-        await adminApi('/api/auth/v1/admin-recovery', {
+        const res = await adminApi('/api/auth/v1/admin-recovery', {
           method: 'POST',
-          body: JSON.stringify({ recoveryKey, newPassword }),
+          body: JSON.stringify({ recoveryKey, newPassword, reset2fa }),
         });
-        window.state.adminUnlocked = true;
         e.target.reset();
-        e.target.classList.add('hidden');
-        document.getElementById('admin-login-view').classList.add('hidden');
-        document.getElementById('admin-dashboard-view').classList.remove('hidden');
-        await hydrateAdminData();
-        renderAdminAll();
-        showToast('Admin password reset & portal unlocked!', 'success');
+        document.getElementById('admin-recovery-drawer').classList.add('hidden');
+        await completeAdminUnlock();
+        showToast(res.message || 'Admin password reset & portal unlocked!', 'success');
       } catch (ex) {
-        err.textContent = ex.message || 'Recovery failed.';
-        err.classList.remove('hidden');
+        setLoginFeedback(ex.message || 'Recovery failed.');
       }
     };
 
@@ -491,6 +761,130 @@
       }
     };
 
+    async function refreshAdminSecurityStatus() {
+      try {
+        const me = await adminApi('/api/auth/admin-me');
+        const badge = document.getElementById('adm-2fa-badge');
+        const startBtn = document.getElementById('adm-2fa-start-btn');
+        const disableBtn = document.getElementById('adm-2fa-disable-btn');
+        const statusTxt = document.getElementById('adm-2fa-status-text');
+        if (badge) {
+          badge.textContent = me.twoFactorEnabled ? '2FA Enabled' : '2FA Off';
+          badge.className = me.twoFactorEnabled
+            ? 'px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700'
+            : 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        }
+        if (statusTxt && me.twoFactorEnabled) {
+          statusTxt.textContent = `Authenticator 2FA is active. ${me.backupCodesRemaining || 0} single-use backup recovery codes remaining.`;
+        }
+        startBtn?.classList.toggle('hidden', Boolean(me.twoFactorEnabled));
+        disableBtn?.classList.toggle('hidden', !me.twoFactorEnabled);
+      } catch {}
+    }
+
+    let latestBackupCodes = [];
+    window.startAdmin2faSetup = async function() {
+      try {
+        const res = await adminApi('/api/admin/2fa/setup', { method: 'POST', body: '{}' });
+        document.getElementById('adm-2fa-secret').textContent = res.secret;
+        document.getElementById('adm-2fa-qr-img').src =
+          'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(res.otpauthUrl);
+        document.getElementById('adm-2fa-qr-panel').classList.remove('hidden');
+      } catch (ex) {
+        showToast(ex.message || 'Could not start 2FA setup.', 'warning');
+      }
+    };
+
+    window.confirmEnableAdmin2fa = async function(e) {
+      e.preventDefault();
+      const code = document.getElementById('adm-2fa-setup-code').value.trim();
+      try {
+        const res = await adminApi('/api/admin/2fa/verify-enable', {
+          method: 'POST',
+          body: JSON.stringify({ code }),
+        });
+        document.getElementById('adm-2fa-qr-panel').classList.add('hidden');
+        e.target.reset();
+        latestBackupCodes = res.backupCodes || [];
+        const grid = document.getElementById('adm-backup-codes-grid');
+        if (grid && latestBackupCodes.length) {
+          grid.innerHTML = latestBackupCodes
+            .map((c) => `<div class="bg-white px-2 py-1.5 rounded-lg border border-amber-200 font-bold text-amber-950">${c}</div>`)
+            .join('');
+          document.getElementById('adm-backup-codes-box').classList.remove('hidden');
+        }
+        await refreshAdminSecurityStatus();
+        showToast(res.message || '2FA Enabled!', 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Invalid 6-digit code.', 'warning');
+      }
+    };
+
+    window.copyAdminBackupCodes = async function() {
+      if (!latestBackupCodes.length) return;
+      try {
+        await navigator.clipboard.writeText(latestBackupCodes.join('\n'));
+        showToast('Backup codes copied to clipboard!', 'success');
+      } catch {
+        showToast('Select and copy the codes manually.', 'info');
+      }
+    };
+
+    window.disableAdmin2fa = async function() {
+      const currentPassword = prompt('Enter your current Admin Password to disable 2FA:');
+      if (!currentPassword) return;
+      try {
+        const res = await adminApi('/api/admin/2fa/disable', {
+          method: 'POST',
+          body: JSON.stringify({ currentPassword }),
+        });
+        document.getElementById('adm-backup-codes-box').classList.add('hidden');
+        await refreshAdminSecurityStatus();
+        showToast(res.message || '2FA disabled.', 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Could not disable 2FA.', 'warning');
+      }
+    };
+
+    function initAdminGoogleSignIn(clientId) {
+      if (!clientId) return;
+      const section = document.getElementById('admin-google-section');
+      const wrap = document.getElementById('admin-google-btn-wrap');
+      if (!section || !wrap) return;
+      section.classList.remove('hidden');
+      const tryRender = () => {
+        if (window.google?.accounts?.id) {
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: async (response) => {
+              setLoginFeedback();
+              try {
+                await adminApi('/api/auth/admin-google', {
+                  method: 'POST',
+                  body: JSON.stringify({ credential: response.credential }),
+                });
+                await completeAdminUnlock();
+              } catch (ex) {
+                setLoginFeedback(ex.message || 'Google Admin sign-in failed.');
+              }
+            },
+          });
+          wrap.innerHTML = '';
+          const btnWidth = Math.min(300, Math.max(200, (wrap.parentElement?.clientWidth || 300) - 8));
+          window.google.accounts.id.renderButton(wrap, {
+            theme: 'outline',
+            size: 'large',
+            shape: 'pill',
+            text: 'continue_with',
+            width: btnWidth,
+          });
+        } else {
+          setTimeout(tryRender, 250);
+        }
+      };
+      tryRender();
+    }
+
     window.lockAdminPortal = async function() {
       try { await adminApi('/api/auth/admin-logout', { method: 'POST', body: '{}' }); } catch {}
       window.state.adminUnlocked = false;
@@ -499,10 +893,21 @@
       document.getElementById('admin-pin-input').value = '';
     };
 
-    document.getElementById('admin-login-form')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      verifyAdminPin();
-    });
+    document.getElementById('admin-pin-input')?.addEventListener('input', () => setLoginFeedback());
+
+    window.renderAdminAll = function() {
+      const safe = (fn) => { try { fn(); } catch (err) { console.error(err); } };
+      safe(() => renderKPIs());
+      safe(() => checkLowStock());
+      safe(() => renderFinanceChart());
+      safe(() => renderProductSalesChart());
+      safe(() => renderProductSalesTable());
+      safe(() => window.renderAdminProducts());
+      safe(() => window.renderAdminCarousel());
+      safe(() => window.renderAdminOrders());
+      safe(() => window.renderAdminUsers());
+      safe(() => populateSettingsForm());
+    };
 
     // ==================== ADMIN DASHBOARD FUNCTIONS ====================
     function renderKPIs() {
@@ -877,12 +1282,13 @@
     (async () => {
       try {
         const res = await adminApi('/api/auth/admin-me');
+        if (res.adminEmailHint) {
+          const hint = document.getElementById('admin-otp-hint');
+          if (hint) hint.textContent = `We will send a 6-digit code to ${res.adminEmailHint}.`;
+        }
+        if (res.googleClientId) initAdminGoogleSignIn(res.googleClientId);
         if (res.admin) {
-          window.state.adminUnlocked = true;
-          document.getElementById('admin-login-view').classList.add('hidden');
-          document.getElementById('admin-dashboard-view').classList.remove('hidden');
-          await hydrateAdminData();
-          renderAdminAll();
+          await completeAdminUnlock();
         }
       } catch {}
     })();

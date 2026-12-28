@@ -176,6 +176,10 @@ app.use(
   })
 );
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 350, standardHeaders: 'draft-7', legacyHeaders: false }));
+app.get(['/admin', '/admin.html'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 const requireAdmin = (req, res, next) =>
@@ -857,7 +861,133 @@ app.get('/api/products/:id', (req, res) => {
   return product ? res.json(product) : res.status(404).json({ error: 'Not found' });
 });
 
-app.get('/api/auth/admin-me', (req, res) => res.json({ admin: Boolean(req.session.admin) }));
+function getAllowedAdminEmails() {
+  const raw = [env.ADMIN_EMAILS, env.ADMIN_EMAIL, env.SMTP_USER, env.ALERT_EMAIL]
+    .filter(Boolean)
+    .join(',');
+  return [...new Set(raw.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean))];
+}
+
+function getPrimaryAdminEmail() {
+  return (env.ADMIN_EMAIL || env.SMTP_USER || env.ALERT_EMAIL || '').trim();
+}
+
+function maskEmail(email) {
+  const s = String(email || '').trim();
+  const at = s.indexOf('@');
+  if (at <= 1) return s ? '***' + s.slice(at) : '';
+  return s[0] + '***' + s[at - 1] + s.slice(at);
+}
+
+// RFC 6238 TOTP (30s step, 6 digits, SHA-1) using Node crypto
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function base32Encode(buf) {
+  let bits = 0;
+  let value = 0;
+  let out = '';
+  for (const byte of buf) {
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      out += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) out += BASE32_ALPHABET[(value << (5 - bits)) & 31];
+  return out;
+}
+
+function base32Decode(str) {
+  const clean = String(str || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = 0;
+  let value = 0;
+  const bytes = [];
+  for (const ch of clean) {
+    const idx = BASE32_ALPHABET.indexOf(ch);
+    if (idx === -1) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(bytes);
+}
+
+function generateTotpSecret() {
+  return base32Encode(crypto.randomBytes(20));
+}
+
+function computeTotp(secret, stepOffset = 0) {
+  const key = base32Decode(secret);
+  const counter = Math.floor(Date.now() / 1000 / 30) + stepOffset;
+  const msg = Buffer.alloc(8);
+  msg.writeBigUInt64BE(BigInt(counter));
+  const hmac = crypto.createHmac('sha1', key).update(msg).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const code =
+    ((hmac[offset] & 0x7f) << 24) |
+    ((hmac[offset + 1] & 0xff) << 16) |
+    ((hmac[offset + 2] & 0xff) << 8) |
+    (hmac[offset + 3] & 0xff);
+  return String(code % 1000000).padStart(6, '0');
+}
+
+function verifyTotpCode(secret, inputCode) {
+  const clean = String(inputCode || '').replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(clean) || !secret) return false;
+  const providedBuf = Buffer.from(clean);
+  for (const offset of [-1, 0, 1]) {
+    const expectedBuf = Buffer.from(computeTotp(secret, offset));
+    if (crypto.timingSafeEqual(providedBuf, expectedBuf)) return true;
+  }
+  return false;
+}
+
+function hashRecoveryToken(val) {
+  return crypto.createHash('sha256').update(String(val || '')).digest('hex');
+}
+
+function generateBackupCodes(count = 8) {
+  const plain = [];
+  const hashed = [];
+  for (let i = 0; i < count; i++) {
+    const raw = crypto.randomBytes(4).toString('hex').toUpperCase();
+    const formatted = `MP-${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
+    plain.push(formatted);
+    hashed.push(hashRecoveryToken(formatted.replace(/[^A-Z0-9]/g, '')));
+  }
+  return { plain, hashed };
+}
+
+function consumeBackupCode(inputCode) {
+  const normalized = String(inputCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (normalized.length < 8 || !Array.isArray(store.adminAuth?.backupCodes)) return false;
+  const targetHash = hashRecoveryToken(normalized);
+  const idx = store.adminAuth.backupCodes.indexOf(targetHash);
+  if (idx === -1) return false;
+  store.adminAuth.backupCodes.splice(idx, 1);
+  persist();
+  return true;
+}
+
+let adminEmailOtpState = null; // { hash, expiresAt, attempts }
+
+app.get('/api/auth/admin-me', (req, res) => {
+  const isAdmin = Boolean(req.session.admin);
+  res.json({
+    admin: isAdmin,
+    googleClientId: GOOGLE_CLIENT_ID || null,
+    emailOtpReady: emailConfigured() && Boolean(getPrimaryAdminEmail()),
+    adminEmailHint: maskEmail(getPrimaryAdminEmail()),
+    adminEmail: isAdmin ? getPrimaryAdminEmail() : undefined,
+    twoFactorEnabled: Boolean(store.adminAuth?.totpEnabled),
+    backupCodesRemaining: isAdmin && Array.isArray(store.adminAuth?.backupCodes)
+      ? store.adminAuth.backupCodes.length
+      : 0,
+  });
+});
 
 async function verifyAdminSecret(input) {
   const candidate = String(input ?? '').trim();
@@ -871,14 +1001,156 @@ async function verifyAdminSecret(input) {
 }
 
 app.post('/api/auth/v1/admin-access-portal', authLimiter, async (req, res) => {
-  const { pin, password } = req.body || {};
+  const { pin, password, totpCode } = req.body || {};
   const secret = password ?? pin;
   if (!secret) return res.status(400).json({ error: 'Admin password is required.' });
-  if (await verifyAdminSecret(secret)) {
-    req.session.admin = true;
-    return res.json({ ok: true });
+  if (!(await verifyAdminSecret(secret))) {
+    return res.status(401).json({ error: 'Invalid Admin password.' });
   }
-  return res.status(401).json({ error: 'Invalid Admin password.' });
+  if (store.adminAuth?.totpEnabled && store.adminAuth?.totpSecret) {
+    const code = String(totpCode ?? '').trim();
+    if (!code) {
+      req.session.pendingAdmin2fa = Date.now() + 5 * 60 * 1000;
+      return res.json({ ok: false, requires2fa: true });
+    }
+    const valid2fa = verifyTotpCode(store.adminAuth.totpSecret, code) || consumeBackupCode(code);
+    if (!valid2fa) {
+      return res.status(401).json({ error: 'Invalid 2FA or backup recovery code.' });
+    }
+  }
+  delete req.session.pendingAdmin2fa;
+  req.session.admin = true;
+  return res.json({ ok: true });
+});
+
+app.post('/api/auth/v1/admin-verify-2fa', authLimiter, (req, res) => {
+  const exp = Number(req.session.pendingAdmin2fa || 0);
+  if (!exp || Date.now() > exp) {
+    return res.status(401).json({ error: '2FA session expired. Please enter your password again.' });
+  }
+  const code = String(req.body?.code ?? '').trim();
+  if (!code) return res.status(400).json({ error: 'Enter your 6-digit authenticator code or a backup code.' });
+  const valid = verifyTotpCode(store.adminAuth?.totpSecret, code) || consumeBackupCode(code);
+  if (!valid) {
+    return res.status(401).json({ error: 'Invalid 2FA or backup recovery code.' });
+  }
+  delete req.session.pendingAdmin2fa;
+  req.session.admin = true;
+  return res.json({ ok: true });
+});
+
+app.post('/api/auth/admin-google', authLimiter, async (req, res) => {
+  try {
+    if (!GOOGLE_CLIENT_ID) {
+      return res.status(503).json({ error: 'Google Sign-In is not configured on this server.' });
+    }
+    const credential = String(req.body?.credential ?? '').trim();
+    if (!credential) return res.status(400).json({ error: 'Missing Google sign-in token.' });
+
+    const verifyRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+    );
+    if (!verifyRes.ok) return res.status(401).json({ error: 'Invalid Google sign-in token.' });
+    const payload = await verifyRes.json();
+    const validIssuer = payload.iss === 'accounts.google.com' || payload.iss === 'https://accounts.google.com';
+    const verifiedEmail = payload.email_verified === true || payload.email_verified === 'true';
+    const notExpired = Number(payload.exp) * 1000 > Date.now();
+    if (payload.aud !== GOOGLE_CLIENT_ID || !validIssuer || !verifiedEmail || !notExpired) {
+      return res.status(401).json({ error: 'Google token verification failed.' });
+    }
+
+    const email = cleanText(payload.email, 200).toLowerCase();
+    const allowed = getAllowedAdminEmails();
+    if (!allowed.includes(email)) {
+      return res.status(403).json({ error: `Google account (${email}) is not authorized for Admin access.` });
+    }
+
+    delete req.session.pendingAdmin2fa;
+    req.session.admin = true;
+    return res.json({ ok: true, email });
+  } catch (e) {
+    console.error('Admin Google auth error:', e.message);
+    return res.status(500).json({ error: 'Google Admin sign-in failed.' });
+  }
+});
+
+app.post('/api/auth/admin-email-otp/request', resetLimiter, async (req, res) => {
+  try {
+    const to = getPrimaryAdminEmail();
+    if (!emailConfigured() || !to) {
+      return res.status(503).json({ error: 'SMTP email is not configured on this server.' });
+    }
+    const code = String(crypto.randomInt(100000, 999999));
+    adminEmailOtpState = {
+      hash: hashRecoveryToken(code),
+      expiresAt: Date.now() + 10 * 60 * 1000,
+      attempts: 0,
+    };
+    const purpose = req.body?.purpose === 'recovery' ? 'Admin Password & 2FA Recovery' : 'Admin Portal Sign-In';
+    await transporter.sendMail({
+      from: `"Maison Presi Security" <${env.SMTP_USER}>`,
+      to,
+      subject: `Maison Presi ${purpose} Code: ${code}`,
+      text: `Your Maison Presi ${purpose} verification code is: ${code}\n\nThis code expires in 10 minutes. If you did not request this, secure your admin account immediately.`,
+    });
+    return res.json({ ok: true, message: `6-digit verification code sent to ${maskEmail(to)}.` });
+  } catch (e) {
+    console.error('Admin OTP email error:', e.message);
+    return res.status(500).json({ error: 'Failed to send verification email.' });
+  }
+});
+
+function verifyAdminEmailOtp(codeInput) {
+  const clean = String(codeInput || '').replace(/\s+/g, '');
+  if (!adminEmailOtpState || Date.now() > adminEmailOtpState.expiresAt) {
+    return { ok: false, error: 'Verification code expired or not requested. Request a new code.' };
+  }
+  if (adminEmailOtpState.attempts >= 5) {
+    adminEmailOtpState = null;
+    return { ok: false, error: 'Too many incorrect attempts. Request a new code.' };
+  }
+  adminEmailOtpState.attempts += 1;
+  const a = Buffer.from(hashRecoveryToken(clean));
+  const b = Buffer.from(adminEmailOtpState.hash);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return { ok: false, error: 'Invalid 6-digit email verification code.' };
+  }
+  adminEmailOtpState = null;
+  return { ok: true };
+}
+
+app.post('/api/auth/admin-email-otp/verify', authLimiter, (req, res) => {
+  const check = verifyAdminEmailOtp(req.body?.code);
+  if (!check.ok) return res.status(401).json({ error: check.error });
+  delete req.session.pendingAdmin2fa;
+  req.session.admin = true;
+  return res.json({ ok: true });
+});
+
+app.post('/api/auth/v1/admin-email-recovery', resetLimiter, async (req, res) => {
+  try {
+    const check = verifyAdminEmailOtp(req.body?.code);
+    if (!check.ok) return res.status(401).json({ error: check.error });
+    const newPassword = String(req.body?.newPassword ?? '').trim();
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      return res.status(400).json({ error: 'New password must be between 6 and 128 characters.' });
+    }
+    const reset2fa = Boolean(req.body?.reset2fa);
+    store.adminAuth = {
+      ...(store.adminAuth || {}),
+      passwordHash: await bcrypt.hash(newPassword, 12),
+      totpEnabled: reset2fa ? false : Boolean(store.adminAuth?.totpEnabled),
+      totpSecret: reset2fa ? undefined : store.adminAuth?.totpSecret,
+      backupCodes: reset2fa ? [] : (store.adminAuth?.backupCodes || []),
+      updatedAt: new Date().toISOString(),
+    };
+    persist();
+    delete req.session.pendingAdmin2fa;
+    req.session.admin = true;
+    return res.json({ ok: true, message: 'Admin password reset via email and portal unlocked.' });
+  } catch (e) {
+    return res.status(500).json({ error: 'Could not complete email recovery.' });
+  }
 });
 
 app.post('/api/admin/change-password', requireAdmin, async (req, res) => {
@@ -895,6 +1167,7 @@ app.post('/api/admin/change-password', requireAdmin, async (req, res) => {
       return res.status(401).json({ error: 'Current admin password is incorrect.' });
     }
     store.adminAuth = {
+      ...(store.adminAuth || {}),
       passwordHash: await bcrypt.hash(newPassword, 12),
       updatedAt: new Date().toISOString(),
     };
@@ -903,6 +1176,51 @@ app.post('/api/admin/change-password', requireAdmin, async (req, res) => {
   } catch (e) {
     res.status(500).json({ error: 'Could not update admin password.' });
   }
+});
+
+app.post('/api/admin/2fa/setup', requireAdmin, (req, res) => {
+  const secret = generateTotpSecret();
+  const label = encodeURIComponent(`Maison Presi:${getPrimaryAdminEmail() || 'admin'}`);
+  const issuer = encodeURIComponent('Maison Presi');
+  const otpauthUrl = `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
+  req.session.pendingTotpSetupSecret = secret;
+  res.json({ ok: true, secret, otpauthUrl });
+});
+
+app.post('/api/admin/2fa/verify-enable', requireAdmin, (req, res) => {
+  const secret = req.session.pendingTotpSetupSecret;
+  if (!secret) return res.status(400).json({ error: 'Start 2FA setup first.' });
+  const code = String(req.body?.code ?? '').trim();
+  if (!verifyTotpCode(secret, code)) {
+    return res.status(401).json({ error: 'Invalid 6-digit authenticator code. Check your phone time and try again.' });
+  }
+  const { plain, hashed } = generateBackupCodes(8);
+  store.adminAuth = {
+    ...(store.adminAuth || {}),
+    totpEnabled: true,
+    totpSecret: secret,
+    backupCodes: hashed,
+    updatedAt: new Date().toISOString(),
+  };
+  delete req.session.pendingTotpSetupSecret;
+  persist();
+  res.json({ ok: true, backupCodes: plain, message: 'Two-Factor Authentication enabled!' });
+});
+
+app.post('/api/admin/2fa/disable', requireAdmin, async (req, res) => {
+  const currentPassword = String(req.body?.currentPassword ?? '');
+  if (!currentPassword || !(await verifyAdminSecret(currentPassword))) {
+    return res.status(401).json({ error: 'Enter your current admin password to disable 2FA.' });
+  }
+  store.adminAuth = {
+    ...(store.adminAuth || {}),
+    totpEnabled: false,
+    totpSecret: undefined,
+    backupCodes: [],
+    updatedAt: new Date().toISOString(),
+  };
+  persist();
+  res.json({ ok: true, message: 'Two-Factor Authentication disabled.' });
 });
 
 app.post('/api/auth/v1/admin-recovery', resetLimiter, async (req, res) => {
@@ -924,11 +1242,17 @@ app.post('/api/auth/v1/admin-recovery', resetLimiter, async (req, res) => {
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
       return res.status(401).json({ error: 'Invalid recovery key.' });
     }
+    const reset2fa = Boolean(req.body?.reset2fa);
     store.adminAuth = {
+      ...(store.adminAuth || {}),
       passwordHash: await bcrypt.hash(newPassword, 12),
+      totpEnabled: reset2fa ? false : Boolean(store.adminAuth?.totpEnabled),
+      totpSecret: reset2fa ? undefined : store.adminAuth?.totpSecret,
+      backupCodes: reset2fa ? [] : (store.adminAuth?.backupCodes || []),
       updatedAt: new Date().toISOString(),
     };
     persist();
+    delete req.session.pendingAdmin2fa;
     req.session.admin = true;
     res.json({ ok: true, message: 'Admin password reset and portal unlocked.' });
   } catch (e) {
@@ -938,6 +1262,7 @@ app.post('/api/auth/v1/admin-recovery', resetLimiter, async (req, res) => {
 
 app.post('/api/auth/admin-logout', (req, res) => {
   delete req.session.admin;
+  delete req.session.pendingAdmin2fa;
   res.json({ ok: true });
 });
 
@@ -1434,7 +1759,6 @@ app.use('/api', (err, req, res, next) => {
   if (err instanceof multer.MulterError) return res.status(400).json({ error: err.message });
   res.status(500).json({ error: 'Server error' });
 });
-app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 app.listen(Number(env.PORT || 3000), () => {
