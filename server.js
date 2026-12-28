@@ -355,6 +355,10 @@ app.use(
   })
 );
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 350, standardHeaders: 'draft-7', legacyHeaders: false }));
+app.get(['/', '/index.html'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
 app.get(['/admin', '/admin.html'], (req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
@@ -1091,6 +1095,7 @@ app.post('/api/auth/reset-password', resetLimiter, async (req, res) => {
 
 // ==================== PRODUCTS & ADMIN ====================
 app.get('/api/products', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   if (req.query.page !== undefined || req.query.limit !== undefined) {
     const page = Math.max(1, parseInt(String(req.query.page || '1'), 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '20'), 10) || 20));

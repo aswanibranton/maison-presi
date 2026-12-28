@@ -4399,20 +4399,41 @@
     checkPasswordResetTokenInUrl();
 
     // Hydrate live products, carousel slides, and custom categories from backend DB
-    (async () => {
+    async function syncStorefrontFromServer() {
       try {
         const [prods, car, cfg] = await Promise.all([
-          fetch('/api/products').then(r => r.ok ? r.json() : null).catch(() => null),
-          fetch('/api/carousel').then(r => r.ok ? r.json() : null).catch(() => null),
-          fetch('/api/settings').then(r => r.ok ? r.json() : null).catch(() => null),
+          fetch('/api/products', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
+          fetch('/api/carousel', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
+          fetch('/api/settings', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
         ]);
-        if (Array.isArray(prods) && prods.length) { window.state.products = prods; }
-        if (Array.isArray(car) && car.length) { window.state.carousel = car; window.state.carouselIndex = 0; renderCarousel(); }
-        if (cfg) { window.state.settings = { ...window.state.settings, ...cfg }; applySettingsToUI(); }
-        renderCategoryPills();
-        renderProducts();
+        let changed = false;
+        if (Array.isArray(prods) && prods.length) {
+          window.state.products = prods;
+          changed = true;
+        }
+        if (Array.isArray(car) && car.length) {
+          const prevJson = JSON.stringify(window.state.carousel || []);
+          const nextJson = JSON.stringify(car);
+          if (prevJson !== nextJson) {
+            window.state.carousel = car;
+            window.state.carouselIndex = 0;
+            renderCarousel();
+            changed = true;
+          }
+        }
+        if (cfg) {
+          window.state.settings = { ...window.state.settings, ...cfg };
+          applySettingsToUI();
+          changed = true;
+        }
+        if (changed) {
+          persist();
+          renderCategoryPills();
+          renderProducts();
+        }
       } catch {}
-    })();
+    }
+    syncStorefrontFromServer();
 
     // Live 1-second countdown ticker for product offer expiry timelines
     setInterval(() => {
@@ -4426,9 +4447,12 @@
       if (anyExpired) renderProducts();
     }, 1000);
 
-    // Keep carousel switching consistently when tab returns to foreground
+    // Sync latest admin products & keep carousel looping when tab returns to foreground
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && !carouselPaused) renderCarousel();
+      if (!document.hidden) {
+        syncStorefrontFromServer();
+        if (!carouselPaused) renderCarousel();
+      }
     });
 
     // Automatic client-side failure reporting to Admin System Health & Alerts
