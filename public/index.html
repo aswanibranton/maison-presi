@@ -71,6 +71,7 @@
     html.dark .border-purple-100, html.dark .border-purple-200 { border-color: #3D2454 !important; }
     html.dark input, html.dark select, html.dark textarea { background-color: #2A193A !important; color: #F5EEF8 !important; border-color: #4A2B66 !important; }
     .nav-active { color: #E0528A !important; font-weight: 700; }
+    .leaflet-control-attribution { display: none !important; }
 
     /* Compact Cards & Reduced Motion Preferences */
     body.mp-compact #home-products-grid,
@@ -3523,7 +3524,7 @@
       const markerLng = hasCustom ? initialLng : NAIROBI_CBD.lng;
 
       if (!chkMapInstance) {
-        chkMapInstance = L.map(el).setView([centerLat, centerLng], zoom);
+        chkMapInstance = L.map(el, { attributionControl: false }).setView([centerLat, centerLng], zoom);
         createRealMapLayers(chkMapInstance);
         L.circle([NAIROBI_CBD.lat, NAIROBI_CBD.lng], { radius: NAIROBI_METRO_RADIUS_KM * 1000, color: '#5B2182', fillOpacity: 0.08, weight: 1.5 }).addTo(chkMapInstance);
         chkMapMarker = L.marker([markerLat, markerLng], { draggable: true }).addTo(chkMapInstance);
@@ -3601,7 +3602,7 @@
       const markerLng = hasCustom ? initialLng : NAIROBI_CBD.lng;
 
       if (!accMapInstance) {
-        accMapInstance = L.map(el).setView([centerLat, centerLng], zoom);
+        accMapInstance = L.map(el, { attributionControl: false }).setView([centerLat, centerLng], zoom);
         createRealMapLayers(accMapInstance);
         L.circle([NAIROBI_CBD.lat, NAIROBI_CBD.lng], { radius: NAIROBI_METRO_RADIUS_KM * 1000, color: '#5B2182', fillOpacity: 0.08, weight: 1.5 }).addTo(accMapInstance);
         accMapMarker = L.marker([markerLat, markerLng], { draggable: true }).addTo(accMapInstance);
