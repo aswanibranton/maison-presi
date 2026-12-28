@@ -1958,7 +1958,7 @@
           <button type="button" onclick="searchCheckoutMap()" title="Locate on World Map" class="px-3 py-2 rounded-xl bg-presi-purple text-white text-xs font-semibold whitespace-nowrap"><i class="fa-solid fa-magnifying-glass-location"></i></button>
           <button type="button" onclick="useGpsForCheckout()" title="Use My GPS Location" class="px-3 py-2 rounded-xl bg-presi-blush text-presi-purple text-xs font-semibold whitespace-nowrap"><i class="fa-solid fa-location-crosshairs"></i></button>
         </div>
-        <div id="chk-map" class="w-full h-44 rounded-2xl border border-purple-200 overflow-hidden bg-presi-blush/40 z-0"></div>
+        <div id="chk-map" class="w-full h-52 rounded-2xl border border-purple-200 overflow-hidden bg-presi-blush/40 z-0"></div>
         <div id="chk-zone-banner" class="p-2.5 rounded-xl border text-xs bg-presi-blush/60 border-purple-200 text-purple-950">
           Click anywhere on the world map or enter a location to detect delivery fee (Nairobi Metro: KES 150 • Outside Nairobi: KES 500 Wholesale Only).
         </div>
@@ -3492,12 +3492,38 @@
       updateCartUI();
     }
 
+    function createRealMapLayers(map) {
+      const streetLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        subdomains: 'abcd',
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+      });
+      const esriStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: '&copy; Esri',
+      });
+      const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: '&copy; Esri World Imagery',
+      });
+      let fellBack = false;
+      streetLayer.on('tileerror', () => {
+        if (!fellBack) {
+          fellBack = true;
+          if (map.hasLayer(streetLayer)) map.removeLayer(streetLayer);
+          esriStreet.addTo(map);
+        }
+      });
+      streetLayer.addTo(map);
+      L.control.layers({ 'Street Map': streetLayer, 'Satellite': satelliteLayer }, null, { position: 'topright', collapsed: true }).addTo(map);
+    }
+
     function initCheckoutMap(initialLat = NAIROBI_CBD.lat, initialLng = NAIROBI_CBD.lng) {
       const el = document.getElementById('chk-map');
       if (!el || typeof L === 'undefined') return;
       if (!chkMapInstance) {
         chkMapInstance = L.map(el).setView([initialLat, initialLng], 10);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(chkMapInstance);
+        createRealMapLayers(chkMapInstance);
         L.circle([NAIROBI_CBD.lat, NAIROBI_CBD.lng], { radius: NAIROBI_METRO_RADIUS_KM * 1000, color: '#5B2182', fillOpacity: 0.06, weight: 1.5 }).addTo(chkMapInstance);
         chkMapMarker = L.marker([initialLat, initialLng], { draggable: true }).addTo(chkMapInstance);
         chkMapInstance.on('click', (e) => setCheckoutMapPoint(e.latlng.lat, e.latlng.lng));
@@ -3568,7 +3594,7 @@
       if (!el || typeof L === 'undefined') return;
       if (!accMapInstance) {
         accMapInstance = L.map(el).setView([initialLat, initialLng], 10);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(accMapInstance);
+        createRealMapLayers(accMapInstance);
         L.circle([NAIROBI_CBD.lat, NAIROBI_CBD.lng], { radius: NAIROBI_METRO_RADIUS_KM * 1000, color: '#5B2182', fillOpacity: 0.06, weight: 1.5 }).addTo(accMapInstance);
         accMapMarker = L.marker([initialLat, initialLng], { draggable: true }).addTo(accMapInstance);
         accMapInstance.on('click', (e) => setAccountMapPoint(e.latlng.lat, e.latlng.lng));
