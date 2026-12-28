@@ -210,11 +210,68 @@ async function sendAutomaticWhatsAppAlert(text) {
   }
 }
 
-async function reportSystemAlert({ severity = 'high', sector = 'system', title, detail = '', context = {}, force = false }) {
+async function sendSystemEmail({ to, subject, text }) {
+  if (!to) return 'not_configured';
+  if (env.RESEND_API_KEY) {
+    try {
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: env.RESEND_FROM || `Maison Presi <${env.SMTP_USER || 'onboarding@resend.dev'}>`,
+          to: [to],
+          subject,
+          text,
+        }),
+      });
+      if (r.ok) return 'sent';
+    } catch {}
+  }
+  if (env.EMAIL_WEBHOOK_URL) {
+    try {
+      const r = await fetch(env.EMAIL_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to, subject, text }),
+      });
+      if (r.ok) return 'sent';
+    } catch {}
+  }
+  if (!emailConfigured()) return 'not_configured';
+  try {
+    await transporter.sendMail({
+      from: `"Maison Presi Monitor" <${env.SMTP_USER}>`,
+      to,
+      subject,
+      text,
+    });
+    return 'sent';
+  } catch (e) {
+    console.error('Alert email failed:', e.message);
+    return `failed:${e.message}`;
+  }
+}
+
+async function reportSystemAlert({
+  severity = 'high',
+  sector = 'system',
+  title,
+  detail = '',
+  context = {},
+  reportedBy = '',
+  reportedByEmail = '',
+  reportedByUserId = '',
+  force = false,
+}) {
   const alertId = 'alt_' + crypto.randomUUID();
   const createdAt = new Date().toISOString();
   const cleanTitle = cleanText(title || 'System Alarm', 160);
   const cleanDetail = cleanText(detail || '', 800);
+  const actorLabel = cleanText(reportedBy || reportedByEmail || context?.email || 'Guest / System', 120);
+  const actorEmail = cleanText(reportedByEmail || context?.email || '', 200).toLowerCase();
 
   try {
     dbHandle.insertAlert({
@@ -228,6 +285,9 @@ async function reportSystemAlert({ severity = 'high', sector = 'system', title, 
       whatsappStatus: 'pending',
       resolved: false,
       createdAt,
+      reportedBy: actorLabel,
+      reportedByEmail: EMAIL_RE.test(actorEmail) ? actorEmail : '',
+      reportedByUserId: cleanText(reportedByUserId || '', 80),
     });
   } catch (e) {
     console.error('Failed to store system alert:', e.message);
@@ -246,27 +306,18 @@ async function reportSystemAlert({ severity = 'high', sector = 'system', title, 
   const contextStr = Object.keys(context || {}).length ? JSON.stringify(context, null, 2) : 'None';
   const plainBody =
     `MAISON PRESI SYSTEM ALARM [${String(severity).toUpperCase()}]\n` +
-    `Sector: ${sector}\n` +
+    `Section: ${sector}\n` +
+    `Reported Account: ${actorLabel}${actorEmail && !actorLabel.includes(actorEmail) ? ' (' + actorEmail + ')' : ''}\n` +
     `Issue: ${cleanTitle}\n` +
     `Details: ${cleanDetail}\n` +
     `Time: ${createdAt}\n` +
     `Context: ${contextStr}`;
 
-  let emailStatus = 'not_configured';
-  if (emailConfigured() && ALERT_TARGET_EMAIL) {
-    try {
-      await transporter.sendMail({
-        from: `"Maison Presi Monitor" <${env.SMTP_USER}>`,
-        to: ALERT_TARGET_EMAIL,
-        subject: `[${String(severity).toUpperCase()}] ${sector}: ${cleanTitle}`,
-        text: plainBody,
-      });
-      emailStatus = 'sent';
-    } catch (e) {
-      emailStatus = `failed:${e.message}`;
-      console.error('Alert email failed:', e.message);
-    }
-  }
+  const emailStatus = await sendSystemEmail({
+    to: ALERT_TARGET_EMAIL,
+    subject: `[${String(severity).toUpperCase()}] ${sector}: ${cleanTitle}`,
+    text: plainBody,
+  });
 
   const whatsappStatus = await sendAutomaticWhatsAppAlert(plainBody);
   try {
@@ -1621,11 +1672,65 @@ app.get('/api/admin/system-alerts', requireAdmin, (req, res) => {
   });
 });
 
-app.patch('/api/admin/system-alerts/:id/resolve', requireAdmin, (req, res) => {
-  const ok = dbHandle.resolveAlert(req.params.id);
+app.patch('/api/admin/system-alerts/:id/resolve', requireAdmin, async (req, res) => {
+  const alert = dbHandle.getAlertById(req.params.id);
+  if (!alert) return res.status(404).json({ error: 'Alert not found' });
+  dbHandle.resolveAlert(req.params.id);
+  recordAdminAudit('alert_resolved', req.params.id, `Resolved ${alert.sector}: ${alert.title}`);
+
+  let notifyEmailStatus = 'skipped';
+  let inAppNotified = false;
+  const targetEmail = (alert.reportedByEmail || '').trim().toLowerCase();
+  const notifMessage = `Your issue in "${alert.sector}" (${alert.title}) has been resolved by Maison Presi Support.`;
+
+  if (alert.reportedByUserId || EMAIL_RE.test(targetEmail)) {
+    store.userNotifications = Array.isArray(store.userNotifications) ? store.userNotifications : [];
+    store.userNotifications.unshift({
+      id: 'un_' + crypto.randomUUID(),
+      userId: alert.reportedByUserId || '',
+      email: targetEmail,
+      title: 'Issue Resolved — Maison Presi',
+      message: notifMessage,
+      sector: alert.sector,
+      read: false,
+      createdAt: new Date().toISOString(),
+    });
+    if (store.userNotifications.length > 300) store.userNotifications.length = 300;
+    persist();
+    inAppNotified = true;
+  }
+
+  if (EMAIL_RE.test(targetEmail)) {
+    notifyEmailStatus = await sendSystemEmail({
+      to: targetEmail,
+      subject: `Maison Presi: Your ${alert.sector} issue has been resolved`,
+      text: `Hello ${alert.reportedBy || 'Customer'},\n\n${notifMessage}\n\nIssue details: ${alert.detail}\n\nThank you for shopping with Maison Presi.`,
+    });
+  }
+
+  res.json({ ok: true, notifyEmailStatus, inAppNotified, targetEmail: targetEmail || null });
+});
+
+app.delete('/api/admin/system-alerts/:id', requireAdmin, (req, res) => {
+  const ok = dbHandle.deleteAlert(req.params.id);
   if (!ok) return res.status(404).json({ error: 'Alert not found' });
-  recordAdminAudit('alert_resolved', req.params.id, 'Marked system alert resolved');
+  recordAdminAudit('alert_deleted', req.params.id, 'Deleted alert record');
   res.json({ ok: true });
+});
+
+app.post('/api/admin/system-alerts/bulk-delete', requireAdmin, (req, res) => {
+  const { ids, mode } = req.body || {};
+  let deleted = 0;
+  if (mode === 'resolved') {
+    deleted = dbHandle.deleteResolvedAlerts();
+    recordAdminAudit('alerts_bulk_deleted', 'resolved', `Deleted ${deleted} resolved alert(s)`);
+  } else if (Array.isArray(ids) && ids.length) {
+    deleted = dbHandle.deleteAlerts(ids);
+    recordAdminAudit('alerts_bulk_deleted', `${deleted} selected`, `Deleted ${deleted} alert(s)`);
+  } else {
+    return res.status(400).json({ error: 'Provide alert IDs or mode="resolved".' });
+  }
+  res.json({ ok: true, deleted });
 });
 
 app.post('/api/admin/system-alerts/test', requireAdmin, async (req, res) => {
@@ -1634,6 +1739,8 @@ app.post('/api/admin/system-alerts/test', requireAdmin, async (req, res) => {
     sector: 'system-test',
     title: 'Admin Test Alarm',
     detail: 'Manual test triggered from Maison Presi Admin Portal to verify automatic Email & WhatsApp alerting.',
+    reportedBy: `Admin (${ALERT_TARGET_EMAIL})`,
+    reportedByEmail: ALERT_TARGET_EMAIL,
     context: { targetEmail: ALERT_TARGET_EMAIL, targetWhatsapp: ALERT_TARGET_WHATSAPP },
     force: true,
   });
@@ -1642,6 +1749,91 @@ app.post('/api/admin/system-alerts/test', requireAdmin, async (req, res) => {
 
 app.get('/api/admin/audit-logs', requireAdmin, (req, res) => {
   res.json(dbHandle.listAuditLogs(150));
+});
+
+app.delete('/api/admin/audit-logs/:id', requireAdmin, (req, res) => {
+  const ok = dbHandle.deleteAuditLog(req.params.id);
+  if (!ok) return res.status(404).json({ error: 'Audit log not found' });
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/audit-logs/bulk-delete', requireAdmin, (req, res) => {
+  const { ids, mode } = req.body || {};
+  const deleted = mode === 'all' ? dbHandle.deleteAllAuditLogs() : dbHandle.deleteAuditLogs(ids || []);
+  res.json({ ok: true, deleted });
+});
+
+app.delete('/api/admin/orders/:id', requireAdmin, (req, res) => {
+  const idx = store.orders.findIndex((o) => o.id === req.params.id);
+  if (idx < 0) return res.status(404).json({ error: 'Order not found' });
+  const [removed] = store.orders.splice(idx, 1);
+  persist();
+  recordAdminAudit('order_deleted', removed?.id || req.params.id, `Deleted order (${removed?.customer || 'Customer'})`);
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/orders/bulk-delete', requireAdmin, (req, res) => {
+  const ids = new Set(Array.isArray(req.body?.ids) ? req.body.ids.map(String) : []);
+  if (!ids.size) return res.status(400).json({ error: 'Select at least one order.' });
+  const before = store.orders.length;
+  store.orders = store.orders.filter((o) => !ids.has(String(o.id)));
+  const deleted = before - store.orders.length;
+  persist();
+  recordAdminAudit('orders_bulk_deleted', `${deleted} order(s)`, 'Bulk deleted orders');
+  res.json({ ok: true, deleted });
+});
+
+app.post('/api/admin/users/bulk-delete', requireAdmin, (req, res) => {
+  const ids = new Set(Array.isArray(req.body?.ids) ? req.body.ids.map(String) : []);
+  if (!ids.size) return res.status(400).json({ error: 'Select at least one user.' });
+  const before = store.users.length;
+  store.users = store.users.filter((u) => !ids.has(String(u.id)));
+  const deleted = before - store.users.length;
+  persist();
+  recordAdminAudit('users_bulk_deleted', `${deleted} user(s)`, 'Bulk deleted users');
+  res.json({ ok: true, deleted });
+});
+
+app.post('/api/admin/products/bulk-delete', requireAdmin, (req, res) => {
+  const ids = new Set(Array.isArray(req.body?.ids) ? req.body.ids.map(String) : []);
+  if (!ids.size) return res.status(400).json({ error: 'Select at least one product.' });
+  const before = store.products.length;
+  store.products = store.products.filter((p) => !ids.has(String(p.id)));
+  const deleted = before - store.products.length;
+  persist();
+  recordAdminAudit('products_bulk_deleted', `${deleted} product(s)`, 'Bulk deleted products');
+  res.json({ ok: true, deleted });
+});
+
+app.post('/api/admin/carousel/bulk-delete', requireAdmin, (req, res) => {
+  const ids = new Set(Array.isArray(req.body?.ids) ? req.body.ids.map(String) : []);
+  if (!ids.size) return res.status(400).json({ error: 'Select at least one slide.' });
+  const list = Array.isArray(store.carousel) ? store.carousel : [];
+  const before = list.length;
+  store.carousel = list.filter((s) => !ids.has(String(s.id)));
+  const deleted = before - store.carousel.length;
+  persist();
+  recordAdminAudit('carousel_bulk_deleted', `${deleted} slide(s)`, 'Bulk deleted carousel slides');
+  res.json({ ok: true, deleted });
+});
+
+app.get('/api/notifications', requireCustomer, (req, res) => {
+  const uid = req.session.customer.id;
+  const email = (req.session.customer.email || '').toLowerCase();
+  const list = (store.userNotifications || []).filter(
+    (n) => (n.userId && n.userId === uid) || (n.email && n.email.toLowerCase() === email)
+  );
+  res.json(list);
+});
+
+app.post('/api/notifications/read', requireCustomer, (req, res) => {
+  const uid = req.session.customer.id;
+  const email = (req.session.customer.email || '').toLowerCase();
+  (store.userNotifications || []).forEach((n) => {
+    if ((n.userId && n.userId === uid) || (n.email && n.email.toLowerCase() === email)) n.read = true;
+  });
+  persist();
+  res.json({ ok: true });
 });
 
 app.get('/api/admin/db-stats', requireAdmin, (req, res) => {
@@ -1655,11 +1847,15 @@ app.post('/api/telemetry/client-error', telemetryLimiter, (req, res) => {
   const detail = cleanText(req.body?.detail || '', 600);
   const url = cleanText(req.body?.url || '', 200);
   if (!title && !detail) return res.status(400).json({ error: 'Missing error details' });
+  const c = req.session?.customer;
   reportSystemAlert({
     severity: 'high',
     sector,
     title,
     detail,
+    reportedBy: c ? `${c.name} (${c.email})` : cleanText(req.body?.reportedBy || 'Storefront Visitor', 120),
+    reportedByEmail: c?.email || '',
+    reportedByUserId: c?.id || '',
     context: { url, ip: req.ip },
   }).catch(() => {});
   res.json({ ok: true });
@@ -1807,6 +2003,9 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
           sector: 'mpesa',
           title: 'M-Pesa STK Push Failed',
           detail: e.message,
+          reportedBy: order.customer || order.phone,
+          reportedByEmail: order.customerEmail || '',
+          reportedByUserId: order.userId || '',
           context: { orderId: order.id, phone: order.phone, total: order.total },
         }).catch(() => {});
         return res.status(502).json({ error: 'M-Pesa STK push failed: ' + e.message, orderId: order.id });
@@ -1825,11 +2024,15 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
       checkoutRequestId: order.checkoutRequestId,
     });
   } catch (e) {
+    const c = req.session?.customer;
     reportSystemAlert({
       severity: 'high',
       sector: 'checkout',
       title: 'Purchase Request Failed',
       detail: e.message,
+      reportedBy: c ? `${c.name} (${c.email})` : cleanText(req.body?.customer || req.body?.phone || 'Checkout Guest', 120),
+      reportedByEmail: c?.email || cleanText(req.body?.customerEmail || '', 200),
+      reportedByUserId: c?.id || '',
       context: { ip: req.ip, method: req.body?.method, phone: req.body?.phone },
     }).catch(() => {});
     res.status(400).json({ error: e.message });

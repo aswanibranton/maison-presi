@@ -324,6 +324,13 @@
               <button type="button" onclick="resetProductForm()" class="px-4 py-2 rounded-full bg-gray-100 text-gray-700 text-xs font-semibold">Clear</button>
             </div>
           </form>
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-purple-100 text-xs">
+            <label class="inline-flex items-center gap-2 font-semibold text-purple-950 cursor-pointer">
+              <input type="checkbox" onchange="toggleSelectAll('prod-chk', this.checked)" class="rounded text-presi-pink" />
+              <span>Select All Products</span>
+            </label>
+            <button type="button" onclick="bulkDeleteRecords('products', 'prod-chk')" class="px-3.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold transition">Delete Selected</button>
+          </div>
           <div id="admin-products-list" class="space-y-2"></div>
         </div>
 
@@ -344,16 +351,37 @@
             </div>
             <button type="submit" class="px-5 py-2 rounded-full bg-presi-pink text-white text-xs font-semibold">Add Slide</button>
           </form>
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-purple-100 text-xs">
+            <label class="inline-flex items-center gap-2 font-semibold text-purple-950 cursor-pointer">
+              <input type="checkbox" onchange="toggleSelectAll('car-chk', this.checked)" class="rounded text-presi-pink" />
+              <span>Select All Slides</span>
+            </label>
+            <button type="button" onclick="bulkDeleteRecords('carousel', 'car-chk')" class="px-3.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold transition">Delete Selected</button>
+          </div>
           <div id="admin-carousel-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </div>
 
         <!-- Orders -->
         <div id="admin-tab-orders" class="admin-panel hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-purple-100 text-xs">
+            <label class="inline-flex items-center gap-2 font-semibold text-purple-950 cursor-pointer">
+              <input type="checkbox" onchange="toggleSelectAll('ord-chk', this.checked)" class="rounded text-presi-pink" />
+              <span>Select All Orders</span>
+            </label>
+            <button type="button" onclick="bulkDeleteRecords('orders', 'ord-chk')" class="px-3.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold transition">Delete Selected Orders</button>
+          </div>
           <div id="admin-orders-list" class="space-y-3"></div>
         </div>
 
         <!-- Users -->
         <div id="admin-tab-users" class="admin-panel hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-purple-100 text-xs">
+            <label class="inline-flex items-center gap-2 font-semibold text-purple-950 cursor-pointer">
+              <input type="checkbox" onchange="toggleSelectAll('usr-chk', this.checked)" class="rounded text-presi-pink" />
+              <span>Select All Users</span>
+            </label>
+            <button type="button" onclick="bulkDeleteRecords('users', 'usr-chk')" class="px-3.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold transition">Delete Selected Users</button>
+          </div>
           <div id="admin-users-list" class="space-y-2"></div>
         </div>
 
@@ -378,15 +406,35 @@
           </div>
 
           <div class="bg-white p-6 rounded-3xl border border-purple-100 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="font-serif text-lg font-bold text-purple-950">Detected System Failures &amp; Security Alarms</h3>
-              <span class="text-xs text-gray-400">Auto-logged across Auth, Checkout, M-Pesa, Database &amp; Frontend</span>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-serif text-lg font-bold text-purple-950">Detected System Failures &amp; Security Alarms</h3>
+                <span class="text-xs text-gray-400">Shows reported account, section, description, and auto-dispatch status</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <label class="inline-flex items-center gap-1.5 font-semibold text-purple-950 cursor-pointer mr-1">
+                  <input type="checkbox" onchange="toggleSelectAll('alt-chk', this.checked)" class="rounded text-presi-pink" />
+                  <span>Select All</span>
+                </label>
+                <button type="button" onclick="bulkDeleteRecords('alerts', 'alt-chk')" class="px-3 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold">Delete Selected</button>
+                <button type="button" onclick="deleteAllResolvedAlerts()" class="px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold">Delete Resolved</button>
+              </div>
             </div>
+            <div id="admin-test-alarm-banner" class="hidden p-3 rounded-2xl border text-xs"></div>
             <div id="admin-alerts-list" class="space-y-2.5"></div>
           </div>
 
           <div class="bg-white p-6 rounded-3xl border border-purple-100 space-y-3">
-            <h3 class="font-serif text-lg font-bold text-purple-950">Admin Change History (Database Audit Log)</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-serif text-lg font-bold text-purple-950">Admin Change History (Database Audit Log)</h3>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <label class="inline-flex items-center gap-1.5 font-semibold text-purple-950 cursor-pointer mr-1">
+                  <input type="checkbox" onchange="toggleSelectAll('aud-chk', this.checked)" class="rounded text-presi-pink" />
+                  <span>Select All</span>
+                </label>
+                <button type="button" onclick="bulkDeleteRecords('audit', 'aud-chk')" class="px-3 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold">Delete Selected</button>
+              </div>
+            </div>
             <div id="admin-audit-logs-list" class="space-y-2 max-h-96 overflow-y-auto"></div>
           </div>
         </div>
@@ -1103,7 +1151,12 @@
     window.renderAdminProducts = function() {
       document.getElementById('admin-products-list').innerHTML = window.state.products.map(p => `
         <div class="bg-white p-3 rounded-2xl border border-purple-100 flex items-center justify-between gap-3 text-xs">
-          <div class="flex items-center gap-3 min-w-0"><img src="${p.image}" class="w-10 h-10 rounded-lg object-cover" /><span class="font-bold truncate">${p.name}</span><span class="text-gray-400">Stock: ${p.stock}</span><span class="text-xs text-gray-400">${p.wholesale ? 'Wholesale' : ''}</span></div>
+          <div class="flex items-center gap-3 min-w-0">
+            <input type="checkbox" class="prod-chk rounded text-presi-pink" value="${p.id}" />
+            <img src="${p.image}" class="w-10 h-10 rounded-lg object-cover" />
+            <span class="font-bold truncate">${p.name}</span>
+            <span class="text-gray-400">Stock: ${p.stock}</span>
+          </div>
           <div class="flex gap-2"><button onclick="editProductAdmin('${p.id}')" class="px-3 py-1 rounded-full bg-presi-blush text-presi-purple font-semibold">Edit</button><button onclick="deleteProductAdmin('${p.id}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Delete</button></div>
         </div>
       `).join('');
@@ -1179,8 +1232,11 @@
     // Carousel
     window.renderAdminCarousel = function() {
       document.getElementById('admin-carousel-list').innerHTML = window.state.carousel.map(c => `
-        <div class="bg-white p-3 rounded-2xl border border-purple-100 flex items-center justify-between text-xs">
-          <div><p class="font-bold text-purple-950">${c.title}</p><p class="text-gray-400 uppercase">${c.type}</p></div>
+        <div class="bg-white p-3 rounded-2xl border border-purple-100 flex items-center justify-between text-xs gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <input type="checkbox" class="car-chk rounded text-presi-pink" value="${c.id}" />
+            <div class="min-w-0"><p class="font-bold text-purple-950 truncate">${c.title}</p><p class="text-gray-400 uppercase">${c.type}</p></div>
+          </div>
           <button onclick="deleteCarouselSlide('${c.id}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Remove</button>
         </div>
       `).join('');
@@ -1241,7 +1297,10 @@
           const isPending = o.status === 'Pending Payment';
           const isPaid = o.status === 'Paid';
           html += `<div class="bg-white p-3 rounded-2xl border ${s.border} flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div class="min-w-0"><strong class="text-purple-950">${o.id}</strong> • ${o.customerName} • ${formatKES(o.total)} • ${o.method}</div>
+            <div class="flex items-center gap-2.5 min-w-0">
+              <input type="checkbox" class="ord-chk rounded text-presi-pink" value="${o.id}" />
+              <div class="min-w-0"><strong class="text-purple-950">${o.id}</strong> • ${o.customerName || o.customer || 'Customer'} • ${formatKES(o.total)} • ${o.method}</div>
+            </div>
             <div class="flex items-center gap-2 flex-wrap">`;
           if (isPending && o.method === 'WhatsApp') {
             html += `<button onclick="confirmWhatsAppPayment('${o.id}')" class="px-3 py-1 rounded-full bg-presi-purple text-white text-xs font-bold">Confirm Payment</button>`;
@@ -1258,6 +1317,7 @@
           } else {
             html += `<span class="px-2 py-0.5 rounded-full text-[10px] ${o.status === 'Delivered' ? 'text-emerald-600 bg-emerald-100' : 'text-red-600 bg-red-100'}">${o.status}</span>`;
           }
+          html += `<button onclick="deleteOrderAdmin('${o.id}')" class="px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold">Delete</button>`;
           html += `</div></div>`;
         });
         html += `</div></div>`;
@@ -1341,9 +1401,12 @@
         const lastLogin = u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : '—';
         return `
         <div class="bg-white p-3.5 rounded-2xl border border-purple-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div>
-            <div class="flex items-center gap-2"><strong>${u.name || 'User'}</strong> ${badge}</div>
-            <div class="text-gray-500 mt-0.5">${u.email}${u.phone ? ' • ' + u.phone : ''} • Joined ${joined} • Last login: ${lastLogin}</div>
+          <div class="flex items-start gap-2.5">
+            <input type="checkbox" class="usr-chk mt-1 rounded text-presi-pink" value="${u.id}" />
+            <div>
+              <div class="flex items-center gap-2"><strong>${u.name || 'User'}</strong> ${badge}</div>
+              <div class="text-gray-500 mt-0.5">${u.email}${u.phone ? ' • ' + u.phone : ''} • Joined ${joined} • Last login: ${lastLogin}</div>
+            </div>
           </div>
           <div class="flex items-center gap-2">
             <select onchange="updateUserRoleAdmin('${u.id}', this.value)" class="px-2.5 py-1 rounded-full border border-purple-200">
@@ -1431,20 +1494,25 @@
         } else {
           alertsEl.innerHTML = alerts.map(a => {
             const sevColor = a.severity === 'critical' ? 'bg-red-100 text-red-700' : a.severity === 'high' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-700';
-            const resBadge = a.resolved
-              ? '<span class="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold">Resolved</span>'
-              : `<button onclick="resolveSystemAlert('${a.id}')" class="px-3 py-1 rounded-full bg-presi-purple text-white text-[11px] font-semibold">Mark Resolved</button>`;
+            const reporter = a.reportedBy || a.reportedByEmail || 'Guest / System';
+            const actions = a.resolved
+              ? `<span class="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold">Resolved</span>
+                 <button onclick="deleteSystemAlert('${a.id}')" class="px-3 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-semibold">Delete</button>`
+              : `<button onclick="resolveSystemAlert('${a.id}')" class="px-3 py-1 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-[11px] font-semibold">Resolve &amp; Notify</button>
+                 <button onclick="deleteSystemAlert('${a.id}')" class="px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-semibold">Delete</button>`;
             return `
               <div class="p-3.5 rounded-2xl border ${a.resolved ? 'border-gray-200 bg-gray-50/60' : 'border-red-200 bg-red-50/40'} text-xs space-y-1.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <input type="checkbox" class="alt-chk rounded text-presi-pink" value="${a.id}" />
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${sevColor}">${a.severity}</span>
-                    <span class="px-2 py-0.5 rounded-full bg-purple-100 text-presi-purple text-[10px] font-bold">${a.sector}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-purple-100 text-presi-purple text-[10px] font-bold">Section: ${a.sector}</span>
                     <strong class="text-purple-950">${a.title}</strong>
                   </div>
-                  ${resBadge}
+                  <div class="flex items-center gap-1.5">${actions}</div>
                 </div>
-                <p class="text-gray-700">${a.detail || 'No additional detail.'}</p>
+                <p class="text-gray-700"><strong>Issue Description:</strong> ${a.detail || 'No additional detail.'}</p>
+                <p class="text-gray-600"><strong>Reported Account:</strong> ${reporter}${a.reportedByEmail && !String(reporter).includes(a.reportedByEmail) ? ' (' + a.reportedByEmail + ')' : ''}</p>
                 <div class="flex flex-wrap gap-3 text-[11px] text-gray-500">
                   <span>Time: ${new Date(a.createdAt).toLocaleString()}</span>
                   <span>Email: <strong>${a.emailStatus}</strong></span>
@@ -1463,11 +1531,80 @@
         } else {
           logsEl.innerHTML = logs.map(l => `
             <div class="p-2.5 rounded-xl bg-presi-blush/50 border border-purple-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div><strong class="text-presi-purple">${l.action}</strong> <span class="text-gray-700">${l.target}</span> — <span class="text-gray-500">${l.details}</span></div>
+              <div class="flex items-center gap-2">
+                <input type="checkbox" class="aud-chk rounded text-presi-pink" value="${l.id}" />
+                <div><strong class="text-presi-purple">${l.action}</strong> <span class="text-gray-700">${l.target}</span> — <span class="text-gray-500">${l.details}</span></div>
+              </div>
               <span class="text-[11px] text-gray-400">${new Date(l.createdAt).toLocaleString()}</span>
             </div>
           `).join('');
         }
+      }
+    };
+
+    window.toggleSelectAll = function(cls, checked) {
+      document.querySelectorAll('.' + cls).forEach((cb) => { cb.checked = Boolean(checked); });
+    };
+
+    window.deleteOrderAdmin = async function(id) {
+      if (!confirm(`Delete order ${id} permanently from the database?`)) return;
+      try {
+        await adminApi('/api/admin/orders/' + encodeURIComponent(id), { method: 'DELETE' });
+        window.state.orders = window.state.orders.filter(o => o.id !== id);
+        persist();
+        renderAdminOrders();
+        showToast('Order deleted from database.', 'info');
+      } catch (ex) {
+        showToast(ex.message || 'Could not delete order.', 'warning');
+      }
+    };
+
+    window.deleteSystemAlert = async function(id) {
+      try {
+        await adminApi('/api/admin/system-alerts/' + encodeURIComponent(id), { method: 'DELETE' });
+        await refreshSystemHealthAndLogs();
+        showToast('Alert deleted.', 'info');
+      } catch (ex) {
+        showToast(ex.message || 'Could not delete alert.', 'warning');
+      }
+    };
+
+    window.deleteAllResolvedAlerts = async function() {
+      if (!confirm('Delete all resolved alerts from the database?')) return;
+      try {
+        const res = await adminApi('/api/admin/system-alerts/bulk-delete', {
+          method: 'POST',
+          body: JSON.stringify({ mode: 'resolved' }),
+        });
+        await refreshSystemHealthAndLogs();
+        showToast(`Deleted ${res.deleted || 0} resolved alert(s).`, 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Could not delete resolved alerts.', 'warning');
+      }
+    };
+
+    window.bulkDeleteRecords = async function(kind, checkboxClass) {
+      const ids = [...document.querySelectorAll('.' + checkboxClass + ':checked')].map(el => el.value).filter(Boolean);
+      if (!ids.length) return showToast('Select at least one record first.', 'warning');
+      if (!confirm(`Delete ${ids.length} selected ${kind} record(s) permanently?`)) return;
+      const endpointMap = {
+        products: '/api/admin/products/bulk-delete',
+        carousel: '/api/admin/carousel/bulk-delete',
+        orders: '/api/admin/orders/bulk-delete',
+        users: '/api/admin/users/bulk-delete',
+        alerts: '/api/admin/system-alerts/bulk-delete',
+        audit: '/api/admin/audit-logs/bulk-delete',
+      };
+      try {
+        const res = await adminApi(endpointMap[kind], {
+          method: 'POST',
+          body: JSON.stringify({ ids }),
+        });
+        await hydrateAdminData();
+        renderAdminAll();
+        showToast(`Deleted ${res.deleted ?? ids.length} record(s).`, 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Bulk delete failed.', 'warning');
       }
     };
 
@@ -1479,19 +1616,33 @@
 
     window.resolveSystemAlert = async function(id) {
       try {
-        await adminApi('/api/admin/system-alerts/' + encodeURIComponent(id) + '/resolve', { method: 'PATCH', body: '{}' });
+        const res = await adminApi('/api/admin/system-alerts/' + encodeURIComponent(id) + '/resolve', { method: 'PATCH', body: '{}' });
         await refreshSystemHealthAndLogs();
-        showToast('Alert marked resolved.', 'success');
+        const notifyNote = res.targetEmail
+          ? `Notification (${res.notifyEmailStatus}${res.inAppNotified ? ' + in-app' : ''}) sent to ${res.targetEmail}.`
+          : 'Alert marked resolved.';
+        showToast(notifyNote, 'success');
       } catch (ex) {
         showToast(ex.message || 'Could not resolve alert.', 'warning');
       }
     };
 
     window.sendTestSystemAlert = async function() {
+      const banner = document.getElementById('admin-test-alarm-banner');
       try {
         const res = await adminApi('/api/admin/system-alerts/test', { method: 'POST', body: '{}' });
         await refreshSystemHealthAndLogs();
-        showToast(`Test alarm logged! Email: ${res.emailStatus}, WhatsApp: ${res.whatsappStatus}`, 'success');
+        if (banner) {
+          const emailOk = res.emailStatus === 'sent';
+          const waOk = res.whatsappStatus === 'sent';
+          banner.className = `p-3 rounded-2xl border text-xs ${emailOk && waOk ? 'bg-green-50 border-green-200 text-green-800' : 'bg-amber-50 border-amber-200 text-amber-900'}`;
+          banner.innerHTML =
+            `<strong>Test Alarm Result:</strong> Email -> <code>${res.emailStatus}</code> | WhatsApp -> <code>${res.whatsappStatus}</code>` +
+            (!emailOk ? `<br>Note: Your local network timed out connecting to Gmail SMTP (port 587/465). Set <code>RESEND_API_KEY</code> (HTTPS) in <code>.env</code> or test on Render.` : '') +
+            (!waOk && res.whatsappStatus === 'not_configured' ? `<br>WhatsApp auto-send requires <code>WHATSAPP_CALLMEBOT_APIKEY</code> or <code>WHATSAPP_CLOUD_TOKEN</code> + <code>WHATSAPP_PHONE_NUMBER_ID</code> in <code>.env</code>.` : '');
+          banner.classList.remove('hidden');
+        }
+        showToast(`Test alarm: Email=${res.emailStatus}, WhatsApp=${res.whatsappStatus}`, 'info');
       } catch (ex) {
         showToast(ex.message || 'Could not send test alert.', 'warning');
       }

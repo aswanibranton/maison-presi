@@ -100,6 +100,18 @@ export function initDatabase({ dataDir, jsonFile, sampleProducts, defaultSetting
     );
   `);
 
+  // Migrate/ensure new columns exist on system_alerts
+  const alertCols = db.prepare('PRAGMA table_info(system_alerts)').all().map((c) => c.name);
+  if (!alertCols.includes('reported_by')) {
+    db.exec("ALTER TABLE system_alerts ADD COLUMN reported_by TEXT NOT NULL DEFAULT ''");
+  }
+  if (!alertCols.includes('reported_by_email')) {
+    db.exec("ALTER TABLE system_alerts ADD COLUMN reported_by_email TEXT NOT NULL DEFAULT ''");
+  }
+  if (!alertCols.includes('reported_by_user_id')) {
+    db.exec("ALTER TABLE system_alerts ADD COLUMN reported_by_user_id TEXT NOT NULL DEFAULT ''");
+  }
+
   const countProducts = db.prepare('SELECT COUNT(*) AS c FROM products').get().c;
   const countUsers = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
   const countOrders = db.prepare('SELECT COUNT(*) AS c FROM orders').get().c;
@@ -152,8 +164,8 @@ export function initDatabase({ dataDir, jsonFile, sampleProducts, defaultSetting
 
   function insertAlert(alert) {
     db.prepare(
-      `INSERT INTO system_alerts (id, severity, sector, title, detail, context_json, email_status, whatsapp_status, resolved, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO system_alerts (id, severity, sector, title, detail, context_json, email_status, whatsapp_status, resolved, created_at, reported_by, reported_by_email, reported_by_user_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       alert.id,
       alert.severity,
@@ -164,7 +176,10 @@ export function initDatabase({ dataDir, jsonFile, sampleProducts, defaultSetting
       alert.emailStatus || 'pending',
       alert.whatsappStatus || 'pending',
       alert.resolved ? 1 : 0,
-      alert.createdAt
+      alert.createdAt,
+      String(alert.reportedBy || 'Guest / System'),
+      String(alert.reportedByEmail || ''),
+      String(alert.reportedByUserId || '')
     );
   }
 
@@ -176,16 +191,63 @@ export function initDatabase({ dataDir, jsonFile, sampleProducts, defaultSetting
     );
   }
 
+  function getAlertById(id) {
+    const row = db
+      .prepare(
+        `SELECT id, severity, sector, title, detail, context_json, email_status AS emailStatus,
+                whatsapp_status AS whatsappStatus, resolved, created_at AS createdAt,
+                reported_by AS reportedBy, reported_by_email AS reportedByEmail, reported_by_user_id AS reportedByUserId
+         FROM system_alerts WHERE id = ?`
+      )
+      .get(id);
+    if (!row) return null;
+    return { ...row, resolved: Boolean(row.resolved), context: safeJsonParse(row.context_json, {}) };
+  }
+
   function resolveAlert(id) {
     const info = db.prepare('UPDATE system_alerts SET resolved = 1 WHERE id = ?').run(id);
     return info.changes > 0;
+  }
+
+  function deleteAlert(id) {
+    const info = db.prepare('DELETE FROM system_alerts WHERE id = ?').run(id);
+    return info.changes > 0;
+  }
+
+  function deleteAlerts(ids = []) {
+    if (!Array.isArray(ids) || !ids.length) return 0;
+    const stmt = db.prepare('DELETE FROM system_alerts WHERE id = ?');
+    let count = 0;
+    for (const id of ids) count += stmt.run(String(id)).changes;
+    return count;
+  }
+
+  function deleteResolvedAlerts() {
+    return db.prepare('DELETE FROM system_alerts WHERE resolved = 1').run().changes;
+  }
+
+  function deleteAuditLog(id) {
+    return db.prepare('DELETE FROM admin_audit_logs WHERE id = ?').run(id).changes > 0;
+  }
+
+  function deleteAuditLogs(ids = []) {
+    if (!Array.isArray(ids) || !ids.length) return 0;
+    const stmt = db.prepare('DELETE FROM admin_audit_logs WHERE id = ?');
+    let count = 0;
+    for (const id of ids) count += stmt.run(String(id)).changes;
+    return count;
+  }
+
+  function deleteAllAuditLogs() {
+    return db.prepare('DELETE FROM admin_audit_logs').run().changes;
   }
 
   function listAlerts(limit = 150) {
     return db
       .prepare(
         `SELECT id, severity, sector, title, detail, context_json, email_status AS emailStatus,
-                whatsapp_status AS whatsappStatus, resolved, created_at AS createdAt
+                whatsapp_status AS whatsappStatus, resolved, created_at AS createdAt,
+                reported_by AS reportedBy, reported_by_email AS reportedByEmail, reported_by_user_id AS reportedByUserId
          FROM system_alerts ORDER BY created_at DESC LIMIT ?`
       )
       .all(limit)
@@ -217,7 +279,14 @@ export function initDatabase({ dataDir, jsonFile, sampleProducts, defaultSetting
     listAuditLogs,
     insertAlert,
     updateAlertDispatchStatus,
+    getAlertById,
     resolveAlert,
+    deleteAlert,
+    deleteAlerts,
+    deleteResolvedAlerts,
+    deleteAuditLog,
+    deleteAuditLogs,
+    deleteAllAuditLogs,
     listAlerts,
     getStats,
   };
@@ -254,6 +323,7 @@ function loadStoreFromDb(db, { sampleProducts, defaultSettings, defaultCarousel 
     carousel: carousel.length ? carousel : [...defaultCarousel],
     ratings: Array.isArray(kv.ratings) ? kv.ratings : [],
     resetTokens: Array.isArray(kv.resetTokens) ? kv.resetTokens : [],
+    userNotifications: Array.isArray(kv.userNotifications) ? kv.userNotifications : [],
     productSales: kv.productSales && typeof kv.productSales === 'object' ? kv.productSales : {},
     settings,
     adminAuth: kv.adminAuth || null,
@@ -357,6 +427,7 @@ function saveStoreToDb(db, store) {
     );
     insKv.run('ratings', JSON.stringify(store.ratings || []), now);
     insKv.run('resetTokens', JSON.stringify(store.resetTokens || []), now);
+    insKv.run('userNotifications', JSON.stringify(store.userNotifications || []), now);
     insKv.run('productSales', JSON.stringify(store.productSales || {}), now);
     insKv.run('adminAuth', JSON.stringify(store.adminAuth || null), now);
 
