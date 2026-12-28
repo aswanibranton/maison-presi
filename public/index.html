@@ -2003,7 +2003,10 @@
 
       <div class="mp-auth-card">
         <button type="button" onclick="closeModal('auth-modal')" aria-label="Close sign in" class="mp-auth-close">
-          <i class="fa-solid fa-xmark"></i>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
         </button>
 
         <!-- Left Branded Panel -->
@@ -3446,7 +3449,7 @@
 
       // Check Nairobi restriction for non-wholesale items
       const addressLower = address.toLowerCase();
-      const isNairobi = addressLower.includes('nairobi') || addressLower.includes('kilimani') || addressLower.includes('westlands') || addressLower.includes('karen') || addressLower.includes('langata') || addressLower.includes('embakasi') || addressLower.includes('kasarani') || addressLower.includes('dandora') || deliveryAddress.includes('ruaka') || deliveryAddress.includes('ruiru');
+      const isNairobi = addressLower.includes('nairobi') || addressLower.includes('kilimani') || addressLower.includes('westlands') || addressLower.includes('karen') || addressLower.includes('langata') || addressLower.includes('embakasi') || addressLower.includes('kasarani') || addressLower.includes('dandora') || addressLower.includes('ruaka') || addressLower.includes('ruiru');
       const hasNonWholesaleItems = window.state.cart.some(i => {
         const p = window.state.products.find(x => x.id === i.id);
         return p && !p.wholesale;
@@ -3501,12 +3504,12 @@
     };
     // ==================== API HELPER ====================
     let csrfToken = null;
-    async function getCsrfToken() {
-      if (csrfToken) return csrfToken;
+    async function getCsrfToken(forceRefresh = false) {
+      if (csrfToken && !forceRefresh) return csrfToken;
       try {
         const res = await fetch('/api/csrf-token', { credentials: 'same-origin' });
-        const data = await res.json();
-        csrfToken = data.csrfToken;
+        const data = await res.json().catch(() => ({}));
+        csrfToken = data.csrfToken || res.headers.get('x-csrf-token') || '';
         return csrfToken;
       } catch (e) {
         console.error('Failed to fetch CSRF token:', e);
@@ -3514,12 +3517,11 @@
       }
     }
 
-    const api = async (path, opts = {}) => {
+    const api = async (path, opts = {}, retryOnCsrf = true) => {
       const method = String(opts.method || 'GET').toUpperCase();
       const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
       const headers = { 'Content-Type': 'application/json', ...opts.headers };
 
-      // Add CSRF token for mutating requests
       if (isMutating) {
         const token = await getCsrfToken();
         if (token) headers['X-CSRF-Token'] = token;
@@ -3530,6 +3532,12 @@
         ...opts,
         headers,
       });
+      const headerToken = res.headers.get('x-csrf-token');
+      if (headerToken) csrfToken = headerToken;
+      if (res.status === 403 && isMutating && retryOnCsrf) {
+        await getCsrfToken(true);
+        return api(path, opts, false);
+      }
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
         throw new Error(e.error || 'Request failed');
