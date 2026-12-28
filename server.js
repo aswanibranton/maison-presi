@@ -137,13 +137,15 @@ const sampleProducts = [
   { id: 'p5', name: 'Noir Intense Pour Homme', category: 'Men', price: 5500, cost: 2800, stock: 10, size: '50 ml', image: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=800&q=80', description: 'Fresh black pepper and bergamot melting into deep leather and vetiver.' },
 ];
 
-const dbHandle = initDatabase({
+const dbHandle = await initDatabase({
+  databaseUrl: env.DATABASE_URL,
   dataDir: path.dirname(dataFile),
   jsonFile: dataFile,
   sampleProducts,
   defaultSettings,
   defaultCarousel: [],
 });
+console.log(`✅  Database initialized: ${dbHandle.engine.toUpperCase()} (persistent=${dbHandle.persistent})`);
 let store = dbHandle.store;
 
 function recordAdminAudit(action, target = '', details = '', actor = 'Admin') {
@@ -460,6 +462,13 @@ function validProduct(body = {}) {
   const base = cleanText(body.base, 160);
   const wholesale = Boolean(body.wholesale) || String(category).toLowerCase() === 'wholesale';
   const wholesaleQty = Number(body.wholesaleQty || 1);
+  const offerText = cleanText(body.offerText || '', 60);
+  const offerDiscount = Math.min(95, Math.max(0, Number(body.offerDiscount || 0) || 0));
+  const rawExp = String(body.offerExpiresAt || '').trim();
+  const offerExpiresAt = rawExp && Number.isFinite(new Date(rawExp).getTime()) ? new Date(rawExp).toISOString() : '';
+  const extraGroups = Array.isArray(body.extraGroups)
+    ? body.extraGroups.map((g) => cleanText(g, 50)).filter(Boolean)
+    : [];
 
   if (!name) throw new Error('Product name is required.');
   if (!category) throw new Error('Product category is required.');
@@ -467,7 +476,23 @@ function validProduct(body = {}) {
   if (!Number.isFinite(cost) || cost < 0) throw new Error('Cost must be 0 or greater.');
   if (!Number.isInteger(stock) || stock < 0) throw new Error('Stock must be a non-negative whole number.');
 
-  return { name, category, price, cost, stock, size, image, description, top, heart, base, wholesale, wholesaleQty };
+  return {
+    name, category, price, cost, stock, size, image, description,
+    top, heart, base, wholesale, wholesaleQty,
+    offerText, offerDiscount, offerExpiresAt, extraGroups,
+  };
+}
+
+function getEffectiveProductPrice(p) {
+  const basePrice = Number(p?.price || 0);
+  const disc = Number(p?.offerDiscount || 0);
+  if (disc > 0 && disc <= 95) {
+    const exp = p?.offerExpiresAt ? new Date(p.offerExpiresAt).getTime() : null;
+    if (!exp || exp > Date.now()) {
+      return Math.max(1, Math.round(basePrice * (1 - disc / 100)));
+    }
+  }
+  return basePrice;
 }
 
 function markOrderPaid(order, receipt = '', resultDesc = 'Success') {
@@ -498,6 +523,7 @@ const publicSettings = () => ({
   deliveryFee: Number(store.settings.deliveryFee ?? env.DELIVERY_FEE ?? 300),
   nairobiDeliveryFee: Number(store.settings.nairobiDeliveryFee ?? 150),
   outsideNairobiFee: Number(store.settings.outsideNairobiFee ?? 500),
+  customCategories: Array.isArray(store.settings.customCategories) ? store.settings.customCategories : [],
   mpesaReady: Boolean(
     DARAJA_CONSUMER_KEY && DARAJA_CONSUMER_SECRET && DARAJA_SHORTCODE && DARAJA_PASSKEY && DARAJA_CALLBACK_TOKEN
   ),
@@ -575,10 +601,25 @@ async function sendPasswordResetEmail(toEmail, userName, resetUrl) {
   return true;
 }
 
+function getMpesaCallbackUrl() {
+  const baseCallbackUrl = (env.SITE_URL || '').replace(/\/$/, '');
+  return DARAJA_CALLBACK_URL || (baseCallbackUrl && DARAJA_CALLBACK_TOKEN ? `${baseCallbackUrl}/api/mpesa/callback/${DARAJA_CALLBACK_TOKEN}` : '');
+}
+
 // Health, CSRF & Public Settings
-app.get('/health', (req, res) =>
-  res.json({ ok: true, env: DARAJA_ENV, tillNumber: DARAJA_TILL_NUMBER, configured: missing.length === 0 && darajaMissing.length === 0 })
-);
+app.get(['/health', '/api/health'], (req, res) => {
+  const callbackUrl = getMpesaCallbackUrl();
+  res.json({
+    ok: true,
+    env: DARAJA_ENV,
+    tillNumber: DARAJA_TILL_NUMBER,
+    configured: missing.length === 0 && darajaMissing.length === 0,
+    dbEngine: dbHandle.engine,
+    persistentDb: dbHandle.persistent,
+    imageStorage: env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_UPLOAD_PRESET ? 'cloudinary' : 'database',
+    callbackHttpsReady: callbackUrl.startsWith('https://'),
+  });
+});
 app.get('/api/csrf-token', (req, res) => {
   res.json({ csrfToken: req.session.csrfToken });
 });
@@ -1665,7 +1706,7 @@ app.get('/api/admin/ratings', requireAdmin, (req, res) => res.json(store.ratings
 app.get('/api/admin/low-stock', requireAdmin, (req, res) => res.json(checkLowStock()));
 
 app.post('/api/admin/settings', requireAdmin, (req, res) => {
-  const allowed = ['whatsapp', 'mpesaTill', 'till', 'instagram', 'facebook', 'tiktok', 'email', 'announcement', 'deliveryFee', 'nairobiDeliveryFee', 'outsideNairobiFee'];
+  const allowed = ['whatsapp', 'mpesaTill', 'till', 'instagram', 'facebook', 'tiktok', 'email', 'announcement', 'deliveryFee', 'nairobiDeliveryFee', 'outsideNairobiFee', 'customCategories'];
   allowed.forEach((k) => {
     if (req.body[k] !== undefined) {
       if (k === 'till') store.settings.mpesaTill = req.body[k];
@@ -1675,6 +1716,28 @@ app.post('/api/admin/settings', requireAdmin, (req, res) => {
   persist();
   recordAdminAudit('settings_updated', 'store-settings', 'Updated store settings & delivery fees');
   res.json(store.settings);
+});
+
+app.post('/api/admin/categories', requireAdmin, (req, res) => {
+  const name = cleanText(req.body?.name || '', 50);
+  if (!name || name.length < 2) return res.status(400).json({ error: 'Enter a group/category name (min 2 chars).' });
+  const list = Array.isArray(store.settings.customCategories) ? store.settings.customCategories : [];
+  if (!list.some((c) => c.toLowerCase() === name.toLowerCase())) {
+    list.push(name);
+    store.settings.customCategories = list;
+    persist();
+    recordAdminAudit('category_added', name, 'Added custom item group');
+  }
+  res.json({ ok: true, customCategories: store.settings.customCategories });
+});
+
+app.delete('/api/admin/categories/:name', requireAdmin, (req, res) => {
+  const target = cleanText(decodeURIComponent(req.params.name || ''), 50).toLowerCase();
+  const list = Array.isArray(store.settings.customCategories) ? store.settings.customCategories : [];
+  store.settings.customCategories = list.filter((c) => c.toLowerCase() !== target);
+  persist();
+  recordAdminAudit('category_deleted', target, 'Removed custom item group');
+  res.json({ ok: true, customCategories: store.settings.customCategories });
 });
 
 app.get('/api/admin/system-alerts', requireAdmin, (req, res) => {
@@ -1854,7 +1917,13 @@ app.post('/api/notifications/read', requireCustomer, (req, res) => {
 });
 
 app.get('/api/admin/db-stats', requireAdmin, (req, res) => {
-  res.json(dbHandle.getStats());
+  const callbackUrl = getMpesaCallbackUrl();
+  res.json({
+    ...dbHandle.getStats(),
+    imageStorage: env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_UPLOAD_PRESET ? 'cloudinary' : 'database',
+    callbackUrl: callbackUrl ? callbackUrl.replace(DARAJA_CALLBACK_TOKEN || '', '***') : null,
+    callbackHttpsReady: callbackUrl.startsWith('https://'),
+  });
 });
 
 const telemetryLimiter = rateLimit({ windowMs: 5 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
@@ -1879,17 +1948,54 @@ app.post('/api/telemetry/client-error', telemetryLimiter, (req, res) => {
 });
 
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: uploads,
-    filename: (req, file, cb) =>
-      cb(null, crypto.randomUUID() + '.' + (file.mimetype === 'image/png' ? 'png' : file.mimetype === 'image/webp' ? 'webp' : 'jpg')),
-  }),
-  limits: { fileSize: 3 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => cb(null, ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)),
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 4 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => cb(null, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.mimetype)),
 });
-app.post('/api/admin/upload', requireAdmin, upload.single('image'), (req, res) =>
-  req.file ? res.json({ url: '/uploads/' + req.file.filename }) : res.status(400).json({ error: 'Upload JPEG, PNG or WEBP under 3MB.' })
-);
+
+app.post('/api/admin/upload', requireAdmin, upload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'Upload JPEG, PNG, WEBP, or GIF under 4MB.' });
+
+    // 1. Upload to Cloudinary if configured (survives any Render restart/redeploy)
+    if (env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_UPLOAD_PRESET) {
+      const form = new FormData();
+      form.append('file', new Blob([req.file.buffer], { type: req.file.mimetype }), req.file.originalname || 'upload.jpg');
+      form.append('upload_preset', env.CLOUDINARY_UPLOAD_PRESET);
+      const cr = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(env.CLOUDINARY_CLOUD_NAME)}/image/upload`, {
+        method: 'POST',
+        body: form,
+      });
+      const cdata = await cr.json().catch(() => ({}));
+      if (cr.ok && cdata.secure_url) {
+        recordAdminAudit('media_uploaded', cdata.secure_url, 'Uploaded image to Cloudinary');
+        return res.json({ url: cdata.secure_url, storage: 'cloudinary' });
+      }
+    }
+
+    // 2. Persistent database fallback (PostgreSQL/SQLite uploaded_media table)
+    const ext = req.file.mimetype === 'image/png' ? 'png' : req.file.mimetype === 'image/webp' ? 'webp' : req.file.mimetype === 'image/gif' ? 'gif' : 'jpg';
+    const mediaId = `${crypto.randomUUID()}.${ext}`;
+    await dbHandle.saveMedia({ id: mediaId, mimeType: req.file.mimetype, buffer: req.file.buffer });
+    const url = `/api/media/${mediaId}`;
+    recordAdminAudit('media_uploaded', url, `Saved image in ${dbHandle.engine} database`);
+    return res.json({ url, storage: dbHandle.engine });
+  } catch (e) {
+    return res.status(500).json({ error: 'Image upload failed: ' + e.message });
+  }
+});
+
+app.get('/api/media/:id', async (req, res) => {
+  try {
+    const item = await dbHandle.getMedia(req.params.id);
+    if (!item) return res.status(404).send('Not found');
+    res.setHeader('Content-Type', item.mimeType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(item.buffer);
+  } catch {
+    res.status(500).send('Error loading media');
+  }
+});
 
 // ==================== WORLD MAP GEOSPATIAL & DELIVERY ZONE ANALYZER ====================
 const NAIROBI_CBD = { lat: -1.286389, lng: 36.817223 };
@@ -2010,7 +2116,8 @@ async function orderFromBody(body, customer) {
       throw Error(`Invalid quantity for ${p.name} (available: ${p.stock}).`);
     }
     resolvedProducts.push(p);
-    return { id: p.id, name: p.name, qty, price: p.price, wholesale: isWholesaleProduct(p) };
+    const unitPrice = getEffectiveProductPrice(p);
+    return { id: p.id, name: p.name, qty, price: unitPrice, wholesale: isWholesaleProduct(p) };
   });
 
   const zone = await resolveAndAnalyzeLocation({
@@ -2122,7 +2229,9 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
         const details = await mpesaStkPush(order);
         order.checkoutRequestId = details.CheckoutRequestID;
         order.paymentStatus = 'pending';
-        transactions.set(details.CheckoutRequestID, { status: 'PENDING', createdAt: Date.now(), orderId: order.id });
+        const txRecord = { checkoutRequestId: details.CheckoutRequestID, status: 'PENDING', createdAt: Date.now(), orderId: order.id, amount: order.total };
+        transactions.set(details.CheckoutRequestID, txRecord);
+        dbHandle.upsertMpesaTx(txRecord);
         persist();
       } catch (e) {
         order.paymentStatus = 'error';
@@ -2175,8 +2284,7 @@ async function mpesaStkPush(order) {
   const token = await getDarajaAccessToken();
   const timestamp = getDarajaTimestamp();
   const password = Buffer.from(`${DARAJA_SHORTCODE}${DARAJA_PASSKEY}${timestamp}`).toString('base64');
-  const baseCallbackUrl = (env.SITE_URL || '').replace(/\/$/, '');
-  const callback = DARAJA_CALLBACK_URL || (baseCallbackUrl ? `${baseCallbackUrl}/api/mpesa/callback/${DARAJA_CALLBACK_TOKEN}` : '');
+  const callback = getMpesaCallbackUrl();
   if (!callback || !/^https?:\/\//.test(callback)) throw Error('M-Pesa callback URL is not configured.');
   if (!callback.startsWith('https://') && DARAJA_ENV !== 'sandbox') throw Error('Production requires HTTPS SITE_URL.');
   const payload = {
@@ -2292,6 +2400,17 @@ app.post('/api/mpesa/callback/:token', (req, res) => {
     tx.ResultDesc = cleanText(cb.ResultDesc, 200);
     if (receipt) tx.receipt = receipt;
     if (paidAmount) tx.amount = paidAmount;
+    dbHandle.upsertMpesaTx({ checkoutRequestId: cb.CheckoutRequestID, ...tx });
+  } else {
+    dbHandle.upsertMpesaTx({
+      checkoutRequestId: cb.CheckoutRequestID,
+      orderId: order?.id || '',
+      status: cb.ResultCode === 0 ? 'PAID' : 'FAILED',
+      ResultCode: cb.ResultCode,
+      ResultDesc: cleanText(cb.ResultDesc, 200),
+      receipt,
+      amount: paidAmount,
+    });
   }
 
   res.json({ ResultCode: 0, ResultDesc: 'Accepted' });
@@ -2299,7 +2418,7 @@ app.post('/api/mpesa/callback/:token', (req, res) => {
 
 app.get('/api/mpesa/status/:checkoutRequestId', async (req, res) => {
   const id = req.params.checkoutRequestId;
-  const tx = transactions.get(id);
+  const tx = transactions.get(id) || (await dbHandle.getMpesaTx(id));
   const order = store.orders.find((o) => o.checkoutRequestId === id);
 
   if (tx && (tx.status === 'PAID' || tx.status === 'FAILED' || tx.status === 'AMOUNT_MISMATCH')) {
@@ -2332,8 +2451,9 @@ app.get('/api/mpesa/status/:checkoutRequestId', async (req, res) => {
     const data = await r.json();
     if (String(data.ResultCode) === '0') {
       if (order) markOrderPaid(order, order.mpesaReceipt || '', data.ResultDesc);
-      const updated = { ...(tx || {}), status: 'PAID', ResultCode: 0, ResultDesc: data.ResultDesc };
+      const updated = { ...(tx || {}), checkoutRequestId: id, orderId: order?.id || '', status: 'PAID', ResultCode: 0, ResultDesc: data.ResultDesc };
       transactions.set(id, updated);
+      dbHandle.upsertMpesaTx(updated);
       return res.json(updated);
     }
     if (data.ResultCode !== undefined && String(data.ResultCode) !== '0') {
@@ -2342,8 +2462,9 @@ app.get('/api/mpesa/status/:checkoutRequestId', async (req, res) => {
         order.mpesaResult = cleanText(data.ResultDesc, 200);
         persist();
       }
-      const updated = { ...(tx || {}), status: 'FAILED', ResultCode: data.ResultCode, ResultDesc: data.ResultDesc };
+      const updated = { ...(tx || {}), checkoutRequestId: id, orderId: order?.id || '', status: 'FAILED', ResultCode: data.ResultCode, ResultDesc: data.ResultDesc };
       transactions.set(id, updated);
+      dbHandle.upsertMpesaTx(updated);
       return res.json(updated);
     }
   } catch {}

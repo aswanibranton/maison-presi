@@ -297,6 +297,21 @@
 
         <!-- Products -->
         <div id="admin-tab-products" class="admin-panel hidden space-y-5">
+          <!-- Custom Item Groups Manager -->
+          <div class="bg-white p-5 rounded-3xl border border-purple-100 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-serif text-base font-bold text-purple-950">Storefront Item Groups / Offer Categories</h3>
+                <p class="text-xs text-gray-500">Add custom groups (e.g. <strong>50% Off</strong>, <strong>Flash Deals</strong>) to appear in the Shop filter tabs.</p>
+              </div>
+              <form onsubmit="addCustomCategoryAdmin(event)" class="flex gap-2">
+                <input id="new-group-name" required placeholder="e.g. 50% Off" class="px-3.5 py-1.5 rounded-full border border-purple-200 text-xs" />
+                <button type="submit" class="px-4 py-1.5 rounded-full bg-presi-pink hover:bg-pink-600 text-white text-xs font-semibold">Add Group</button>
+              </form>
+            </div>
+            <div id="admin-custom-groups-list" class="flex flex-wrap gap-2"></div>
+          </div>
+
           <form onsubmit="saveProductFromAdmin(event)" class="bg-white p-6 rounded-3xl border border-purple-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <input type="hidden" id="prod-edit-id" />
             <input id="prod-name" required placeholder="Product Name" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
@@ -317,6 +332,16 @@
               <label class="px-3 py-2 rounded-xl bg-presi-blush text-presi-purple text-xs font-semibold cursor-pointer flex items-center">
                 Upload <input type="file" accept="image/*" onchange="handleImageFileUpload(event, 'prod-image')" class="hidden" />
               </label>
+            </div>
+            <input id="prod-offer-text" placeholder="Offer Banner (e.g. 50% OFF)" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+            <input id="prod-offer-discount" type="number" min="0" max="95" placeholder="Discount % (e.g. 50)" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
+            <div>
+              <label class="text-[11px] font-semibold text-gray-500 block mb-0.5">Offer Expiry Timeline</label>
+              <input id="prod-offer-expires" type="datetime-local" class="w-full px-3 py-1.5 rounded-xl border border-purple-200 text-xs" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="text-[11px] font-semibold text-gray-500 block mb-1">Assign to Extra Item Groups (optional)</label>
+              <div id="prod-extra-groups-wrap" class="flex flex-wrap gap-2 text-xs"></div>
             </div>
             <textarea id="prod-desc" rows="2" placeholder="Description &amp; scent notes" class="sm:col-span-2 lg:col-span-3 px-4 py-2 rounded-xl border border-purple-200 text-sm"></textarea>
             <div class="sm:col-span-2 lg:col-span-3 flex gap-2">
@@ -1147,23 +1172,95 @@
       if (tab === 'alerts') window.renderSystemHealthAndAlerts();
     };
 
-    // Products
+    // Products & Custom Item Groups
+    window.renderCustomCategoriesAdmin = function() {
+      const groups = Array.isArray(window.state.settings.customCategories) ? window.state.settings.customCategories : [];
+      const listEl = document.getElementById('admin-custom-groups-list');
+      if (listEl) {
+        listEl.innerHTML = groups.length
+          ? groups.map(g => `
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-presi-blush border border-purple-200 text-xs font-semibold text-presi-purple">
+                ${g}
+                <button type="button" onclick="deleteCustomCategoryAdmin('${encodeURIComponent(g)}')" class="text-red-500 hover:text-red-700 font-bold">&times;</button>
+              </span>
+            `).join('')
+          : '<span class="text-xs text-gray-400">No custom groups added yet (e.g. "50% Off").</span>';
+      }
+      const sel = document.getElementById('prod-category');
+      if (sel) {
+        const currentVal = sel.value;
+        const baseOpts = [
+          ['Men', "Men's Perfumes"], ['Ladies', "Ladies' Perfumes"], ['Unisex', 'Unisex'],
+          ['Lotions', 'Lotions & Skincare'], ['Jewellery', 'Jewellery'], ['Wholesale', 'Wholesale'],
+        ];
+        sel.innerHTML = [...baseOpts, ...groups.map(g => [g, g])]
+          .map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join('');
+        if ([...sel.options].some(o => o.value === currentVal)) sel.value = currentVal;
+      }
+      const wrap = document.getElementById('prod-extra-groups-wrap');
+      if (wrap) {
+        wrap.innerHTML = groups.length
+          ? groups.map(g => `
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-presi-blush/70 border border-purple-200 cursor-pointer">
+                <input type="checkbox" class="prod-extra-grp-chk accent-presi-pink" value="${g}" />
+                <span>${g}</span>
+              </label>
+            `).join('')
+          : '<span class="text-[11px] text-gray-400">Add a custom group above to tag selected items.</span>';
+      }
+    };
+
+    window.addCustomCategoryAdmin = async function(e) {
+      e.preventDefault();
+      const inp = document.getElementById('new-group-name');
+      const name = inp.value.trim();
+      if (!name) return;
+      try {
+        const res = await adminApi('/api/admin/categories', { method: 'POST', body: JSON.stringify({ name }) });
+        window.state.settings.customCategories = res.customCategories || [];
+        persist();
+        inp.value = '';
+        window.renderCustomCategoriesAdmin();
+        showToast(`Group "${name}" added!`, 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Could not add group.', 'warning');
+      }
+    };
+
+    window.deleteCustomCategoryAdmin = async function(encodedName) {
+      try {
+        const res = await adminApi('/api/admin/categories/' + encodedName, { method: 'DELETE' });
+        window.state.settings.customCategories = res.customCategories || [];
+        persist();
+        window.renderCustomCategoriesAdmin();
+        showToast('Group removed.', 'info');
+      } catch (ex) {
+        showToast(ex.message || 'Could not remove group.', 'warning');
+      }
+    };
+
     window.renderAdminProducts = function() {
-      document.getElementById('admin-products-list').innerHTML = window.state.products.map(p => `
+      window.renderCustomCategoriesAdmin();
+      document.getElementById('admin-products-list').innerHTML = window.state.products.map(p => {
+        const offerTag = p.offerText ? `<span class="px-2 py-0.5 rounded-full bg-pink-100 text-presi-pink font-bold">${p.offerText}</span>` : '';
+        return `
         <div class="bg-white p-3 rounded-2xl border border-purple-100 flex items-center justify-between gap-3 text-xs">
           <div class="flex items-center gap-3 min-w-0">
             <input type="checkbox" class="prod-chk rounded text-presi-pink" value="${p.id}" />
             <img src="${p.image}" class="w-10 h-10 rounded-lg object-cover" />
             <span class="font-bold truncate">${p.name}</span>
             <span class="text-gray-400">Stock: ${p.stock}</span>
+            ${offerTag}
           </div>
           <div class="flex gap-2"><button onclick="editProductAdmin('${p.id}')" class="px-3 py-1 rounded-full bg-presi-blush text-presi-purple font-semibold">Edit</button><button onclick="deleteProductAdmin('${p.id}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Delete</button></div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     };
     window.editProductAdmin = function(id) {
       const p = window.state.products.find(x => x.id === id);
       if (!p) return;
+      window.renderCustomCategoriesAdmin();
       document.getElementById('prod-edit-id').value = p.id;
       document.getElementById('prod-name').value = p.name;
       document.getElementById('prod-category').value = p.category;
@@ -1173,6 +1270,17 @@
       document.getElementById('prod-stock').value = p.stock;
       document.getElementById('prod-image').value = p.image;
       document.getElementById('prod-desc').value = p.description;
+      document.getElementById('prod-offer-text').value = p.offerText || '';
+      document.getElementById('prod-offer-discount').value = p.offerDiscount || '';
+      if (p.offerExpiresAt) {
+        const dt = new Date(p.offerExpiresAt);
+        const local = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        document.getElementById('prod-offer-expires').value = local;
+      } else {
+        document.getElementById('prod-offer-expires').value = '';
+      }
+      const extra = Array.isArray(p.extraGroups) ? p.extraGroups : [];
+      document.querySelectorAll('.prod-extra-grp-chk').forEach(cb => { cb.checked = extra.includes(cb.value); });
       switchAdminTab('products');
     };
     window.deleteProductAdmin = async function(id) {
@@ -1188,10 +1296,18 @@
         showToast(ex.message || 'Could not delete product.', 'warning');
       }
     };
-    window.resetProductForm = function() { document.getElementById('prod-edit-id').value = ''; };
+    window.resetProductForm = function() {
+      document.getElementById('prod-edit-id').value = '';
+      document.getElementById('prod-offer-text').value = '';
+      document.getElementById('prod-offer-discount').value = '';
+      document.getElementById('prod-offer-expires').value = '';
+      document.querySelectorAll('.prod-extra-grp-chk').forEach(cb => { cb.checked = false; });
+    };
     window.saveProductFromAdmin = async function(e) {
       e.preventDefault();
       const editId = document.getElementById('prod-edit-id').value;
+      const expRaw = document.getElementById('prod-offer-expires').value;
+      const extraGroups = [...document.querySelectorAll('.prod-extra-grp-chk:checked')].map(cb => cb.value);
       const payload = {
         name: document.getElementById('prod-name').value.trim(),
         category: document.getElementById('prod-category').value,
@@ -1201,6 +1317,10 @@
         stock: Number(document.getElementById('prod-stock').value),
         image: document.getElementById('prod-image').value.trim() || 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=800&q=80',
         description: document.getElementById('prod-desc').value.trim() || 'Luxury Maison Presi item.',
+        offerText: document.getElementById('prod-offer-text').value.trim(),
+        offerDiscount: Number(document.getElementById('prod-offer-discount').value || 0),
+        offerExpiresAt: expRaw ? new Date(expRaw).toISOString() : '',
+        extraGroups,
       };
       try {
         if (editId) {
@@ -1466,7 +1586,12 @@
         const waTxt = cfg.whatsappMode && cfg.whatsappMode !== 'none'
           ? `WhatsApp -> ${cfg.alertWhatsapp} (${cfg.whatsappMode})`
           : `WhatsApp -> ${cfg.alertWhatsapp || '254716051865'} (Add WHATSAPP_CALLMEBOT_APIKEY or WHATSAPP_CLOUD_TOKEN in .env for auto-send)`;
-        cfgEl.textContent = `${emailTxt} | ${waTxt}`;
+        const dbTxt = stats.persistent
+          ? `DB: PostgreSQL (Cloud Persistent)`
+          : `DB: Local SQLite (Set DATABASE_URL on Render for cloud persistence)`;
+        const imgTxt = `Images: ${stats.imageStorage || 'database'}`;
+        const mpesaTxt = `M-Pesa HTTPS Callback: ${stats.callbackHttpsReady ? 'Ready' : 'Check SITE_URL'}`;
+        cfgEl.textContent = `${emailTxt} | ${waTxt} | ${dbTxt} | ${imgTxt} | ${mpesaTxt}`;
       }
 
       const statsEl = document.getElementById('admin-db-stats-grid');
@@ -1687,12 +1812,36 @@
       }
     };
 
-    // Image upload (URL or device)
-    window.handleImageFileUpload = function(e, targetId) {
+    // Image upload (permanent DB / Cloudinary upload for images, DataURL fallback for video)
+    window.handleImageFileUpload = async function(e, targetId) {
       const file = e.target.files?.[0];
       if (!file) return;
+      const input = document.getElementById(targetId);
+      if (file.type.startsWith('image/')) {
+        try {
+          if (!adminCsrfToken) {
+            const r = await fetch('/api/csrf-token', { credentials: 'same-origin' });
+            const d = await r.json().catch(() => ({}));
+            adminCsrfToken = d.csrfToken || r.headers.get('x-csrf-token') || '';
+          }
+          const fd = new FormData();
+          fd.append('image', file);
+          const up = await fetch('/api/admin/upload', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'X-CSRF-Token': adminCsrfToken },
+            body: fd,
+          });
+          const data = await up.json().catch(() => ({}));
+          if (up.ok && data.url) {
+            input.value = data.url;
+            showToast(`Image saved permanently (${data.storage}).`, 'success');
+            return;
+          }
+        } catch {}
+      }
       const reader = new FileReader();
-      reader.onload = () => { document.getElementById(targetId).value = reader.result; };
+      reader.onload = () => { input.value = reader.result; };
       reader.readAsDataURL(file);
     };
 
