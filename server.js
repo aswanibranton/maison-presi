@@ -458,7 +458,7 @@ function validProduct(body = {}) {
   const top = cleanText(body.top, 160);
   const heart = cleanText(body.heart, 160);
   const base = cleanText(body.base, 160);
-  const wholesale = Boolean(body.wholesale);
+  const wholesale = Boolean(body.wholesale) || String(category).toLowerCase() === 'wholesale';
   const wholesaleQty = Number(body.wholesaleQty || 1);
 
   if (!name) throw new Error('Product name is required.');
@@ -749,7 +749,7 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-app.patch('/api/auth/profile', requireCustomer, (req, res) => {
+app.patch('/api/auth/profile', requireCustomer, async (req, res) => {
   const user = store.users.find((u) => u.id === req.session.customer.id);
   if (!user) return res.status(404).json({ error: 'Account not found.' });
 
@@ -759,7 +759,15 @@ app.patch('/api/auth/profile', requireCustomer, (req, res) => {
   const scentPreference = cleanText(req.body?.scentPreference, 60);
   if (name) user.name = name;
   if (req.body?.phone !== undefined) user.phone = phone;
-  if (req.body?.address !== undefined) user.address = address;
+  if (req.body?.address !== undefined) {
+    user.address = address;
+    const zone = address ? await resolveAndAnalyzeLocation({ address, lat: req.body?.lat, lng: req.body?.lng }) : null;
+    if (zone) {
+      user.lat = zone.lat;
+      user.lng = zone.lng;
+      user.locationZone = zone.zone;
+    }
+  }
   if (scentPreference) user.scentPreference = scentPreference;
   persist();
 
@@ -768,7 +776,7 @@ app.patch('/api/auth/profile', requireCustomer, (req, res) => {
   res.json({ user: safe });
 });
 
-app.post('/api/auth/addresses', requireCustomer, (req, res) => {
+app.post('/api/auth/addresses', requireCustomer, async (req, res) => {
   const user = store.users.find((u) => u.id === req.session.customer.id);
   if (!user) return res.status(404).json({ error: 'Account not found.' });
 
@@ -782,15 +790,24 @@ app.post('/api/auth/addresses', requireCustomer, (req, res) => {
     return res.status(400).json({ error: 'You can save up to 6 addresses.' });
   }
 
+  const zone = await resolveAndAnalyzeLocation({ address, lat: req.body?.lat, lng: req.body?.lng });
   const isDefault = makeDefault || user.savedAddresses.length === 0;
   if (isDefault) {
     user.savedAddresses.forEach((a) => { a.isDefault = false; });
     user.address = address;
+    user.lat = zone.lat;
+    user.lng = zone.lng;
+    user.locationZone = zone.zone;
   }
   user.savedAddresses.push({
     id: 'addr_' + crypto.randomUUID().slice(0, 8),
     label,
     address,
+    lat: zone.lat,
+    lng: zone.lng,
+    isNairobiMetro: zone.isNairobiMetro,
+    zone: zone.zone,
+    deliveryFee: zone.deliveryFee,
     isDefault,
   });
   persist();
@@ -1874,8 +1891,105 @@ app.post('/api/admin/upload', requireAdmin, upload.single('image'), (req, res) =
   req.file ? res.json({ url: '/uploads/' + req.file.filename }) : res.status(400).json({ error: 'Upload JPEG, PNG or WEBP under 3MB.' })
 );
 
+// ==================== WORLD MAP GEOSPATIAL & DELIVERY ZONE ANALYZER ====================
+const NAIROBI_CBD = { lat: -1.286389, lng: 36.817223 };
+const NAIROBI_METRO_RADIUS_KM = 45; // Covers Nairobi County + Rongai, Thika, Kiambu, Athi River, Ruiru, Kitengela, Ngong, Juja, Kikuyu, Limuru, Syokimau
+const NAIROBI_METRO_KEYWORDS = [
+  'nairobi', 'westlands', 'kilimani', 'karen', 'langata', 'embakasi', 'kasarani', 'dandora',
+  'ruaka', 'ruiru', 'rongai', 'ongata rongai', 'thika', 'kiambu', 'athi river', 'athiriver',
+  'kitengela', 'syokimau', 'mlolongo', 'kikuyu', 'ngong', 'juja', 'limuru', 'kiserian',
+  'karuri', 'githurai', 'kahawa', 'lavington', 'kileleshwa', 'south b', 'south c', 'eastleigh',
+  'parklands', 'runda', 'gigiri', 'muthaiga', 'utawala', 'donholm', 'buruburu', 'umoja',
+  'pangani', 'roysambu', 'zimmerman', 'upper hill', 'hurlingham', 'kawangware', 'dagoretti',
+  'kibera', 'kayole', 'komarock', 'makadara', 'starehe', 'kamukunji', 'mathare', 'kasarani',
+  'waiyaki way', 'thika road', 'mombasa road', 'ngong road', 'juja road', 'kiambu road',
+];
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const toRad = (d) => (d * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function isWholesaleProduct(p) {
+  return Boolean(p && (p.wholesale || String(p.category || '').toLowerCase() === 'wholesale'));
+}
+
+function analyzeDeliveryLocation({ address = '', lat = null, lng = null } = {}) {
+  const nairobiFee = Number(store.settings.nairobiDeliveryFee ?? 150);
+  const outsideFee = Number(store.settings.outsideNairobiFee ?? store.settings.deliveryFee ?? env.DELIVERY_FEE ?? 500);
+  const numLat = lat !== null && lat !== undefined && lat !== '' ? Number(lat) : NaN;
+  const numLng = lng !== null && lng !== undefined && lng !== '' ? Number(lng) : NaN;
+  const hasCoords = Number.isFinite(numLat) && Number.isFinite(numLng) && numLat >= -90 && numLat <= 90 && numLng >= -180 && numLng <= 180;
+
+  let distanceKm = null;
+  let isNairobiMetro = false;
+  const loc = String(address || '').toLowerCase();
+  const keywordMatch = NAIROBI_METRO_KEYWORDS.some((k) => loc.includes(k));
+
+  if (hasCoords) {
+    distanceKm = Math.round(haversineKm(NAIROBI_CBD.lat, NAIROBI_CBD.lng, numLat, numLng) * 10) / 10;
+    isNairobiMetro = distanceKm <= NAIROBI_METRO_RADIUS_KM;
+  } else {
+    isNairobiMetro = keywordMatch;
+  }
+
+  return {
+    isNairobiMetro,
+    zone: isNairobiMetro ? 'Nairobi County & Metro' : 'Outside Nairobi (Wholesale Only)',
+    deliveryFee: isNairobiMetro ? nairobiFee : outsideFee,
+    distanceKm,
+    lat: hasCoords ? numLat : null,
+    lng: hasCoords ? numLng : null,
+    wholesaleOnly: !isNairobiMetro,
+  };
+}
+
+async function resolveAndAnalyzeLocation({ address = '', lat = null, lng = null } = {}) {
+  const numLat = lat !== null && lat !== undefined && lat !== '' ? Number(lat) : NaN;
+  const numLng = lng !== null && lng !== undefined && lng !== '' ? Number(lng) : NaN;
+  if (Number.isFinite(numLat) && Number.isFinite(numLng)) {
+    return analyzeDeliveryLocation({ address, lat: numLat, lng: numLng });
+  }
+  const initial = analyzeDeliveryLocation({ address });
+  if (initial.isNairobiMetro || !String(address || '').trim()) {
+    return initial;
+  }
+  // Try geocoding arbitrary world address via OpenStreetMap Nominatim (3s timeout)
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    const r = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(String(address).trim())}`,
+      { headers: { 'User-Agent': 'MaisonPresiStore/1.0' }, signal: controller.signal }
+    );
+    clearTimeout(timer);
+    if (r.ok) {
+      const arr = await r.json();
+      if (Array.isArray(arr) && arr[0]?.lat && arr[0]?.lon) {
+        return analyzeDeliveryLocation({ address, lat: Number(arr[0].lat), lng: Number(arr[0].lon) });
+      }
+    }
+  } catch {}
+  return initial;
+}
+
+app.post('/api/location/analyze', async (req, res) => {
+  const result = await resolveAndAnalyzeLocation({
+    address: cleanText(req.body?.address || '', 240),
+    lat: req.body?.lat,
+    lng: req.body?.lng,
+  });
+  res.json(result);
+});
+
 // ==================== ORDERS & M-PESA ====================
-function orderFromBody(body, customer) {
+async function orderFromBody(body, customer) {
   const customerName = cleanText(body.customer, 100) || (customer ? customer.name : 'Guest');
   const phone = cleanText(body.phone, 22);
   const address = cleanText(body.address, 240);
@@ -1886,6 +2000,7 @@ function orderFromBody(body, customer) {
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 40) {
     throw Error('Cart is empty or too large.');
   }
+  const resolvedProducts = [];
   const items = body.items.map((x) => {
     if (!x || typeof x.id !== 'string') throw Error('Invalid product item.');
     const p = store.products.find((p) => p.id === x.id);
@@ -1894,16 +2009,26 @@ function orderFromBody(body, customer) {
     if (!Number.isInteger(qty) || qty < 1 || qty > p.stock || qty > 30) {
       throw Error(`Invalid quantity for ${p.name} (available: ${p.stock}).`);
     }
-    return { id: p.id, name: p.name, qty, price: p.price };
+    resolvedProducts.push(p);
+    return { id: p.id, name: p.name, qty, price: p.price, wholesale: isWholesaleProduct(p) };
   });
+
+  const zone = await resolveAndAnalyzeLocation({
+    address,
+    lat: body.lat ?? body.deliveryLat,
+    lng: body.lng ?? body.deliveryLng,
+  });
+
+  const nonWholesale = resolvedProducts.filter((p) => !isWholesaleProduct(p));
+  if (!zone.isNairobiMetro && nonWholesale.length > 0) {
+    const names = nonWholesale.slice(0, 3).map((p) => p.name).join(', ');
+    throw Error(
+      `Delivery outside Nairobi County & Metro is only available for Wholesale products. Non-wholesale item(s) in bag: ${names}. Please remove them or choose a Nairobi Metro location.`
+    );
+  }
+
   const subtotal = items.reduce((s, p) => s + p.qty * p.price, 0);
-  const loc = address.toLowerCase();
-  const isNairobi = ['nairobi', 'kilimani', 'westlands', 'karen', 'langata', 'embakasi', 'kasarani', 'dandora', 'ruaka', 'ruiru'].some((k) =>
-    loc.includes(k)
-  );
-  let deliveryFee = isNairobi
-    ? Number(store.settings.nairobiDeliveryFee ?? 150)
-    : Number(store.settings.outsideNairobiFee ?? store.settings.deliveryFee ?? env.DELIVERY_FEE ?? 500);
+  let deliveryFee = zone.deliveryFee;
   let discount = 0;
   const promoCode = cleanText(body.promoCode, 20).toUpperCase();
   if (promoCode === 'PRESI10') discount = Math.round(subtotal * 0.1);
@@ -1915,6 +2040,10 @@ function orderFromBody(body, customer) {
     customer: customerName,
     phone,
     address,
+    lat: zone.lat,
+    lng: zone.lng,
+    deliveryZone: zone.zone,
+    isNairobiMetro: zone.isNairobiMetro,
     notes,
     items,
     subtotal,
@@ -1963,7 +2092,7 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
     if (req.session.customer) {
       customer = { id: req.session.customer.id, name: req.session.customer.name, email: req.session.customer.email };
     }
-    const order = orderFromBody(req.body, customer);
+    const order = await orderFromBody(req.body, customer);
     if (order.method === 'whatsapp' && !publicSettings().whatsapp) {
       throw Error('WhatsApp ordering is not configured.');
     }

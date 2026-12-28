@@ -8,8 +8,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <!-- Google Analytics 4 -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TBRNX66L"></script>
   <script>
@@ -1938,8 +1940,8 @@
   </div>
 
   <!-- ==================== CHECKOUT MODAL ==================== -->
-  <div id="checkout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-4">
+  <div id="checkout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-white rounded-3xl w-full max-w-lg p-5 sm:p-6 shadow-2xl space-y-3.5 my-auto max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="font-serif text-xl font-bold text-purple-950">Complete Your Order</h3>
         <button onclick="closeModal('checkout-modal')" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
@@ -1950,7 +1952,17 @@
       </div>
       <input id="chk-name" placeholder="Full Name" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
       <input id="chk-phone" placeholder="M-Pesa Phone Number (e.g. 0716051865)" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
-      <input id="chk-address" placeholder="Delivery Location (e.g. Westlands, Nairobi)" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+      <div class="space-y-2">
+        <div class="flex gap-1.5">
+          <input id="chk-address" oninput="onCheckoutAddressInput()" placeholder="Delivery Location (e.g. Rongai, Thika, Kiambu, Athi River, Mombasa...)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm" />
+          <button type="button" onclick="searchCheckoutMap()" title="Locate on World Map" class="px-3 py-2 rounded-xl bg-presi-purple text-white text-xs font-semibold whitespace-nowrap"><i class="fa-solid fa-magnifying-glass-location"></i></button>
+          <button type="button" onclick="useGpsForCheckout()" title="Use My GPS Location" class="px-3 py-2 rounded-xl bg-presi-blush text-presi-purple text-xs font-semibold whitespace-nowrap"><i class="fa-solid fa-location-crosshairs"></i></button>
+        </div>
+        <div id="chk-map" class="w-full h-44 rounded-2xl border border-purple-200 overflow-hidden bg-presi-blush/40 z-0"></div>
+        <div id="chk-zone-banner" class="p-2.5 rounded-xl border text-xs bg-presi-blush/60 border-purple-200 text-purple-950">
+          Click anywhere on the world map or enter a location to detect delivery fee (Nairobi Metro: KES 150 • Outside Nairobi: KES 500 Wholesale Only).
+        </div>
+      </div>
       <div id="mpesa-stk-box" class="hidden p-3.5 rounded-2xl bg-green-50 border border-green-200 text-xs text-green-900">
         <p id="mpesa-stk-status" class="font-semibold">STK Prompt Sent to Your Phone</p>
         <p class="mt-1">Amount: <strong id="chk-amount-prompt">KES 0</strong></p>
@@ -2228,11 +2240,17 @@
       <div id="acc-panel-addresses" class="hidden space-y-3 text-xs">
         <div id="acc-addresses-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
         <form onsubmit="addSavedAddress(event)" class="p-3.5 rounded-2xl bg-presi-blush/50 border border-purple-100 space-y-2.5">
-          <p class="font-bold text-purple-950">Add New Delivery Address</p>
+          <p class="font-bold text-purple-950">Add New Delivery Address (World Map)</p>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input id="addr-label" placeholder="Label (e.g. Home)" required class="px-3 py-2 rounded-xl border border-purple-200 text-xs" />
-            <input id="addr-value" placeholder="Location (e.g. Kilimani, Nairobi)" required class="sm:col-span-2 px-3 py-2 rounded-xl border border-purple-200 text-xs" />
+            <div class="sm:col-span-2 flex gap-1.5">
+              <input id="addr-value" placeholder="Location (e.g. Rongai, Thika, Mombasa...)" required class="flex-1 px-3 py-2 rounded-xl border border-purple-200 text-xs" />
+              <button type="button" onclick="searchAccountMap()" title="Locate on World Map" class="px-2.5 py-2 rounded-xl bg-presi-purple text-white text-xs font-semibold"><i class="fa-solid fa-magnifying-glass-location"></i></button>
+              <button type="button" onclick="useGpsForAccountMap()" title="Use My GPS" class="px-2.5 py-2 rounded-xl bg-white border border-purple-200 text-presi-purple text-xs font-semibold"><i class="fa-solid fa-location-crosshairs"></i></button>
+            </div>
           </div>
+          <div id="acc-map" class="w-full h-36 rounded-xl border border-purple-200 overflow-hidden bg-white z-0"></div>
+          <p id="acc-map-zone-text" class="text-[11px] text-purple-900 font-medium">Click on the world map or search a town to auto-detect delivery zone.</p>
           <label class="flex items-center gap-2 text-[11px] text-gray-600 cursor-pointer">
             <input id="addr-default" type="checkbox" class="accent-presi-purple" /> Set as default checkout address
           </label>
@@ -3298,9 +3316,13 @@
           : '<p class="text-center text-gray-400 text-sm py-10">Your bag is empty.</p>';
       }
       const subtotal = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const deliveryLocation = document.getElementById('chk-address')?.value?.toLowerCase() || '';
-      const isNairobi = deliveryLocation.includes('nairobi') || deliveryLocation.includes('kilimani') || deliveryLocation.includes('westlands') || deliveryLocation.includes('karen') || deliveryLocation.includes('langata') || deliveryLocation.includes('embakasi') || deliveryLocation.includes('kasarani') || deliveryLocation.includes('dandora') || deliveryLocation.includes('ruaka') || deliveryLocation.includes('ruiru');
-      let delivery = subtotal > 0 ? (isNairobi ? Number(window.state.settings.nairobiDeliveryFee || 150) : Number(window.state.settings.outsideNairobiFee || 500)) : 0;
+      const deliveryLocation = document.getElementById('chk-address')?.value || window.state.currentUser?.address || '';
+      const zone = window.analyzeDeliveryZoneLocal(
+        deliveryLocation,
+        window.state.checkoutCoords?.lat ?? window.state.currentUser?.lat,
+        window.state.checkoutCoords?.lng ?? window.state.currentUser?.lng
+      );
+      let delivery = subtotal > 0 ? zone.deliveryFee : 0;
       let discount = 0;
       const promo = window.state.appliedPromo;
       const promoRow = document.getElementById('promo-applied-row');
@@ -3372,17 +3394,257 @@
         : `<p class="text-red-500">Order "${q}" not found.</p>`;
     };
 
+    // ==================== WORLD MAP & GEOSPATIAL DELIVERY ZONE ====================
+    const NAIROBI_CBD = { lat: -1.286389, lng: 36.817223 };
+    const NAIROBI_METRO_RADIUS_KM = 45;
+    const NAIROBI_METRO_KEYWORDS = [
+      'nairobi', 'westlands', 'kilimani', 'karen', 'langata', 'embakasi', 'kasarani', 'dandora',
+      'ruaka', 'ruiru', 'rongai', 'ongata rongai', 'thika', 'kiambu', 'athi river', 'athiriver',
+      'kitengela', 'syokimau', 'mlolongo', 'kikuyu', 'ngong', 'juja', 'limuru', 'kiserian',
+      'karuri', 'githurai', 'kahawa', 'lavington', 'kileleshwa', 'south b', 'south c', 'eastleigh',
+      'parklands', 'runda', 'gigiri', 'muthaiga', 'utawala', 'donholm', 'buruburu', 'umoja',
+      'pangani', 'roysambu', 'zimmerman', 'upper hill', 'hurlingham', 'kawangware', 'dagoretti',
+      'kibera', 'kayole', 'komarock', 'makadara', 'starehe', 'kamukunji', 'mathare',
+      'waiyaki way', 'thika road', 'mombasa road', 'ngong road', 'juja road', 'kiambu road'
+    ];
+
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      const toRad = d => (d * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function isProductWholesale(p) {
+      return Boolean(p && (p.wholesale || String(p.category || '').toLowerCase() === 'wholesale'));
+    }
+
+    window.analyzeDeliveryZoneLocal = function(address = '', lat = null, lng = null) {
+      const nairobiFee = Number(window.state.settings.nairobiDeliveryFee || 150);
+      const outsideFee = Number(window.state.settings.outsideNairobiFee || 500);
+      const nLat = lat !== null && lat !== undefined && lat !== '' ? Number(lat) : NaN;
+      const nLng = lng !== null && lng !== undefined && lng !== '' ? Number(lng) : NaN;
+      const hasCoords = Number.isFinite(nLat) && Number.isFinite(nLng);
+      let distanceKm = null;
+      let isNairobiMetro = false;
+      if (hasCoords) {
+        distanceKm = Math.round(haversineKm(NAIROBI_CBD.lat, NAIROBI_CBD.lng, nLat, nLng) * 10) / 10;
+        isNairobiMetro = distanceKm <= NAIROBI_METRO_RADIUS_KM;
+      } else {
+        const low = String(address || '').toLowerCase();
+        isNairobiMetro = NAIROBI_METRO_KEYWORDS.some(k => low.includes(k));
+      }
+      return {
+        isNairobiMetro,
+        deliveryFee: isNairobiMetro ? nairobiFee : outsideFee,
+        distanceKm,
+        lat: hasCoords ? nLat : null,
+        lng: hasCoords ? nLng : null,
+        zone: isNairobiMetro ? 'Nairobi County & Metro' : 'Outside Nairobi (Wholesale Only)',
+      };
+    };
+
+    let chkMapInstance = null, chkMapMarker = null;
+    let accMapInstance = null, accMapMarker = null;
+
+    function updateCheckoutZoneBanner(zone) {
+      const banner = document.getElementById('chk-zone-banner');
+      if (!banner) return;
+      const hasNonWholesale = window.state.cart.some(i => !isProductWholesale(window.state.products.find(x => x.id === i.id)));
+      const distTxt = zone.distanceKm !== null ? ` (${zone.distanceKm} km from Nairobi CBD)` : '';
+      if (zone.isNairobiMetro) {
+        banner.className = 'p-2.5 rounded-xl border text-xs bg-green-50 border-green-200 text-green-800';
+        banner.innerHTML = `<strong><i class="fa-solid fa-circle-check mr-1"></i>${zone.zone}</strong>${distTxt} — Delivery Fee: <strong>KES ${zone.deliveryFee.toLocaleString()}</strong>. All products eligible.`;
+      } else if (hasNonWholesale) {
+        banner.className = 'p-2.5 rounded-xl border text-xs bg-red-50 border-red-200 text-red-700';
+        banner.innerHTML = `<strong><i class="fa-solid fa-ban mr-1"></i>Outside Nairobi Metro</strong>${distTxt} — Fee: <strong>KES ${zone.deliveryFee.toLocaleString()}</strong>.<br><strong>Order blocked:</strong> Only <u>Wholesale</u> products can be delivered outside Nairobi County &amp; Metro. Remove non-wholesale items or choose a Nairobi Metro location.`;
+      } else {
+        banner.className = 'p-2.5 rounded-xl border text-xs bg-amber-50 border-amber-200 text-amber-900';
+        banner.innerHTML = `<strong><i class="fa-solid fa-truck-fast mr-1"></i>Outside Nairobi (Wholesale Eligible)</strong>${distTxt} — Delivery Fee: <strong>KES ${zone.deliveryFee.toLocaleString()}</strong>.`;
+      }
+      const promptAmt = document.getElementById('chk-amount-prompt');
+      if (promptAmt) {
+        const sub = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+        promptAmt.textContent = `KES ${(sub + (sub > 0 ? zone.deliveryFee : 0)).toLocaleString()}`;
+      }
+    }
+
+    async function setCheckoutMapPoint(lat, lng, labelText = null) {
+      window.state.checkoutCoords = { lat, lng };
+      if (chkMapInstance && chkMapMarker) {
+        chkMapMarker.setLatLng([lat, lng]);
+        chkMapInstance.setView([lat, lng], Math.max(chkMapInstance.getZoom(), 11));
+      }
+      if (labelText !== null) {
+        document.getElementById('chk-address').value = labelText;
+      } else {
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+          const d = await r.json();
+          if (d?.display_name) document.getElementById('chk-address').value = d.display_name.split(',').slice(0, 3).join(', ');
+        } catch {}
+      }
+      const addr = document.getElementById('chk-address').value.trim();
+      const zone = window.analyzeDeliveryZoneLocal(addr, lat, lng);
+      updateCheckoutZoneBanner(zone);
+      updateCartUI();
+    }
+
+    function initCheckoutMap(initialLat = NAIROBI_CBD.lat, initialLng = NAIROBI_CBD.lng) {
+      const el = document.getElementById('chk-map');
+      if (!el || typeof L === 'undefined') return;
+      if (!chkMapInstance) {
+        chkMapInstance = L.map(el).setView([initialLat, initialLng], 10);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(chkMapInstance);
+        L.circle([NAIROBI_CBD.lat, NAIROBI_CBD.lng], { radius: NAIROBI_METRO_RADIUS_KM * 1000, color: '#5B2182', fillOpacity: 0.06, weight: 1.5 }).addTo(chkMapInstance);
+        chkMapMarker = L.marker([initialLat, initialLng], { draggable: true }).addTo(chkMapInstance);
+        chkMapInstance.on('click', (e) => setCheckoutMapPoint(e.latlng.lat, e.latlng.lng));
+        chkMapMarker.on('dragend', () => {
+          const pos = chkMapMarker.getLatLng();
+          setCheckoutMapPoint(pos.lat, pos.lng);
+        });
+      } else {
+        chkMapMarker.setLatLng([initialLat, initialLng]);
+        chkMapInstance.setView([initialLat, initialLng], 10);
+      }
+      setTimeout(() => chkMapInstance.invalidateSize(), 180);
+    }
+
+    let chkAddrTimer = null;
+    window.onCheckoutAddressInput = function() {
+      window.state.checkoutCoords = null;
+      const addr = document.getElementById('chk-address')?.value.trim() || '';
+      const zone = window.analyzeDeliveryZoneLocal(addr, null, null);
+      updateCheckoutZoneBanner(zone);
+      updateCartUI();
+      clearTimeout(chkAddrTimer);
+      if (addr.length >= 3) {
+        chkAddrTimer = setTimeout(() => {
+          api('/api/location/analyze', { method: 'POST', body: JSON.stringify({ address: addr }) })
+            .then(z => {
+              if (z.lat !== null && z.lng !== null) {
+                window.state.checkoutCoords = { lat: z.lat, lng: z.lng };
+                if (chkMapInstance && chkMapMarker) {
+                  chkMapMarker.setLatLng([z.lat, z.lng]);
+                  chkMapInstance.setView([z.lat, z.lng], 10);
+                }
+              }
+              updateCheckoutZoneBanner(z);
+              updateCartUI();
+            }).catch(() => {});
+        }, 500);
+      }
+    };
+
+    window.searchCheckoutMap = async function() {
+      const q = document.getElementById('chk-address')?.value.trim();
+      if (!q) return showToast('Enter a town, city, or estate to search.', 'warning');
+      try {
+        const res = await api('/api/location/analyze', { method: 'POST', body: JSON.stringify({ address: q }) });
+        if (res.lat !== null && res.lng !== null) {
+          await setCheckoutMapPoint(res.lat, res.lng, q);
+        } else {
+          updateCheckoutZoneBanner(res);
+          updateCartUI();
+        }
+      } catch {
+        showToast('Could not locate address on map.', 'warning');
+      }
+    };
+
+    window.useGpsForCheckout = function() {
+      if (!navigator.geolocation) return showToast('GPS not supported on this device.', 'warning');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => setCheckoutMapPoint(pos.coords.latitude, pos.coords.longitude),
+        () => showToast('Location permission denied.', 'warning'),
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    };
+
+    function initAccountMap(initialLat = NAIROBI_CBD.lat, initialLng = NAIROBI_CBD.lng) {
+      const el = document.getElementById('acc-map');
+      if (!el || typeof L === 'undefined') return;
+      if (!accMapInstance) {
+        accMapInstance = L.map(el).setView([initialLat, initialLng], 10);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(accMapInstance);
+        L.circle([NAIROBI_CBD.lat, NAIROBI_CBD.lng], { radius: NAIROBI_METRO_RADIUS_KM * 1000, color: '#5B2182', fillOpacity: 0.06, weight: 1.5 }).addTo(accMapInstance);
+        accMapMarker = L.marker([initialLat, initialLng], { draggable: true }).addTo(accMapInstance);
+        accMapInstance.on('click', (e) => setAccountMapPoint(e.latlng.lat, e.latlng.lng));
+        accMapMarker.on('dragend', () => {
+          const pos = accMapMarker.getLatLng();
+          setAccountMapPoint(pos.lat, pos.lng);
+        });
+      }
+      setTimeout(() => accMapInstance.invalidateSize(), 180);
+    }
+
+    async function setAccountMapPoint(lat, lng, labelText = null) {
+      window.state.accountMapCoords = { lat, lng };
+      if (accMapInstance && accMapMarker) {
+        accMapMarker.setLatLng([lat, lng]);
+        accMapInstance.setView([lat, lng], 11);
+      }
+      if (labelText !== null) {
+        document.getElementById('addr-value').value = labelText;
+      } else {
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+          const d = await r.json();
+          if (d?.display_name) document.getElementById('addr-value').value = d.display_name.split(',').slice(0, 3).join(', ');
+        } catch {}
+      }
+      const z = window.analyzeDeliveryZoneLocal(document.getElementById('addr-value').value, lat, lng);
+      const txt = document.getElementById('acc-map-zone-text');
+      if (txt) {
+        txt.textContent = `${z.zone}${z.distanceKm !== null ? ' (' + z.distanceKm + ' km)' : ''} — Delivery Fee: KES ${z.deliveryFee}`;
+        txt.className = z.isNairobiMetro ? 'text-[11px] text-green-700 font-semibold' : 'text-[11px] text-amber-800 font-semibold';
+      }
+    }
+
+    window.searchAccountMap = async function() {
+      const q = document.getElementById('addr-value')?.value.trim();
+      if (!q) return showToast('Enter a location to search.', 'warning');
+      try {
+        const res = await api('/api/location/analyze', { method: 'POST', body: JSON.stringify({ address: q }) });
+        if (res.lat !== null && res.lng !== null) {
+          await setAccountMapPoint(res.lat, res.lng, q);
+        }
+      } catch {}
+    };
+
+    window.useGpsForAccountMap = function() {
+      if (!navigator.geolocation) return showToast('GPS not supported.', 'warning');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => setAccountMapPoint(pos.coords.latitude, pos.coords.longitude),
+        () => showToast('Location permission denied.', 'warning'),
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    };
+
     window.openCheckoutModal = function(method) {
       if (!window.state.cart.length) { showToast('Your bag is empty.', 'warning'); return; }
       const u = window.state.currentUser;
+      let initLat = NAIROBI_CBD.lat;
+      let initLng = NAIROBI_CBD.lng;
+      window.state.checkoutCoords = null;
       if (u) {
         document.getElementById('chk-name').value = u.name || '';
         document.getElementById('chk-phone').value = u.phone || '';
         document.getElementById('chk-address').value = u.address || '';
+        if (Number.isFinite(Number(u.lat)) && Number.isFinite(Number(u.lng))) {
+          initLat = Number(u.lat);
+          initLng = Number(u.lng);
+          window.state.checkoutCoords = { lat: initLat, lng: initLng };
+        }
       }
       setPaymentMethod(method || 'mpesa');
       updateCartUI();
       openModal('checkout-modal');
+      initCheckoutMap(initLat, initLng);
+      const z = window.analyzeDeliveryZoneLocal(document.getElementById('chk-address').value, window.state.checkoutCoords?.lat, window.state.checkoutCoords?.lng);
+      updateCheckoutZoneBanner(z);
     };
     // Copy Till Number
     window.copyTill = () => {
@@ -3447,31 +3709,33 @@
 
       const subtotal = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
 
-      // Check Nairobi restriction for non-wholesale items
-      const addressLower = address.toLowerCase();
-      const isNairobi = addressLower.includes('nairobi') || addressLower.includes('kilimani') || addressLower.includes('westlands') || addressLower.includes('karen') || addressLower.includes('langata') || addressLower.includes('embakasi') || addressLower.includes('kasarani') || addressLower.includes('dandora') || addressLower.includes('ruaka') || addressLower.includes('ruiru');
-      const hasNonWholesaleItems = window.state.cart.some(i => {
-        const p = window.state.products.find(x => x.id === i.id);
-        return p && !p.wholesale;
-      });
-      if (!isNairobi && hasNonWholesaleItems) {
-        showToast('Non-wholesale items can only be delivered within Nairobi. Please remove non-wholesale items or select Nairobi address.', 'warning');
+      // Analyze delivery location via World Map coordinates / server geospatial analyzer
+      const coords = window.state.checkoutCoords || {};
+      const zone = await api('/api/location/analyze', {
+        method: 'POST',
+        body: JSON.stringify({ address, lat: coords.lat ?? null, lng: coords.lng ?? null }),
+      }).catch(() => window.analyzeDeliveryZoneLocal(address, coords.lat, coords.lng));
+
+      updateCheckoutZoneBanner(zone);
+      const hasNonWholesaleItems = window.state.cart.some(i => !isProductWholesale(window.state.products.find(x => x.id === i.id)));
+      if (!zone.isNairobiMetro && hasNonWholesaleItems) {
+        showToast('Order rejected: Only Wholesale products can be delivered outside Nairobi County & Metro.', 'error');
         return;
       }
 
-      const deliveryLocation = address.toLowerCase();
-      const isNairobiDelivery = deliveryLocation.includes('nairobi') || deliveryLocation.includes('kilimani') || deliveryLocation.includes('westlands') || deliveryLocation.includes('karen') || deliveryLocation.includes('langata') || deliveryLocation.includes('embakasi') || deliveryLocation.includes('kasarani') || deliveryLocation.includes('dandora') || deliveryLocation.includes('ruaka') || deliveryLocation.includes('ruiru');
-      let delivery = subtotal > 0 ? (isNairobiDelivery ? Number(window.state.settings.nairobiDeliveryFee || 150) : Number(window.state.settings.outsideNairobiFee || 500)) : 0;
+      const delivery = subtotal > 0 ? zone.deliveryFee : 0;
       const total = Math.max(0, subtotal + delivery);
 
       const orderPayload = {
         customer: name,
         phone,
         address,
+        lat: zone.lat,
+        lng: zone.lng,
         notes: '',
         method: window.state.paymentMethod,
         items: window.state.cart.map(c => ({ id: c.id, qty: c.qty })),
-        deliveryLocation,
+        deliveryLocation: address.toLowerCase(),
         deliveryFee: delivery,
         subtotal,
       };
@@ -3642,6 +3906,10 @@
       ['profile', 'addresses', 'security'].forEach(panel => {
         document.getElementById(`acc-panel-${panel}`)?.classList.toggle('hidden', panel !== tab);
       });
+      if (tab === 'addresses') {
+        const u = window.state.currentUser;
+        initAccountMap(Number(u?.lat) || NAIROBI_CBD.lat, Number(u?.lng) || NAIROBI_CBD.lng);
+      }
     };
 
     function renderSavedAddresses() {
@@ -3654,9 +3922,10 @@
         ? addrs.map(a => `
             <div class="p-3 rounded-2xl bg-presi-blush/50 border border-purple-100 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-bold text-purple-950">${a.label}</span>
                   ${a.isDefault ? '<span class="px-2 py-0.5 rounded-full bg-presi-purple text-white text-[9px] font-bold">Default</span>' : ''}
+                  ${a.zone ? `<span class="px-2 py-0.5 rounded-full ${a.isNairobiMetro ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-800'} text-[9px] font-bold">${a.isNairobiMetro ? 'Nairobi Metro • KES 150' : 'Outside Nairobi • KES 500'}</span>` : ''}
                 </div>
                 <p class="text-[11px] text-gray-600 truncate mt-0.5">${a.address}</p>
               </div>
@@ -3735,19 +4004,21 @@
       const label = document.getElementById('addr-label').value.trim();
       const address = document.getElementById('addr-value').value.trim();
       const isDefault = document.getElementById('addr-default').checked;
+      const coords = window.state.accountMapCoords || {};
       try {
         const res = await api('/api/auth/addresses', {
           method: 'POST',
-          body: JSON.stringify({ label, address, isDefault }),
+          body: JSON.stringify({ label, address, isDefault, lat: coords.lat ?? null, lng: coords.lng ?? null }),
         });
         window.state.currentUser = res.user;
         persist();
         document.getElementById('addr-label').value = '';
         document.getElementById('addr-value').value = '';
         document.getElementById('addr-default').checked = false;
+        window.state.accountMapCoords = null;
         document.getElementById('acc-address').value = res.user.address || '';
         renderSavedAddresses();
-        showToast('Address saved.', 'success');
+        showToast('Address saved with delivery zone.', 'success');
       } catch (err) {
         showToast(err.message || 'Could not save address.', 'warning');
       }
