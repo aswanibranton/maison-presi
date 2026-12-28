@@ -282,17 +282,21 @@
       <!-- Panels container -->
       <div id="admin-panels" class="space-y-6">
         <!-- Overview & Finance -->
-        <div id="admin-tab-financial" class="admin-panel space-y-6">
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="admin-kpis"></div>
+        <div id="admin-tab-overview" class="admin-panel space-y-6">
           <div class="bg-white p-6 rounded-3xl border border-purple-100">
-            <h3 class="font-serif text-lg font-bold text-purple-950 mb-4">Financial Evaluation (Revenue, Profit &amp; Loss)</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="font-serif text-lg font-bold text-purple-950">Financial Evaluation (Live Revenue, COGS, Net Profit &amp; Cancelled)</h3>
+              <span id="finance-live-summary" class="text-xs text-gray-500"></span>
+            </div>
             <div class="relative h-80 w-full"><canvas id="financeChart"></canvas></div>
           </div>
           <div class="bg-white p-6 rounded-3xl border border-purple-100">
-            <h3 class="font-serif text-lg font-bold text-purple-950 mb-4">Top Selling Products</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="font-serif text-lg font-bold text-purple-950">Top Selling Products (Live Units Sold &amp; Revenue)</h3>
+              <span class="text-xs text-gray-500">Calculated from live system orders &amp; sales</span>
+            </div>
             <div class="relative h-72 w-full"><canvas id="productSalesChart"></canvas></div>
           </div>
-        </div>
         </div>
 
         <!-- Products -->
@@ -652,7 +656,7 @@
 
     async function hydrateAdminData() {
       try {
-        const [products, orders, users, settings, carousel, alertsRes, auditLogs, dbStats] = await Promise.all([
+        const [products, orders, users, settings, carousel, alertsRes, auditLogs, dbStats, productSales] = await Promise.all([
           adminApi('/api/products').catch(() => null),
           adminApi('/api/admin/orders').catch(() => null),
           adminApi('/api/admin/users').catch(() => null),
@@ -661,6 +665,7 @@
           adminApi('/api/admin/system-alerts').catch(() => null),
           adminApi('/api/admin/audit-logs').catch(() => null),
           adminApi('/api/admin/db-stats').catch(() => null),
+          adminApi('/api/admin/product-sales').catch(() => null),
         ]);
         if (Array.isArray(products) && products.length) window.state.products = products;
         if (Array.isArray(orders)) window.state.orders = orders;
@@ -673,6 +678,7 @@
         }
         if (Array.isArray(auditLogs)) window.state.auditLogs = auditLogs;
         if (dbStats) window.state.dbStats = dbStats;
+        if (Array.isArray(productSales)) window.state.productSales = productSales;
       } catch {}
     }
 
@@ -1039,18 +1045,88 @@
     };
 
     // ==================== ADMIN DASHBOARD FUNCTIONS ====================
+    function computeLiveAnalytics() {
+      const orders = Array.isArray(window.state.orders) ? window.state.orders : [];
+      const products = Array.isArray(window.state.products) ? window.state.products : [];
+      const prodById = new Map(products.map(p => [String(p.id), p]));
+      const prodByName = new Map(products.map(p => [String(p.name || '').toLowerCase(), p]));
+
+      let activeRevenue = 0;
+      let paidRevenue = 0;
+      let totalCogs = 0;
+      let cancelledValue = 0;
+      const productAgg = new Map();
+
+      for (const o of orders) {
+        const st = String(o.status || '').toLowerCase();
+        const isCancelled = st === 'cancelled' || st === 'terminated';
+        const orderTotal = Number(o.total || 0);
+        if (isCancelled) {
+          cancelledValue += orderTotal;
+          continue;
+        }
+        activeRevenue += orderTotal;
+        if (o.paymentConfirmed || o.paymentStatus === 'paid' || ['paid', 'dispatched', 'delivered', 'completed'].includes(st)) {
+          paidRevenue += orderTotal;
+        }
+        let orderCogs = 0;
+        for (const it of (o.items || [])) {
+          const qty = Number(it.qty || 1);
+          const prod = prodById.get(String(it.id)) || prodByName.get(String(it.name || '').toLowerCase());
+          const unitPrice = Number(it.price ?? prod?.price ?? 0);
+          const unitCost = Number(it.cost ?? prod?.cost ?? Math.round(unitPrice * 0.5));
+          orderCogs += unitCost * qty;
+
+          const key = String(it.id || it.name || 'item');
+          const cur = productAgg.get(key) || { name: it.name || prod?.name || 'Product', totalQty: 0, totalRevenue: 0 };
+          cur.totalQty += qty;
+          cur.totalRevenue += unitPrice * qty;
+          productAgg.set(key, cur);
+        }
+        totalCogs += o.cogs !== undefined ? Number(o.cogs) : orderCogs;
+      }
+
+      // Merge any server productSales records if orders list didn't already cover them
+      if (productAgg.size === 0 && window.state.productSales) {
+        const list = Array.isArray(window.state.productSales)
+          ? window.state.productSales
+          : Object.values(window.state.productSales);
+        for (const ps of list) {
+          if (!ps?.name) continue;
+          productAgg.set(ps.name, {
+            name: ps.name,
+            totalQty: Number(ps.totalQty || 0),
+            totalRevenue: Number(ps.totalRevenue || 0),
+          });
+        }
+      }
+
+      const netProfit = Math.max(0, activeRevenue - totalCogs);
+      const topProducts = [...productAgg.values()]
+        .sort((a, b) => (b.totalQty - a.totalQty) || (b.totalRevenue - a.totalRevenue))
+        .slice(0, 7);
+
+      return {
+        activeRevenue,
+        paidRevenue,
+        totalCogs,
+        netProfit,
+        cancelledValue,
+        totalOrders: orders.length,
+        topProducts,
+      };
+    }
+
     function renderKPIs() {
-      const rev = window.state.orders.reduce((s, o) => s + Number(o.total || 0), 0);
-      const cogs = window.state.orders.reduce((s, o) => s + Number(o.cogs || Math.round(o.total * 0.55)), 0);
-      const profit = Math.max(0, rev - cogs);
-      const el = document.getElementById('admin-kpi');
+      const a = computeLiveAnalytics();
+      const el = document.getElementById('admin-kpis');
       if (!el) return;
       el.innerHTML = [
-        { label: 'Total Revenue', val: formatKES(rev), c: 'text-presi-purple' },
-        { label: 'Net Profit', val: formatKES(profit), c: 'text-green-600' },
-        { label: 'Est. Loss / COGS', val: formatKES(cogs), c: 'text-red-500' },
-        { label: 'Total Orders', val: window.state.orders.length, c: 'text-purple-950' },
-      ].map(k => `<div class="bg-white p-5 rounded-2xl border border-purple-100"><p class="text-xs text-gray-500">${k.label}</p><p class="text-2xl font-bold ${k.c} mt-1">${k.val}</p></div>`).join('');
+        { label: 'Active Revenue', val: formatKES(a.activeRevenue), c: 'text-presi-purple' },
+        { label: 'Collected (Paid)', val: formatKES(a.paidRevenue), c: 'text-emerald-600' },
+        { label: 'Net Profit', val: formatKES(a.netProfit), c: 'text-green-600' },
+        { label: 'Total Orders', val: a.totalOrders, c: 'text-purple-950' },
+      ].map(k => `<div class="bg-white p-5 rounded-2xl border border-purple-100 shadow-sm"><p class="text-xs text-gray-500">${k.label}</p><p class="text-2xl font-bold ${k.c} mt-1">${k.val}</p></div>`).join('');
     }
 
     function checkLowStock() {
@@ -1077,49 +1153,28 @@
     function renderFinanceChart() {
       const ctx = document.getElementById('financeChart');
       if (!ctx || typeof Chart === 'undefined') return;
-      const rev = window.state.orders.reduce((s, o) => s + Number(o.total || 0), 0);
-      const cogs = window.state.orders.reduce((s, o) => s + Number(o.cogs || Math.round(o.total * 0.55)), 0);
-      const profit = Math.max(0, rev - cogs);
-      document.getElementById('kpi-revenue')?.textContent ? null : null;
+      const a = computeLiveAnalytics();
+      const sumEl = document.getElementById('finance-live-summary');
+      if (sumEl) {
+        sumEl.textContent = `Paid: ${formatKES(a.paidRevenue)} • Active Orders: ${a.totalOrders}`;
+      }
       if (financeChartInstance) financeChartInstance.destroy();
       financeChartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: ['Revenue', 'Net Profit', 'Est. Loss / COGS'],
-          datasets: [{ label: 'KES', data: [rev, profit, cogs], backgroundColor: ['#5B2182', '#16A34A', '#EF4444'], borderRadius: 10 }],
-        },
-        options: { responsive: true, plugins: { legend: { display: false } } },
-      });
-    }
-
-    function renderProductSalesChart() {
-      const ctx = document.getElementById('productSalesChart');
-      if (!ctx || typeof Chart === 'undefined') return;
-      const sales = window.state.productSales || {};
-      const sorted = Object.values(sales).sort((a, b) => (b.totalQty || 0) - (a.totalQty || 0)).slice(0, 5);
-      if (window.productSalesChartInstance) window.productSalesChartInstance.destroy();
-      window.productSalesChartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: sorted.map(p => p.name || 'Unknown'),
+          labels: ['Active Revenue', 'Paid Revenue', 'Net Profit', 'Product Cost (COGS)', 'Cancelled'],
           datasets: [{
-            label: 'Qty Sold',
-            data: sorted.map(p => p.totalQty || 0),
-            backgroundColor: ['#5B2182', '#E0528A', '#9333EA', '#F472B6', '#C0356D'],
-            borderRadius: 6,
-          }],
-          datasets2: [{
-            label: 'Revenue (KES)',
-            data: sorted.map(p => p.totalRevenue || 0),
-            backgroundColor: ['#16A34A', '#10B981', '#059669', '#047857', '#065F46'],
-            borderRadius: 6,
+            label: 'KES',
+            data: [a.activeRevenue, a.paidRevenue, a.netProfit, a.totalCogs, a.cancelledValue],
+            backgroundColor: ['#5B2182', '#059669', '#16A34A', '#F59E0B', '#EF4444'],
+            borderRadius: 10,
           }],
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { position: 'top' } },
-          scales: { y: { beginAtZero: true, title: { display: true, text: 'Quantity / KES' } } },
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } },
         },
       });
     }
@@ -1127,25 +1182,38 @@
     function renderProductSalesChart() {
       const ctx = document.getElementById('productSalesChart');
       if (!ctx || typeof Chart === 'undefined') return;
-      const sales = window.state.productSales || {};
-      const sorted = Object.values(sales).sort((a, b) => (b.totalQty || 0) - (a.totalQty || 0)).slice(0, 5);
+      const a = computeLiveAnalytics();
+      const sorted = a.topProducts;
       if (window.productSalesChartInstance) window.productSalesChartInstance.destroy();
       window.productSalesChartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: sorted.map(p => p.name || 'Unknown'),
-          datasets: [{
-            label: 'Qty Sold',
-            data: sorted.map(p => p.totalQty || 0),
-            backgroundColor: ['#5B2182', '#E0528A', '#9333EA', '#F472B6', '#C0356D'],
-            borderRadius: 6,
-          }],
+          labels: sorted.length ? sorted.map(p => p.name) : ['No sales recorded yet'],
+          datasets: [
+            {
+              label: 'Qty Sold',
+              data: sorted.length ? sorted.map(p => p.totalQty) : [0],
+              backgroundColor: '#5B2182',
+              borderRadius: 6,
+              yAxisID: 'y',
+            },
+            {
+              label: 'Revenue (KES)',
+              data: sorted.length ? sorted.map(p => p.totalRevenue) : [0],
+              backgroundColor: '#E0528A',
+              borderRadius: 6,
+              yAxisID: 'y1',
+            },
+          ],
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           plugins: { legend: { position: 'top' } },
-          scales: { y: { beginAtZero: true, title: { display: true, text: 'Quantity' } } },
+          scales: {
+            y: { beginAtZero: true, position: 'left', title: { display: true, text: 'Units Sold' } },
+            y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Revenue (KES)' } },
+          },
         },
       });
     }
