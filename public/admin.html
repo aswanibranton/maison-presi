@@ -425,7 +425,10 @@
               <input type="checkbox" onchange="toggleSelectAll('ord-chk', this.checked)" class="rounded text-presi-pink" />
               <span>Select All Orders</span>
             </label>
-            <button type="button" onclick="bulkDeleteRecords('orders', 'ord-chk')" class="px-3.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold transition">Delete Selected Orders</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="admin-order-filter" oninput="renderAdminOrders()" placeholder="Filter orders by ID, name, phone, or location..." class="px-3 py-1.5 rounded-full border border-purple-200 text-xs w-56" />
+              <button type="button" onclick="bulkDeleteRecords('orders', 'ord-chk')" class="px-3.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold transition">Delete Selected Orders</button>
+            </div>
           </div>
           <div id="admin-orders-list" class="space-y-3"></div>
         </div>
@@ -1593,9 +1596,15 @@
           match: (o) => isOrderFailedOrCancelled(o),
         },
       ];
+      const qFilter = (document.getElementById('admin-order-filter')?.value || '').trim().toLowerCase();
       let html = '';
       groups.forEach(s => {
-        const list = window.state.orders.filter(s.match);
+        const list = window.state.orders.filter(o => {
+          if (!s.match(o)) return false;
+          if (!qFilter) return true;
+          const hay = `${o.id} ${o.customerName || o.customer || ''} ${o.phone || ''} ${o.address || ''} ${o.mpesaReceipt || ''}`.toLowerCase();
+          return hay.includes(qFilter);
+        });
         if (!list.length) return;
         html += `<div class="mb-6"><div class="flex items-center justify-between mb-3"><span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${s.color}">${s.label} (${list.length})</span></div><div class="space-y-2">`;
         list.forEach(o => {
@@ -1603,12 +1612,18 @@
           const failed = isOrderFailedOrCancelled(o);
           const stLow = String(o.status || '').toLowerCase();
           const methodLow = String(o.method || '').toLowerCase();
-          html += `<div class="bg-white p-3 rounded-2xl border ${s.border} flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <input type="checkbox" class="ord-chk rounded text-presi-pink" value="${o.id}" />
-              <div class="min-w-0">
-                <strong class="text-purple-950">${o.id}</strong> • ${o.customerName || o.customer || 'Customer'} • <strong>${formatKES(o.total)}</strong> • ${o.method}
-                ${o.paymentStatus ? `<span class="ml-1 text-[10px] text-gray-500">(${o.paymentStatus})</span>` : ''}
+          const itemsTxt = (o.items || []).map(i => `${i.qty}x ${i.name || i.id}`).join(', ');
+          const dtTxt = o.createdAt ? new Date(o.createdAt).toLocaleString() : (o.date || '');
+          html += `<div class="bg-white p-3.5 rounded-2xl border ${s.border} flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-start gap-2.5 min-w-0 flex-1">
+              <input type="checkbox" class="ord-chk mt-1 rounded text-presi-pink" value="${o.id}" />
+              <div class="min-w-0 space-y-0.5">
+                <div>
+                  <strong class="text-purple-950 font-mono">${o.id}</strong> • <strong>${o.customerName || o.customer || 'Customer'}</strong> (${o.phone || 'N/A'}) • <strong class="text-presi-purple">${formatKES(o.total)}</strong> • ${o.method}
+                  ${o.paymentStatus ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600">${o.paymentStatus}</span>` : ''}
+                  ${o.mpesaReceipt ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 font-mono">${o.mpesaReceipt}</span>` : ''}
+                </div>
+                <div class="text-[11px] text-gray-500 truncate">${itemsTxt || 'Order items'} ${o.address ? '• ' + o.address : ''} ${dtTxt ? '• ' + dtTxt : ''}</div>
               </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap">`;
@@ -1851,16 +1866,15 @@
 
       const cfgEl = document.getElementById('admin-alert-config-summary');
       if (cfgEl) {
-        const emailTxt = cfg.emailReady ? `Email -> ${cfg.alertEmail} (Ready)` : `Email -> ${cfg.alertEmail || 'N/A'} (SMTP Not Configured)`;
-        const waTxt = cfg.whatsappMode && cfg.whatsappMode !== 'none'
-          ? `WhatsApp -> ${cfg.alertWhatsapp} (${cfg.whatsappMode})`
-          : `WhatsApp -> ${cfg.alertWhatsapp || '254716051865'} (Add WHATSAPP_CALLMEBOT_APIKEY or WHATSAPP_CLOUD_TOKEN in .env for auto-send)`;
-        const dbTxt = stats.persistent
-          ? `DB: PostgreSQL (Cloud Persistent)`
-          : `DB: Local SQLite (Set DATABASE_URL on Render for cloud persistence)`;
-        const imgTxt = `Images: ${stats.imageStorage || 'database'}`;
-        const mpesaTxt = `M-Pesa HTTPS Callback: ${stats.callbackHttpsReady ? 'Ready' : 'Check SITE_URL'}`;
-        cfgEl.textContent = `${emailTxt} | ${waTxt} | ${dbTxt} | ${imgTxt} | ${mpesaTxt}`;
+        const pill = (ok, label) => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${ok ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}"><span class="w-1.5 h-1.5 rounded-full ${ok ? 'bg-green-500' : 'bg-amber-500'}"></span>${label}</span>`;
+        const waAuto = cfg.whatsappMode && cfg.whatsappMode !== 'none';
+        cfgEl.innerHTML = `<div class="flex flex-wrap gap-1.5 mt-1">
+          ${pill(cfg.emailReady, `Email: ${cfg.alertEmail || 'maisonpresi@gmail.com'}`)}
+          ${pill(waAuto, waAuto ? `WhatsApp Auto: ${cfg.alertWhatsapp} (${cfg.whatsappMode})` : `WhatsApp: ${cfg.alertWhatsapp || '254716051865'} (Direct Link Active)`)}
+          ${pill(stats.persistent, stats.persistent ? 'DB: PostgreSQL Cloud' : 'DB: SQLite Indexed (Ready for Render DATABASE_URL)')}
+          ${pill(true, `Images: ${stats.imageStorage || 'database'}`)}
+          ${pill(stats.callbackHttpsReady, `M-Pesa Callback: ${stats.callbackHttpsReady ? 'HTTPS Ready' : 'HTTP Local'}`)}
+        </div>`;
       }
 
       const statsEl = document.getElementById('admin-db-stats-grid');

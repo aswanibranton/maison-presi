@@ -1778,6 +1778,7 @@ app.patch('/api/admin/orders/:id', requireAdmin, (req, res) => {
   if (req.body.paymentConfirmed !== undefined) o.paymentConfirmed = Boolean(req.body.paymentConfirmed);
   if (req.body.status === 'Paid') o.paymentStatus = 'paid';
   saveOrderReceipt(o);
+  dbHandle.upsertOrder?.(o);
   persist();
   recordAdminAudit('order_updated', o.id, `${prevStatus} -> ${o.status}`);
   res.json(o);
@@ -2025,6 +2026,7 @@ app.delete('/api/admin/orders/:id', requireAdmin, (req, res) => {
   const idx = store.orders.findIndex((o) => o.id === req.params.id);
   if (idx < 0) return res.status(404).json({ error: 'Order not found' });
   const [removed] = store.orders.splice(idx, 1);
+  dbHandle.deleteOrdersByIds?.([req.params.id]);
   persist();
   recordAdminAudit('order_deleted', removed?.id || req.params.id, `Deleted order (${removed?.customer || 'Customer'})`);
   res.json({ ok: true });
@@ -2036,6 +2038,7 @@ app.post('/api/admin/orders/bulk-delete', requireAdmin, (req, res) => {
   const before = store.orders.length;
   store.orders = store.orders.filter((o) => !ids.has(String(o.id)));
   const deleted = before - store.orders.length;
+  dbHandle.deleteOrdersByIds?.([...ids]);
   persist();
   recordAdminAudit('orders_bulk_deleted', `${deleted} order(s)`, 'Bulk deleted orders');
   res.json({ ok: true, deleted });

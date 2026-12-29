@@ -175,6 +175,13 @@ async function initPostgresDatabase({ connectionString, sampleProducts, defaultS
       created_at TEXT NOT NULL,
       data_json TEXT NOT NULL
     );
+
+    CREATE INDEX IF NOT EXISTS idx_pg_orders_created_at ON orders (created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_pg_orders_status ON orders (status);
+    CREATE INDEX IF NOT EXISTS idx_pg_users_email ON users (email);
+    CREATE INDEX IF NOT EXISTS idx_pg_alerts_created_at ON system_alerts (created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_pg_audits_created_at ON admin_audit_logs (created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_pg_receipts_order_id ON receipts (order_id);
   `);
 
   const usersRows = (await pool.query('SELECT data_json FROM users ORDER BY created_at DESC')).rows;
@@ -353,6 +360,27 @@ async function initPostgresDatabase({ connectionString, sampleProducts, defaultS
       const r = await pool.query('SELECT mime_type, data_base64 FROM uploaded_media WHERE id = $1', [id]);
       if (!r.rows[0]) return null;
       return { mimeType: r.rows[0].mime_type, buffer: Buffer.from(r.rows[0].data_base64, 'base64') };
+    },
+    upsertOrder(o) {
+      if (!o?.id) return;
+      const now = new Date().toISOString();
+      pool.query(
+        `INSERT INTO orders (id, user_id, customer, customer_email, phone, address, total, method, status, payment_status, created_at, data_json)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+         ON CONFLICT(id) DO UPDATE SET
+           status = excluded.status, payment_status = excluded.payment_status,
+           total = excluded.total, address = excluded.address, data_json = excluded.data_json`,
+        [
+          String(o.id), o.userId ? String(o.userId) : null, String(o.customer || o.customerName || ''),
+          String(o.customerEmail || ''), String(o.phone || ''), String(o.address || ''),
+          Number(o.total || 0), String(o.method || 'whatsapp'), String(o.status || 'Pending Payment'),
+          String(o.paymentStatus || 'pending'), String(o.createdAt || now), JSON.stringify(o),
+        ]
+      ).catch((e) => console.error('PG upsertOrder error:', e.message));
+    },
+    deleteOrdersByIds(ids = []) {
+      const clean = (ids || []).map(String).filter(Boolean);
+      if (clean.length) pool.query('DELETE FROM orders WHERE id = ANY($1)', [clean]).catch(() => {});
     },
     upsertMpesaTx(tx) {
       pool
@@ -651,6 +679,13 @@ function initSqliteDatabase({ dataDir, jsonFile, sampleProducts, defaultSettings
       created_at TEXT NOT NULL,
       data_json TEXT NOT NULL
     );
+
+    CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders (created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_orders_status ON orders (status);
+    CREATE INDEX IF NOT EXISTS idx_users_email ON users (email);
+    CREATE INDEX IF NOT EXISTS idx_alerts_created_at ON system_alerts (created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_audits_created_at ON admin_audit_logs (created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_receipts_order_id ON receipts (order_id);
   `);
 
   const alertCols = db.prepare('PRAGMA table_info(system_alerts)').all().map((c) => c.name);
@@ -765,6 +800,26 @@ function initSqliteDatabase({ dataDir, jsonFile, sampleProducts, defaultSettings
     getMedia(id) {
       const row = db.prepare('SELECT mime_type, data_base64 FROM uploaded_media WHERE id = ?').get(id);
       return row ? { mimeType: row.mime_type, buffer: Buffer.from(row.data_base64, 'base64') } : null;
+    },
+    upsertOrder(o) {
+      if (!o?.id) return;
+      const now = new Date().toISOString();
+      db.prepare(
+        `INSERT INTO orders (id, user_id, customer, customer_email, phone, address, total, method, status, payment_status, created_at, data_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           status = excluded.status, payment_status = excluded.payment_status,
+           total = excluded.total, address = excluded.address, data_json = excluded.data_json`
+      ).run(
+        String(o.id), o.userId ? String(o.userId) : null, String(o.customer || o.customerName || ''),
+        String(o.customerEmail || ''), String(o.phone || ''), String(o.address || ''),
+        Number(o.total || 0), String(o.method || 'whatsapp'), String(o.status || 'Pending Payment'),
+        String(o.paymentStatus || 'pending'), String(o.createdAt || now), JSON.stringify(o)
+      );
+    },
+    deleteOrdersByIds(ids = []) {
+      const stmt = db.prepare('DELETE FROM orders WHERE id = ?');
+      for (const id of (ids || [])) stmt.run(String(id));
     },
     upsertMpesaTx(tx) {
       db.prepare(
