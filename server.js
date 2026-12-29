@@ -320,7 +320,7 @@ async function sendSystemEmail({ to, subject, text, html, fromName = 'Maison Pre
     return 'sent';
   } catch (e) {
     console.error('Alert email failed:', e.message);
-    return `failed:${e.message}`;
+    return lastError ? `${lastError} | SMTP: ${e.message}` : `failed:${e.message}`;
   }
 }
 
