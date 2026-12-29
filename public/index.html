@@ -1527,8 +1527,11 @@
           </div>
         </div>
 
-        <!-- Guest Sign In / Register Buttons -->
+        <!-- Guest Sign In / Register Buttons + Guest Theme Switch -->
         <div id="guest-auth-buttons" class="flex items-center gap-2">
+          <button id="guest-theme-toggle" onclick="toggleTheme()" aria-label="Switch to Dark Mode" title="Switch to Dark Mode" class="mp-icon-btn">
+            <i id="guest-theme-icon" class="fa-solid fa-moon text-sm"></i>
+          </button>
           <button onclick="openAuthModal('login')" class="mp-guest-signin">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
@@ -2658,6 +2661,15 @@
       if (pill) pill.textContent = isDark ? 'ON' : 'OFF';
       if (icon) icon.className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-presi-purple';
 
+      const guestThemeBtn = document.getElementById('guest-theme-toggle');
+      const guestThemeIcon = document.getElementById('guest-theme-icon');
+      if (guestThemeIcon) guestThemeIcon.className = isDark ? 'fa-solid fa-sun text-amber-400 text-sm' : 'fa-solid fa-moon text-sm';
+      if (guestThemeBtn) {
+        const label = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+        guestThemeBtn.setAttribute('aria-label', label);
+        guestThemeBtn.setAttribute('title', label);
+      }
+
       const compactPill = document.getElementById('pref-compact-pill');
       const motionPill = document.getElementById('pref-motion-pill');
       if (compactPill) compactPill.textContent = prefs.compactCards ? 'ON' : 'OFF';
@@ -3078,8 +3090,8 @@
           const count = window.state.orders.filter(o => o.userId === u.id || o.customerEmail === u.email || o.customerName === u.name).length;
           ordBadge.textContent = count;
         }
-        applyPreferencesUI();
       }
+      applyPreferencesUI();
       renderNotifications();
     }
 
