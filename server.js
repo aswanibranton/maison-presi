@@ -505,9 +505,122 @@ function getEffectiveProductPrice(p) {
   return basePrice;
 }
 
+function buildReceiptFromOrder(order) {
+  const receiptNo = order.receiptNo || `RCP-${String(order.id || '').replace(/^MP-/, '')}`;
+  order.receiptNo = receiptNo;
+  return {
+    receiptNo,
+    orderId: order.id,
+    customerName: order.customer || order.customerName || 'Guest',
+    customerEmail: order.customerEmail || '',
+    phone: order.phone || '',
+    address: order.address || '',
+    deliveryZone: order.deliveryZone || (order.isNairobiMetro ? 'Nairobi County & Metro' : 'Standard Delivery'),
+    items: (order.items || []).map((it) => ({
+      id: it.id,
+      name: it.name,
+      qty: Number(it.qty || 1),
+      price: Number(it.price || 0),
+      lineTotal: Number(it.qty || 1) * Number(it.price || 0),
+    })),
+    subtotal: Number(order.subtotal ?? (order.items || []).reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0)),
+    discount: Number(order.discount || 0),
+    deliveryFee: Number(order.deliveryFee || 0),
+    total: Number(order.total || 0),
+    method: order.method || 'whatsapp',
+    status: order.status || 'Pending Payment',
+    paymentStatus: order.paymentStatus || 'pending',
+    mpesaReceipt: order.mpesaReceipt || '',
+    tillNumber: DARAJA_TILL_NUMBER,
+    createdAt: order.createdAt || new Date().toISOString(),
+  };
+}
+
+function saveOrderReceipt(order) {
+  if (!order?.id) return null;
+  const r = buildReceiptFromOrder(order);
+  try {
+    dbHandle.upsertReceipt(r);
+  } catch (e) {
+    console.error('Receipt save error:', e.message);
+  }
+  return r;
+}
+
+// Backfill receipts for existing orders on startup
+try {
+  for (const o of store.orders || []) saveOrderReceipt(o);
+} catch {}
+
+async function sendCustomerSms(phone, message) {
+  const msisdn = normalizePhone(phone);
+  if (!/^254[17]\d{8}$/.test(msisdn)) return 'invalid_phone';
+  if (env.AFRICASTALKING_API_KEY && env.AFRICASTALKING_USERNAME) {
+    try {
+      const body = new URLSearchParams({
+        username: env.AFRICASTALKING_USERNAME,
+        to: `+${msisdn}`,
+        message: message.slice(0, 480),
+      });
+      const r = await fetch('https://api.africastalking.com/version1/messaging', {
+        method: 'POST',
+        headers: {
+          apiKey: env.AFRICASTALKING_API_KEY,
+          Accept: 'application/json',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body,
+      });
+      return r.ok ? 'sent' : `failed:HTTP_${r.status}`;
+    } catch (e) {
+      return `failed:${e.message}`;
+    }
+  }
+  if (env.SMS_WEBHOOK_URL) {
+    try {
+      const r = await fetch(env.SMS_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: `+${msisdn}`, message }),
+      });
+      return r.ok ? 'sent' : `failed:HTTP_${r.status}`;
+    } catch (e) {
+      return `failed:${e.message}`;
+    }
+  }
+  return 'not_configured';
+}
+
+async function sendCustomerPaymentHelpNotification(order, reason = '') {
+  if (!order) return;
+  const waDigits = String(store.settings.whatsapp || env.WHATSAPP_NUMBER || '254716051865').replace(/\D/g, '');
+  const waLink = `https://wa.me/${waDigits}?text=${encodeURIComponent(
+    `Hello Maison Presi, I need help completing payment for Order ${order.id} (KES ${Number(order.total || 0).toLocaleString()}).`
+  )}`;
+  const supportPhone = `+${waDigits}`;
+  const msg =
+    `Maison Presi: We noticed your payment for Order ${order.id} (KES ${Number(order.total || 0).toLocaleString()}) did not go through` +
+    (reason ? ` (${reason})` : '') +
+    `. Need help completing your purchase? Chat with us on WhatsApp: ${waLink} or call/WhatsApp ${supportPhone}. You can also pay via M-Pesa Buy Goods Till ${DARAJA_TILL_NUMBER}.`;
+
+  let emailStatus = 'skipped';
+  const targetEmail = (order.customerEmail || '').trim().toLowerCase();
+  if (EMAIL_RE.test(targetEmail)) {
+    emailStatus = await sendSystemEmail({
+      to: targetEmail,
+      subject: `Need help completing your Maison Presi Order ${order.id}?`,
+      text: `Hello ${order.customer || 'Valued Customer'},\n\n${msg}\n\nThank you,\nMaison Presi`,
+    });
+  }
+  const smsStatus = await sendCustomerSms(order.phone, msg);
+  return { emailStatus, smsStatus, waLink, supportPhone };
+}
+
 function markOrderPaid(order, receipt = '', resultDesc = 'Success') {
   if (!order || order.paymentStatus === 'paid') return;
   order.paymentStatus = 'paid';
+  order.status = 'Paid';
+  order.paymentConfirmed = true;
   order.mpesaResult = cleanText(resultDesc, 200);
   if (receipt) order.mpesaReceipt = receipt;
 
@@ -1656,9 +1769,27 @@ app.patch('/api/admin/orders/:id', requireAdmin, (req, res) => {
   o.status = req.body.status;
   if (req.body.paymentConfirmed !== undefined) o.paymentConfirmed = Boolean(req.body.paymentConfirmed);
   if (req.body.status === 'Paid') o.paymentStatus = 'paid';
+  saveOrderReceipt(o);
   persist();
   recordAdminAudit('order_updated', o.id, `${prevStatus} -> ${o.status}`);
   res.json(o);
+});
+
+app.get('/api/receipts/:id', async (req, res) => {
+  const key = cleanText(req.params.id, 80);
+  let r = await dbHandle.getReceiptByOrderOrNo(key);
+  if (!r) {
+    const o = store.orders.find((x) => x.id === key || x.receiptNo === key);
+    if (o) r = saveOrderReceipt(o);
+  }
+  if (!r) return res.status(404).json({ error: 'Receipt not found.' });
+  res.json(r);
+});
+
+app.get('/api/admin/receipts', requireAdmin, async (req, res) => {
+  const q = cleanText(req.query.q || '', 100);
+  const list = await dbHandle.searchReceipts(q, 150);
+  res.json(list);
 });
 
 app.post('/api/admin/manual-order', requireAdmin, (req, res) => {
@@ -1687,6 +1818,7 @@ app.post('/api/admin/manual-order', requireAdmin, (req, res) => {
       manualOrder: true,
     };
     store.orders.unshift(order);
+    const receiptObj = saveOrderReceipt(order);
     order.items.forEach((it) => {
       const p = store.products.find((pr) => pr.id === it.id);
       if (!p) return;
@@ -2250,6 +2382,7 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
       order.phone = msisdn;
     }
     store.orders.unshift(order);
+    const receiptObj = saveOrderReceipt(order);
     order.items.forEach((it) => {
       const p = store.products.find((p) => p.id === it.id);
       if (!p) return;
@@ -2273,7 +2406,9 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
         persist();
       } catch (e) {
         order.paymentStatus = 'error';
+        saveOrderReceipt(order);
         persist();
+        sendCustomerPaymentHelpNotification(order, e.message).catch(() => {});
         reportSystemAlert({
           severity: 'critical',
           sector: 'mpesa',
@@ -2284,17 +2419,28 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
           reportedByUserId: order.userId || '',
           context: { orderId: order.id, phone: order.phone, total: order.total },
         }).catch(() => {});
-        return res.status(502).json({ error: 'M-Pesa STK push failed: ' + e.message, orderId: order.id });
+        const waDigits = String(store.settings.whatsapp || env.WHATSAPP_NUMBER || '254716051865').replace(/\D/g, '');
+        return res.status(502).json({
+          error: 'M-Pesa STK push failed: ' + e.message,
+          orderId: order.id,
+          receiptNo: receiptObj?.receiptNo,
+          helpWhatsappUrl: `https://wa.me/${waDigits}?text=${encodeURIComponent(`Hello Maison Presi, I need help completing payment for Order ${order.id} (KES ${order.total}).`)}`,
+          helpPhone: `+${waDigits}`,
+        });
       }
     }
     res.status(201).json({
       id: order.id,
+      receiptNo: receiptObj?.receiptNo,
       total: order.total,
       method: order.method,
       items: order.items,
       customer: order.customer,
       address: order.address,
+      deliveryZone: order.deliveryZone,
       deliveryFee: order.deliveryFee,
+      subtotal: order.subtotal,
+      discount: order.discount,
       whatsapp: publicSettings().whatsapp,
       paymentStatus: order.paymentStatus,
       checkoutRequestId: order.checkoutRequestId,
@@ -2417,11 +2563,14 @@ app.post('/api/mpesa/callback/:token', (req, res) => {
         }).catch(() => {});
       } else {
         markOrderPaid(order, receipt, cb.ResultDesc);
+        saveOrderReceipt(order);
       }
     } else {
       order.paymentStatus = 'failed';
       order.mpesaResult = cleanText(cb.ResultDesc, 200);
+      saveOrderReceipt(order);
       persist();
+      sendCustomerPaymentHelpNotification(order, order.mpesaResult).catch(() => {});
       reportSystemAlert({
         severity: 'high',
         sector: 'mpesa',

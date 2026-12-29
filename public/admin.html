@@ -63,6 +63,13 @@
     html.dark .border-purple-100, html.dark .border-purple-200 { border-color: #3D2454 !important; }
     .nav-active { color: #E0528A !important; font-weight: 700; }
     .admin-tab.active { background-color: #5B2182; color: #FFFFFF; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #admin-receipt-modal, #admin-receipt-modal * { visibility: visible !important; }
+      #admin-receipt-modal { position: absolute !important; inset: 0 !important; background: #ffffff !important; padding: 0 !important; }
+      #admin-receipt-modal .no-print { display: none !important; }
+      #admin-receipt-sheet { box-shadow: none !important; border: none !important; max-width: 100% !important; width: 100% !important; }
+    }
     /* Critical responsive fallback styles in case Tailwind CDN is slow */
     #admin-login-view {
       min-height: 100dvh;
@@ -391,7 +398,18 @@
         </div>
 
         <!-- Orders -->
-        <div id="admin-tab-orders" class="admin-panel hidden space-y-3">
+        <div id="admin-tab-orders" class="admin-panel hidden space-y-4">
+          <div class="bg-white p-4 rounded-2xl border border-purple-100 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <p class="font-bold text-purple-950"><i class="fa-solid fa-magnifying-glass mr-1.5 text-presi-pink"></i>Search Database Receipts (Receipt #, Order ID, or Customer Name)</p>
+              <form onsubmit="searchAdminReceipts(event)" class="flex gap-2 w-full sm:w-auto">
+                <input id="admin-receipt-search-q" placeholder="e.g. RCP-..., MP-..., or Customer Name" class="flex-1 sm:w-64 px-3.5 py-1.5 rounded-full border border-purple-200 text-xs" />
+                <button type="submit" class="px-4 py-1.5 rounded-full bg-presi-purple text-white text-xs font-semibold">Search</button>
+              </form>
+            </div>
+            <div id="admin-receipt-search-results" class="hidden space-y-1.5 pt-2 border-t border-purple-50 text-xs"></div>
+          </div>
+
           <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-purple-100 text-xs">
             <label class="inline-flex items-center gap-2 font-semibold text-purple-950 cursor-pointer">
               <input type="checkbox" onchange="toggleSelectAll('ord-chk', this.checked)" class="rounded text-presi-pink" />
@@ -542,6 +560,27 @@
 
   <!-- Image Upload Helper (hidden input) -->
   <input type="file" id="hidden-file-input" accept="image/*" class="hidden" />
+
+  <!-- Admin Printable PDF Receipt Modal -->
+  <div id="admin-receipt-modal" onclick="if (event.target === this) closeAdminReceiptModal()" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm overflow-y-auto">
+    <div id="admin-receipt-sheet" class="bg-white rounded-3xl w-full max-w-lg p-6 sm:p-8 shadow-2xl border border-purple-100 space-y-4 my-auto">
+      <div class="flex items-start justify-between border-b border-purple-100 pb-4">
+        <div>
+          <h3 class="font-serif text-2xl font-bold text-presi-purple">MAISON PRESI</h3>
+          <p class="text-[11px] text-gray-500 uppercase tracking-widest">Official Purchase Receipt</p>
+          <p class="text-[11px] text-gray-500 mt-1">WhatsApp: +254 716 051865 • Till: 4552800 • maisonpresi@gmail.com</p>
+        </div>
+        <button type="button" onclick="closeAdminReceiptModal()" class="no-print p-2 rounded-full hover:bg-presi-blush text-gray-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="admin-receipt-body" class="space-y-3 text-xs text-gray-700"></div>
+      <div class="no-print flex gap-2 pt-2 border-t border-purple-100">
+        <button type="button" onclick="window.print()" class="flex-1 py-2.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold transition">
+          <i class="fa-solid fa-file-pdf mr-1.5"></i>Print / Save PDF Receipt
+        </button>
+        <button type="button" onclick="closeAdminReceiptModal()" class="px-5 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Toast -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
@@ -1553,6 +1592,7 @@
           } else {
             html += `<span class="px-2 py-0.5 rounded-full text-[10px] ${paid ? 'text-emerald-600 bg-emerald-100' : 'text-red-600 bg-red-100'}">${o.paymentStatus === 'error' ? 'STK Error' : o.status}</span>`;
           }
+          html += `<button onclick="adminViewReceipt('${o.id}')" class="px-2.5 py-1 rounded-full bg-presi-blush hover:bg-purple-100 text-presi-purple font-semibold"><i class="fa-solid fa-file-pdf mr-1"></i>Receipt</button>`;
           html += `<button onclick="deleteOrderAdmin('${o.id}')" class="px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold">Delete</button>`;
           html += `</div></div>`;
         });
@@ -1560,6 +1600,81 @@
       });
       if (!html) html = '<p class="text-xs text-gray-400 text-center py-6">No orders yet.</p>';
       container.innerHTML = html;
+    };
+
+    window.closeAdminReceiptModal = function() {
+      document.getElementById('admin-receipt-modal')?.classList.add('hidden');
+    };
+
+    window.adminViewReceipt = async function(orderOrReceiptId) {
+      try {
+        const r = await adminApi('/api/receipts/' + encodeURIComponent(orderOrReceiptId));
+        const body = document.getElementById('admin-receipt-body');
+        if (!body) return;
+        body.innerHTML = `
+          <div class="grid grid-cols-2 gap-2 bg-presi-blush/50 p-3 rounded-2xl border border-purple-100">
+            <div><span class="text-gray-500">Receipt No:</span><br><strong class="text-presi-purple font-mono">${r.receiptNo}</strong></div>
+            <div><span class="text-gray-500">Order ID:</span><br><strong class="text-purple-950 font-mono">${r.orderId}</strong></div>
+            <div><span class="text-gray-500">Date:</span><br><strong>${new Date(r.createdAt).toLocaleString()}</strong></div>
+            <div><span class="text-gray-500">Payment:</span><br><strong>${String(r.method || '').toUpperCase()} (${r.paymentStatus || r.status})</strong></div>
+            ${r.mpesaReceipt ? `<div class="col-span-2"><span class="text-gray-500">M-Pesa Code:</span> <strong class="font-mono text-green-700">${r.mpesaReceipt}</strong></div>` : ''}
+          </div>
+          <div class="p-3 rounded-2xl border border-purple-100 space-y-1">
+            <p class="font-bold text-purple-950">Customer &amp; Delivery Location</p>
+            <p><strong>Name:</strong> ${r.customerName}</p>
+            <p><strong>Phone:</strong> ${r.phone}</p>
+            <p><strong>Delivery Address:</strong> ${r.address}</p>
+            ${r.deliveryZone ? `<p><strong>Zone:</strong> ${r.deliveryZone}</p>` : ''}
+          </div>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-purple-200 text-[11px] text-gray-500 uppercase">
+                <th class="py-1.5">Item</th><th class="py-1.5 text-center">Qty</th><th class="py-1.5 text-right">Price</th><th class="py-1.5 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(r.items || []).map(it => `
+                <tr class="border-b border-purple-50">
+                  <td class="py-1.5 font-medium text-purple-950">${it.name}</td>
+                  <td class="py-1.5 text-center">${it.qty}</td>
+                  <td class="py-1.5 text-right">KES ${Number(it.price || 0).toLocaleString()}</td>
+                  <td class="py-1.5 text-right font-semibold">KES ${Number(it.lineTotal ?? (it.price * it.qty)).toLocaleString()}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <div class="space-y-1 pt-2 border-t border-purple-100 text-right">
+            <p>Subtotal: <strong>KES ${Number(r.subtotal || 0).toLocaleString()}</strong></p>
+            ${Number(r.discount || 0) > 0 ? `<p class="text-green-600">Discount: <strong>- KES ${Number(r.discount).toLocaleString()}</strong></p>` : ''}
+            <p>Delivery Fee: <strong>KES ${Number(r.deliveryFee || 0).toLocaleString()}</strong></p>
+            <p class="text-base font-bold text-presi-purple pt-1">Total: KES ${Number(r.total || 0).toLocaleString()}</p>
+          </div>
+        `;
+        document.getElementById('admin-receipt-modal')?.classList.remove('hidden');
+      } catch (ex) {
+        showToast(ex.message || 'Receipt not found.', 'warning');
+      }
+    };
+
+    window.searchAdminReceipts = async function(e) {
+      e.preventDefault();
+      const q = document.getElementById('admin-receipt-search-q')?.value.trim() || '';
+      const box = document.getElementById('admin-receipt-search-results');
+      if (!box) return;
+      try {
+        const list = await adminApi('/api/admin/receipts?q=' + encodeURIComponent(q));
+        box.classList.remove('hidden');
+        box.innerHTML = list.length
+          ? list.map(r => `
+              <div class="p-2.5 rounded-xl bg-presi-blush/50 border border-purple-100 flex flex-wrap items-center justify-between gap-2">
+                <div><strong class="font-mono text-presi-purple">${r.receiptNo}</strong> • <span class="font-mono">${r.orderId}</span> • <strong>${r.customerName}</strong> • ${r.address} • <strong>KES ${Number(r.total || 0).toLocaleString()}</strong></div>
+                <button type="button" onclick="adminViewReceipt('${r.orderId}')" class="px-3 py-1 rounded-full bg-presi-purple text-white font-semibold">Open PDF</button>
+              </div>
+            `).join('')
+          : `<p class="text-gray-400">No receipts matching "${q}".</p>`;
+      } catch (ex) {
+        showToast(ex.message || 'Receipt search failed.', 'warning');
+      }
     };
 
     window.confirmWhatsAppPayment = async function(id) {

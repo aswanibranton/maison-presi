@@ -160,6 +160,21 @@ async function initPostgresDatabase({ connectionString, sampleProducts, defaultS
       payload_json TEXT NOT NULL DEFAULT '{}',
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS receipts (
+      receipt_no TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL UNIQUE,
+      customer_name TEXT NOT NULL DEFAULT '',
+      customer_email TEXT NOT NULL DEFAULT '',
+      phone TEXT NOT NULL DEFAULT '',
+      address TEXT NOT NULL DEFAULT '',
+      total DOUBLE PRECISION NOT NULL DEFAULT 0,
+      method TEXT NOT NULL DEFAULT '',
+      payment_status TEXT NOT NULL DEFAULT '',
+      mpesa_receipt TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      data_json TEXT NOT NULL
+    );
   `);
 
   const usersRows = (await pool.query('SELECT data_json FROM users ORDER BY created_at DESC')).rows;
@@ -359,6 +374,41 @@ async function initPostgresDatabase({ connectionString, sampleProducts, defaultS
     async getMpesaTx(checkoutRequestId) {
       const r = await pool.query('SELECT payload_json FROM mpesa_transactions WHERE checkout_request_id = $1', [checkoutRequestId]);
       return r.rows[0] ? safeJsonParse(r.rows[0].payload_json, null) : null;
+    },
+    upsertReceipt(receipt) {
+      pool
+        .query(
+          `INSERT INTO receipts (receipt_no, order_id, customer_name, customer_email, phone, address, total, method, payment_status, mpesa_receipt, created_at, data_json)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+           ON CONFLICT(order_id) DO UPDATE SET
+             payment_status = excluded.payment_status, mpesa_receipt = excluded.mpesa_receipt,
+             address = excluded.address, total = excluded.total, data_json = excluded.data_json`,
+          [
+            String(receipt.receiptNo), String(receipt.orderId), String(receipt.customerName || ''),
+            String(receipt.customerEmail || ''), String(receipt.phone || ''), String(receipt.address || ''),
+            Number(receipt.total || 0), String(receipt.method || ''), String(receipt.paymentStatus || ''),
+            String(receipt.mpesaReceipt || ''), String(receipt.createdAt || new Date().toISOString()), JSON.stringify(receipt),
+          ]
+        )
+        .catch((e) => console.error('PG receipt error:', e.message));
+    },
+    async getReceiptByOrderOrNo(key) {
+      const k = String(key || '').trim();
+      const r = await pool.query('SELECT data_json FROM receipts WHERE order_id = $1 OR receipt_no = $1 LIMIT 1', [k]);
+      return r.rows[0] ? safeJsonParse(r.rows[0].data_json, null) : null;
+    },
+    async searchReceipts(query = '', limit = 100) {
+      const q = String(query || '').trim();
+      if (!q) {
+        const r = await pool.query('SELECT data_json FROM receipts ORDER BY created_at DESC LIMIT $1', [limit]);
+        return r.rows.map((x) => safeJsonParse(x.data_json, null)).filter(Boolean);
+      }
+      const like = `%${q}%`;
+      const r = await pool.query(
+        'SELECT data_json FROM receipts WHERE receipt_no ILIKE $1 OR order_id ILIKE $1 OR customer_name ILIKE $1 OR phone ILIKE $1 ORDER BY created_at DESC LIMIT $2',
+        [like, limit]
+      );
+      return r.rows.map((x) => safeJsonParse(x.data_json, null)).filter(Boolean);
     },
     getStats() {
       refreshStats();
@@ -586,6 +636,21 @@ function initSqliteDatabase({ dataDir, jsonFile, sampleProducts, defaultSettings
       payload_json TEXT NOT NULL DEFAULT '{}',
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS receipts (
+      receipt_no TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL UNIQUE,
+      customer_name TEXT NOT NULL DEFAULT '',
+      customer_email TEXT NOT NULL DEFAULT '',
+      phone TEXT NOT NULL DEFAULT '',
+      address TEXT NOT NULL DEFAULT '',
+      total REAL NOT NULL DEFAULT 0,
+      method TEXT NOT NULL DEFAULT '',
+      payment_status TEXT NOT NULL DEFAULT '',
+      mpesa_receipt TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      data_json TEXT NOT NULL
+    );
   `);
 
   const alertCols = db.prepare('PRAGMA table_info(system_alerts)').all().map((c) => c.name);
@@ -718,6 +783,41 @@ function initSqliteDatabase({ dataDir, jsonFile, sampleProducts, defaultSettings
     getMpesaTx(checkoutRequestId) {
       const row = db.prepare('SELECT payload_json FROM mpesa_transactions WHERE checkout_request_id = ?').get(checkoutRequestId);
       return row ? safeJsonParse(row.payload_json, null) : null;
+    },
+    upsertReceipt(receipt) {
+      db.prepare(
+        `INSERT INTO receipts (receipt_no, order_id, customer_name, customer_email, phone, address, total, method, payment_status, mpesa_receipt, created_at, data_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(order_id) DO UPDATE SET
+           payment_status = excluded.payment_status, mpesa_receipt = excluded.mpesa_receipt,
+           address = excluded.address, total = excluded.total, data_json = excluded.data_json`
+      ).run(
+        String(receipt.receiptNo), String(receipt.orderId), String(receipt.customerName || ''),
+        String(receipt.customerEmail || ''), String(receipt.phone || ''), String(receipt.address || ''),
+        Number(receipt.total || 0), String(receipt.method || ''), String(receipt.paymentStatus || ''),
+        String(receipt.mpesaReceipt || ''), String(receipt.createdAt || new Date().toISOString()), JSON.stringify(receipt)
+      );
+    },
+    getReceiptByOrderOrNo(key) {
+      const k = String(key || '').trim();
+      const row = db.prepare('SELECT data_json FROM receipts WHERE order_id = ? OR receipt_no = ? LIMIT 1').get(k, k);
+      return row ? safeJsonParse(row.data_json, null) : null;
+    },
+    searchReceipts(query = '', limit = 100) {
+      const q = String(query || '').trim();
+      if (!q) {
+        return db.prepare('SELECT data_json FROM receipts ORDER BY created_at DESC LIMIT ?').all(limit)
+          .map((r) => safeJsonParse(r.data_json, null)).filter(Boolean);
+      }
+      const like = `%${q}%`;
+      return db.prepare(
+        `SELECT data_json FROM receipts
+         WHERE receipt_no LIKE ? COLLATE NOCASE
+            OR order_id LIKE ? COLLATE NOCASE
+            OR customer_name LIKE ? COLLATE NOCASE
+            OR phone LIKE ? COLLATE NOCASE
+         ORDER BY created_at DESC LIMIT ?`
+      ).all(like, like, like, like, limit).map((r) => safeJsonParse(r.data_json, null)).filter(Boolean);
     },
     getStats() {
       return {

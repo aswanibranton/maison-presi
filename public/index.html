@@ -102,6 +102,23 @@
     .mp-carousel-enter {
       animation: mpCarouselFade 0.65s ease-out forwards;
     }
+    @media print {
+      body * { visibility: hidden !important; }
+      #receipt-modal, #receipt-modal * { visibility: visible !important; }
+      #receipt-modal {
+        position: absolute !important;
+        inset: 0 !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      #receipt-modal .no-print { display: none !important; }
+      #receipt-print-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+    }
 
     /* Compact Cards & Reduced Motion Preferences */
     body.mp-compact #home-products-grid,
@@ -2306,16 +2323,6 @@
           <button id="sec-pwd-btn" type="submit" class="w-full py-2 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold transition">Update Password</button>
         </form>
 
-        <div class="p-4 rounded-2xl border border-purple-100 flex items-center justify-between gap-3">
-          <div>
-            <p class="font-bold text-purple-950">Download Your Data</p>
-            <p class="text-[11px] text-gray-500">Export your profile, addresses, and orders as JSON.</p>
-          </div>
-          <button id="sec-export-btn" type="button" onclick="exportAccountData()" class="px-4 py-2 rounded-full bg-presi-blush text-presi-purple font-bold hover:bg-purple-100 transition whitespace-nowrap">
-            <i class="fa-solid fa-download mr-1"></i> Export
-          </button>
-        </div>
-
         <div class="p-4 rounded-2xl bg-red-50/70 border border-red-200 space-y-2.5">
           <p class="font-bold text-red-700">Danger Zone — Delete Account</p>
           <p class="text-[11px] text-red-600">Permanently removes your Maison Presi account and saved addresses.</p>
@@ -2421,6 +2428,27 @@
         <button onclick="closeModal('wishlist-modal')" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="wishlist-items-list" class="space-y-3 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PRINTABLE PDF RECEIPT MODAL ==================== -->
+  <div id="receipt-modal" onclick="if (event.target === this) closeModal('receipt-modal')" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm overflow-y-auto">
+    <div id="receipt-print-sheet" class="bg-white rounded-3xl w-full max-w-lg p-6 sm:p-8 shadow-2xl border border-purple-100 space-y-4 my-auto">
+      <div class="flex items-start justify-between border-b border-purple-100 pb-4">
+        <div>
+          <h3 class="font-serif text-2xl font-bold text-presi-purple">MAISON PRESI</h3>
+          <p class="text-[11px] text-gray-500 uppercase tracking-widest">Fragrance • Beauty • Lifestyle</p>
+          <p class="text-[11px] text-gray-500 mt-1">WhatsApp: +254 716 051865 • Till: 4552800 • maisonpresi@gmail.com</p>
+        </div>
+        <button type="button" onclick="closeModal('receipt-modal')" class="no-print p-2 rounded-full hover:bg-presi-blush text-gray-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="receipt-body-content" class="space-y-3 text-xs text-gray-700"></div>
+      <div class="no-print flex gap-2 pt-2 border-t border-purple-100">
+        <button type="button" onclick="printReceiptPdf()" class="flex-1 py-2.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold transition">
+          <i class="fa-solid fa-file-pdf mr-1.5"></i>Print / Save PDF Receipt
+        </button>
+        <button type="button" onclick="closeModal('receipt-modal')" class="px-5 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold">Close</button>
+      </div>
     </div>
   </div>
 
@@ -3510,13 +3538,111 @@
     };
 
     window.openTrackOrderModal = () => openModal('track-order-modal');
-    window.lookupOrderStatus = function() {
+    window.lookupOrderStatus = async function() {
       const q = (document.getElementById('track-order-input')?.value || '').trim().toUpperCase();
       const box = document.getElementById('track-order-result');
-      const o = window.state.orders.find(x => x.id.toUpperCase() === q);
-      box.innerHTML = o
-        ? `<div class="p-4 rounded-2xl bg-presi-blush border border-purple-100 space-y-1"><div class="flex justify-between font-bold text-purple-950"><span>${o.id}</span><span class="text-presi-pink">${o.status}</span></div><p>Customer: <strong>${o.customerName}</strong></p><p>Total: <strong>KES ${Number(o.total).toLocaleString()}</strong></p></div>`
-        : `<p class="text-red-500">Order "${q}" not found.</p>`;
+      let o = window.state.orders.find(x => x.id.toUpperCase() === q);
+      let receipt = null;
+      if (!o && q) {
+        try { receipt = await api('/api/receipts/' + encodeURIComponent(q)); } catch {}
+      }
+      if (o || receipt) {
+        const id = receipt?.orderId || o.id;
+        const status = receipt?.status || o.status;
+        const cname = receipt?.customerName || o.customerName || o.customer;
+        const tot = receipt?.total ?? o.total;
+        box.innerHTML = `<div class="p-4 rounded-2xl bg-presi-blush border border-purple-100 space-y-2">
+          <div class="flex justify-between font-bold text-purple-950"><span>${id}</span><span class="text-presi-pink">${status}</span></div>
+          <p>Customer: <strong>${cname}</strong></p>
+          <p>Total: <strong>KES ${Number(tot).toLocaleString()}</strong></p>
+          <button type="button" onclick="viewOrderReceipt('${id}')" class="w-full py-2 rounded-full bg-presi-purple text-white text-xs font-bold"><i class="fa-solid fa-receipt mr-1.5"></i>View / Print PDF Receipt</button>
+        </div>`;
+      } else {
+        box.innerHTML = `<p class="text-red-500">Order "${q}" not found.</p>`;
+      }
+    };
+
+    window.printReceiptPdf = function() {
+      window.print();
+    };
+
+    window.viewOrderReceipt = async function(orderIdOrObj) {
+      let r = typeof orderIdOrObj === 'object' ? orderIdOrObj : null;
+      if (!r && orderIdOrObj) {
+        try {
+          r = await api('/api/receipts/' + encodeURIComponent(orderIdOrObj));
+        } catch {
+          const o = window.state.orders.find(x => x.id === orderIdOrObj);
+          if (o) {
+            r = {
+              receiptNo: o.receiptNo || `RCP-${String(o.id).replace(/^MP-/, '')}`,
+              orderId: o.id,
+              customerName: o.customerName || o.customer || 'Customer',
+              phone: o.phone || '',
+              address: o.address || '',
+              deliveryZone: o.deliveryZone || 'Delivery',
+              items: (o.items || []).map(it => ({ name: it.name, qty: it.qty, price: it.price, lineTotal: Number(it.qty || 1) * Number(it.price || 0) })),
+              subtotal: o.subtotal ?? (o.items || []).reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0),
+              discount: o.discount || 0,
+              deliveryFee: o.deliveryFee || 0,
+              total: o.total || 0,
+              method: o.method || 'whatsapp',
+              status: o.status || 'Pending Payment',
+              paymentStatus: o.paymentStatus || 'pending',
+              mpesaReceipt: o.mpesaReceipt || '',
+              tillNumber: window.state.settings.till || '4552800',
+              createdAt: o.createdAt || new Date().toISOString(),
+            };
+          }
+        }
+      }
+      if (!r) return showToast('Receipt not found.', 'warning');
+      const body = document.getElementById('receipt-body-content');
+      if (!body) return;
+      body.innerHTML = `
+        <div class="grid grid-cols-2 gap-2 bg-presi-blush/50 p-3 rounded-2xl border border-purple-100">
+          <div><span class="text-gray-500">Receipt No:</span><br><strong class="text-presi-purple font-mono">${r.receiptNo}</strong></div>
+          <div><span class="text-gray-500">Order ID:</span><br><strong class="text-purple-950 font-mono">${r.orderId}</strong></div>
+          <div><span class="text-gray-500">Date:</span><br><strong>${new Date(r.createdAt).toLocaleString()}</strong></div>
+          <div><span class="text-gray-500">Payment:</span><br><strong>${String(r.method || '').toUpperCase()} (${r.paymentStatus || r.status})</strong></div>
+          ${r.mpesaReceipt ? `<div class="col-span-2"><span class="text-gray-500">M-Pesa Code:</span> <strong class="font-mono text-green-700">${r.mpesaReceipt}</strong></div>` : ''}
+        </div>
+        <div class="p-3 rounded-2xl border border-purple-100 space-y-1">
+          <p class="font-bold text-purple-950">Customer &amp; Delivery Location</p>
+          <p><strong>Name:</strong> ${r.customerName}</p>
+          <p><strong>Phone:</strong> ${r.phone}</p>
+          <p><strong>Delivery Address:</strong> ${r.address}</p>
+          ${r.deliveryZone ? `<p><strong>Zone:</strong> ${r.deliveryZone}</p>` : ''}
+        </div>
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-purple-200 text-[11px] text-gray-500 uppercase">
+              <th class="py-1.5">Item</th>
+              <th class="py-1.5 text-center">Qty</th>
+              <th class="py-1.5 text-right">Price</th>
+              <th class="py-1.5 text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${(r.items || []).map(it => `
+              <tr class="border-b border-purple-50">
+                <td class="py-1.5 font-medium text-purple-950">${it.name}</td>
+                <td class="py-1.5 text-center">${it.qty}</td>
+                <td class="py-1.5 text-right">KES ${Number(it.price || 0).toLocaleString()}</td>
+                <td class="py-1.5 text-right font-semibold">KES ${Number(it.lineTotal ?? (it.price * it.qty)).toLocaleString()}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        <div class="space-y-1 pt-2 border-t border-purple-100 text-right">
+          <p>Subtotal: <strong>KES ${Number(r.subtotal || 0).toLocaleString()}</strong></p>
+          ${Number(r.discount || 0) > 0 ? `<p class="text-green-600">Discount: <strong>- KES ${Number(r.discount).toLocaleString()}</strong></p>` : ''}
+          <p>Delivery Fee: <strong>KES ${Number(r.deliveryFee || 0).toLocaleString()}</strong></p>
+          <p class="text-base font-bold text-presi-purple pt-1">Total Paid / Due: KES ${Number(r.total || 0).toLocaleString()}</p>
+        </div>
+        <p class="text-[11px] text-center text-gray-400 pt-2">Thank you for shopping with Maison Presi!</p>
+      `;
+      openModal('receipt-modal');
     };
 
     // ==================== WORLD MAP & GEOSPATIAL DELIVERY ZONE ====================
@@ -3908,13 +4034,14 @@
         updateCartUI();
         renderProducts();
 
-        const newOrder = { id: res.id, customerName: name, customerEmail: name, phone, address, items: cartItems.map(c => ({ id: c.id, qty: c.qty, price: c.price })), total: res.total, method: res.method, status: 'Pending Payment', date: new Date().toISOString().slice(0, 10), paymentStatus: 'pending', paymentConfirmed: false, rating: null };
+        const newOrder = { id: res.id, receiptNo: res.receiptNo, customerName: name, customerEmail: window.state.currentUser?.email || name, phone, address, deliveryZone: res.deliveryZone, items: cartItems.map(c => ({ id: c.id, name: c.name, qty: c.qty, price: c.price })), subtotal: res.subtotal ?? subtotal, discount: res.discount || 0, deliveryFee: res.deliveryFee ?? delivery, total: res.total, method: res.method, status: 'Pending Payment', date: new Date().toISOString().slice(0, 10), paymentStatus: res.paymentStatus || 'pending', paymentConfirmed: false, rating: null };
         window.state.orders.unshift(newOrder);
         window.currentMpesaOrderId = newOrder.id;
 
         closeModal('checkout-modal');
         closeCartDrawer();
-        showToast(`Order ${res.id} created! Pay via ${window.state.paymentMethod === 'cod' ? 'Cash on Delivery' : 'M-Pesa Till 4552800'}.`, 'success');
+        showToast(`Order ${res.id} created! Your printable receipt is ready.`, 'success');
+        viewOrderReceipt(res.id);
 
         if (window.state.paymentMethod === 'whatsapp') {
           const digits = (window.state.settings.phone || '254716051865').replace(/\D/g, '');
@@ -3923,9 +4050,20 @@
         }
       } catch (err) {
         const resEl = document.getElementById('mpesa-stk-result');
+        const digits = (window.state.settings.phone || '254716051865').replace(/\D/g, '');
+        const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(`Hello Maison Presi, my M-Pesa payment failed for KES ${total.toLocaleString()} (${name}, ${phone}). Please assist me in completing my purchase.`)}`;
         if (resEl && window.state.paymentMethod === 'mpesa') {
-          resEl.className = 'mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900';
-          resEl.innerHTML = `<strong>STK Push Note:</strong> ${err.message}<br>You can pay manually via <strong>M-Pesa Buy Goods Till ${window.state.settings.till || '4552800'}</strong> or switch to <strong>WhatsApp</strong> above.`;
+          resEl.className = 'mt-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2';
+          resEl.innerHTML = `
+            <p><strong>Payment Failed:</strong> ${err.message}</p>
+            <p class="font-semibold text-purple-950">Need help completing your purchase? Our team has also sent assistance details to your email/SMS.</p>
+            <div class="flex flex-wrap gap-2">
+              <a href="${waUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-600 hover:bg-green-700 text-white font-bold">
+                <i class="fa-brands fa-whatsapp"></i> Get Help on WhatsApp (+${digits})
+              </a>
+              <span class="px-2.5 py-1.5 rounded-full bg-white border border-amber-300 font-semibold">Till: ${window.state.settings.till || '4552800'}</span>
+            </div>
+          `;
         }
         showToast(err.message, 'error');
       }
