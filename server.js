@@ -543,8 +543,18 @@ function buildReceiptFromOrder(order) {
   };
 }
 
+function isOrderPaidRecord(order) {
+  if (!order) return false;
+  const st = String(order.status || '').toLowerCase();
+  return Boolean(
+    order.paymentStatus === 'paid' ||
+      order.paymentConfirmed === true ||
+      ['paid', 'dispatched', 'delivered', 'completed'].includes(st)
+  );
+}
+
 function saveOrderReceipt(order) {
-  if (!order?.id) return null;
+  if (!order?.id || !isOrderPaidRecord(order)) return null;
   const r = buildReceiptFromOrder(order);
   try {
     dbHandle.upsertReceipt(r);
@@ -554,9 +564,11 @@ function saveOrderReceipt(order) {
   return r;
 }
 
-// Backfill receipts for existing orders on startup
+// Backfill receipts ONLY for paid orders on startup
 try {
-  for (const o of store.orders || []) saveOrderReceipt(o);
+  for (const o of store.orders || []) {
+    if (isOrderPaidRecord(o)) saveOrderReceipt(o);
+  }
 } catch {}
 
 async function sendCustomerSms(phone, message) {
@@ -638,6 +650,8 @@ function markOrderPaid(order, receipt = '', resultDesc = 'Success') {
       product.lowStockAlerted = false;
     }
   }
+  saveOrderReceipt(order);
+  dbHandle.upsertOrder?.(order);
   persist();
   checkLowStock();
 }
@@ -1792,12 +1806,17 @@ app.patch('/api/admin/orders/:id', requireAdmin, (req, res) => {
 
 app.get('/api/receipts/:id', async (req, res) => {
   const key = cleanText(req.params.id, 80);
-  let r = await dbHandle.getReceiptByOrderOrNo(key);
-  if (!r) {
-    const o = store.orders.find((x) => x.id === key || x.receiptNo === key);
-    if (o) r = saveOrderReceipt(o);
+  const o = store.orders.find((x) => x.id === key || x.receiptNo === key);
+  if (o && !isOrderPaidRecord(o)) {
+    return res.status(400).json({ error: 'Receipt is only generated after payment is completed and confirmed.' });
   }
-  if (!r) return res.status(404).json({ error: 'Receipt not found.' });
+  let r = await dbHandle.getReceiptByOrderOrNo(key);
+  if (!r && o && isOrderPaidRecord(o)) {
+    r = saveOrderReceipt(o);
+  }
+  if (!r || r.paymentStatus !== 'paid') {
+    return res.status(404).json({ error: 'Receipt not found or payment not yet completed.' });
+  }
   res.json(r);
 });
 
@@ -1833,7 +1852,7 @@ app.post('/api/admin/manual-order', requireAdmin, (req, res) => {
       manualOrder: true,
     };
     store.orders.unshift(order);
-    const receiptObj = saveOrderReceipt(order);
+    if (isOrderPaidRecord(order)) saveOrderReceipt(order);
     order.items.forEach((it) => {
       const p = store.products.find((pr) => pr.id === it.id);
       if (!p) return;
@@ -2415,7 +2434,6 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
       order.phone = msisdn;
     }
     store.orders.unshift(order);
-    const receiptObj = saveOrderReceipt(order);
     order.items.forEach((it) => {
       const p = store.products.find((p) => p.id === it.id);
       if (!p) return;
@@ -2439,7 +2457,6 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
         persist();
       } catch (e) {
         order.paymentStatus = 'error';
-        saveOrderReceipt(order);
         persist();
         sendCustomerPaymentHelpNotification(order, e.message).catch(() => {});
         reportSystemAlert({
@@ -2456,7 +2473,6 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
         return res.status(502).json({
           error: 'M-Pesa STK push failed: ' + e.message,
           orderId: order.id,
-          receiptNo: receiptObj?.receiptNo,
           helpWhatsappUrl: `https://wa.me/${waDigits}?text=${encodeURIComponent(`Hello Maison Presi, I need help completing payment for Order ${order.id} (KES ${order.total}).`)}`,
           helpPhone: `+${waDigits}`,
         });
@@ -2464,7 +2480,6 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
     }
     res.status(201).json({
       id: order.id,
-      receiptNo: receiptObj?.receiptNo,
       total: order.total,
       method: order.method,
       items: order.items,
@@ -2601,7 +2616,6 @@ app.post('/api/mpesa/callback/:token', (req, res) => {
     } else {
       order.paymentStatus = 'failed';
       order.mpesaResult = cleanText(cb.ResultDesc, 200);
-      saveOrderReceipt(order);
       persist();
       sendCustomerPaymentHelpNotification(order, order.mpesaResult).catch(() => {});
       reportSystemAlert({

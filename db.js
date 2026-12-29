@@ -184,6 +184,8 @@ async function initPostgresDatabase({ connectionString, sampleProducts, defaultS
     CREATE INDEX IF NOT EXISTS idx_pg_receipts_order_id ON receipts (order_id);
   `);
 
+  await pool.query("DELETE FROM receipts WHERE payment_status != 'paid'").catch(() => {});
+
   const usersRows = (await pool.query('SELECT data_json FROM users ORDER BY created_at DESC')).rows;
   const prodRows = (await pool.query('SELECT data_json FROM products')).rows;
   const ordRows = (await pool.query('SELECT data_json FROM orders ORDER BY created_at DESC')).rows;
@@ -687,6 +689,10 @@ function initSqliteDatabase({ dataDir, jsonFile, sampleProducts, defaultSettings
     CREATE INDEX IF NOT EXISTS idx_audits_created_at ON admin_audit_logs (created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_receipts_order_id ON receipts (order_id);
   `);
+
+  try {
+    db.prepare("DELETE FROM receipts WHERE payment_status != 'paid'").run();
+  } catch {}
 
   const alertCols = db.prepare('PRAGMA table_info(system_alerts)').all().map((c) => c.name);
   if (!alertCols.includes('reported_by')) db.exec("ALTER TABLE system_alerts ADD COLUMN reported_by TEXT NOT NULL DEFAULT ''");

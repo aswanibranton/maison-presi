@@ -1651,7 +1651,9 @@
           } else {
             html += `<span class="px-2 py-0.5 rounded-full text-[10px] ${paid ? 'text-emerald-600 bg-emerald-100' : 'text-red-600 bg-red-100'}">${o.paymentStatus === 'error' ? 'STK Error' : o.status}</span>`;
           }
-          html += `<button onclick="adminViewReceipt('${o.id}')" class="px-2.5 py-1 rounded-full bg-presi-blush hover:bg-purple-100 text-presi-purple font-semibold"><i class="fa-solid fa-file-pdf mr-1"></i>Receipt</button>`;
+          if (paid) {
+            html += `<button onclick="adminViewReceipt('${o.id}')" class="px-2.5 py-1 rounded-full bg-presi-blush hover:bg-purple-100 text-presi-purple font-semibold"><i class="fa-solid fa-file-pdf mr-1"></i>Receipt</button>`;
+          }
           html += `<button onclick="deleteOrderAdmin('${o.id}')" class="px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold">Delete</button>`;
           html += `</div></div>`;
         });
