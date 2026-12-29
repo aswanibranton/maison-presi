@@ -2010,8 +2010,13 @@
           <button type="button" onclick="useGpsForCheckout()" title="Use My GPS Location" class="px-3 py-2 rounded-xl bg-presi-blush text-presi-purple text-xs font-semibold whitespace-nowrap"><i class="fa-solid fa-location-crosshairs"></i></button>
         </div>
         <div id="chk-map" class="w-full h-52 rounded-2xl border border-purple-200 overflow-hidden bg-presi-blush/40 z-0"></div>
-        <div id="chk-zone-banner" class="p-2.5 rounded-xl border text-xs bg-presi-blush/60 border-purple-200 text-purple-950">
-          Click anywhere on the world map or enter a location to detect delivery fee (Nairobi Metro: KES 150 • Outside Nairobi: KES 500 Wholesale Only).
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="chk-zone-banner" class="flex-1 p-2.5 rounded-xl border text-xs bg-presi-blush/60 border-purple-200 text-purple-950">
+            Choose a delivery location on the map or enter your address and click <strong>Confirm Location</strong> to calculate delivery fee.
+          </div>
+          <button id="chk-confirm-loc-btn" type="button" onclick="confirmCheckoutLocation()" class="px-3.5 py-2 rounded-xl bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold whitespace-nowrap transition">
+            <i class="fa-solid fa-location-dot mr-1"></i>Confirm Location
+          </button>
         </div>
       </div>
       <div id="mpesa-stk-box" class="hidden p-3.5 rounded-2xl bg-green-50 border border-green-200 text-xs text-green-900">
@@ -2020,7 +2025,7 @@
         <p class="mt-1">Till: <strong id="chk-till-prompt">4552800</strong></p>
         <p class="mt-1 text-green-600 font-semibold">Enter your M-Pesa PIN on your phone to complete payment.</p>
         <div class="mt-3 flex gap-2">
-          <button onclick="submitOrder()" class="flex-1 py-2 rounded-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold ripple-btn">Confirm Payment</button>
+          <button id="mpesa-submit-btn" onclick="submitOrder()" disabled class="flex-1 py-2 rounded-full bg-green-600 hover:bg-green-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold ripple-btn">Confirm Payment</button>
           <button onclick="cancelMpesaOrder()" class="flex-1 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold ripple-btn">Cancel</button>
         </div>
         <p id="mpesa-stk-result" class="mt-2 text-xs"></p>
@@ -2028,7 +2033,7 @@
       <div id="whatsapp-order-box" class="hidden p-3.5 rounded-2xl bg-presi-blush border border-purple-200 text-xs text-purple-900">
         <p class="font-semibold">Order via WhatsApp</p>
         <p class="mt-1">A pre-formatted order message will open directly in WhatsApp (+254 716 051865) so you can confirm delivery instantly.</p>
-        <button onclick="submitOrder()" class="w-full py-3 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white font-semibold text-sm shadow transition flex items-center justify-center gap-2">
+        <button id="whatsapp-submit-btn" onclick="submitOrder()" disabled class="w-full py-3 rounded-full bg-presi-purple hover:bg-presi-darkpurple disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm shadow transition flex items-center justify-center gap-2">
           <i class="fa-brands fa-whatsapp text-lg"></i> Send Order on WhatsApp
         </button>
       </div>
@@ -3520,13 +3525,16 @@
           : '<p class="text-center text-gray-400 text-sm py-10">Your bag is empty.</p>';
       }
       const subtotal = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const deliveryLocation = document.getElementById('chk-address')?.value || window.state.currentUser?.address || '';
-      const zone = window.analyzeDeliveryZoneLocal(
-        deliveryLocation,
-        window.state.checkoutCoords?.lat ?? window.state.currentUser?.lat,
-        window.state.checkoutCoords?.lng ?? window.state.currentUser?.lng
-      );
-      let delivery = subtotal > 0 ? zone.deliveryFee : 0;
+      const deliveryLocation = (document.getElementById('chk-address')?.value || '').trim();
+      const locConfirmed = Boolean(window.state.deliveryLocationConfirmed && deliveryLocation.length >= 2);
+      const zone = locConfirmed
+        ? window.analyzeDeliveryZoneLocal(
+            deliveryLocation,
+            window.state.checkoutCoords?.lat ?? window.state.currentUser?.lat,
+            window.state.checkoutCoords?.lng ?? window.state.currentUser?.lng
+          )
+        : null;
+      let delivery = subtotal > 0 && locConfirmed && zone ? zone.deliveryFee : 0;
       let discount = 0;
       const promo = window.state.appliedPromo;
       const promoRow = document.getElementById('promo-applied-row');
@@ -3547,7 +3555,7 @@
       }
       const total = Math.max(0, subtotal - discount + delivery);
       document.getElementById('cart-subtotal').textContent = `KES ${subtotal.toLocaleString()}`;
-      document.getElementById('cart-delivery').textContent = `KES ${delivery.toLocaleString()}`;
+      document.getElementById('cart-delivery').textContent = locConfirmed ? `KES ${delivery.toLocaleString()}` : 'Confirm location';
       document.getElementById('cart-total').textContent = `KES ${total.toLocaleString()}`;
     }
 
@@ -3766,24 +3774,53 @@
     let chkMapInstance = null, chkMapMarker = null;
     let accMapInstance = null, accMapMarker = null;
 
+    function syncCheckoutConfirmButtons() {
+      const addr = (document.getElementById('chk-address')?.value || '').trim();
+      const confirmed = Boolean(window.state.deliveryLocationConfirmed && addr.length >= 2);
+      const mpesaBtn = document.getElementById('mpesa-submit-btn');
+      const waBtn = document.getElementById('whatsapp-submit-btn');
+      const locBtn = document.getElementById('chk-confirm-loc-btn');
+      if (mpesaBtn) mpesaBtn.disabled = !confirmed;
+      if (waBtn) waBtn.disabled = !confirmed;
+      if (locBtn) {
+        locBtn.innerHTML = confirmed
+          ? '<i class="fa-solid fa-check mr-1"></i>Location Confirmed'
+          : '<i class="fa-solid fa-location-dot mr-1"></i>Confirm Location';
+        locBtn.className = confirmed
+          ? 'px-3.5 py-2 rounded-xl bg-green-600 text-white text-xs font-bold whitespace-nowrap transition'
+          : 'px-3.5 py-2 rounded-xl bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold whitespace-nowrap transition';
+      }
+    }
+
     function updateCheckoutZoneBanner(zone) {
       const banner = document.getElementById('chk-zone-banner');
+      const addr = (document.getElementById('chk-address')?.value || '').trim();
+      const confirmed = Boolean(window.state.deliveryLocationConfirmed && addr.length >= 2);
+      syncCheckoutConfirmButtons();
       if (!banner) return;
+      const sub = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const promptAmt = document.getElementById('chk-amount-prompt');
+
+      if (!confirmed || !zone) {
+        banner.className = 'flex-1 p-2.5 rounded-xl border text-xs bg-amber-50 border-amber-200 text-amber-900';
+        banner.innerHTML = '<strong>Select &amp; confirm your delivery location</strong> on the map (or click <strong>Confirm Location</strong>) to add the delivery fee and unlock order confirmation.';
+        if (promptAmt) promptAmt.textContent = `KES ${sub.toLocaleString()} (+ delivery after location)`;
+        return;
+      }
+
       const hasNonWholesale = window.state.cart.some(i => !isProductWholesale(window.state.products.find(x => x.id === i.id)));
       const distTxt = zone.distanceKm !== null ? ` (${zone.distanceKm} km from Nairobi CBD)` : '';
       if (zone.isNairobiMetro) {
-        banner.className = 'p-2.5 rounded-xl border text-xs bg-green-50 border-green-200 text-green-800';
+        banner.className = 'flex-1 p-2.5 rounded-xl border text-xs bg-green-50 border-green-200 text-green-800';
         banner.innerHTML = `<strong><i class="fa-solid fa-circle-check mr-1"></i>${zone.zone}</strong>${distTxt} — Delivery Fee: <strong>KES ${zone.deliveryFee.toLocaleString()}</strong>. All products eligible.`;
       } else if (hasNonWholesale) {
-        banner.className = 'p-2.5 rounded-xl border text-xs bg-red-50 border-red-200 text-red-700';
+        banner.className = 'flex-1 p-2.5 rounded-xl border text-xs bg-red-50 border-red-200 text-red-700';
         banner.innerHTML = `<strong><i class="fa-solid fa-ban mr-1"></i>Outside Nairobi Metro</strong>${distTxt} — Fee: <strong>KES ${zone.deliveryFee.toLocaleString()}</strong>.<br><strong>Order blocked:</strong> Only <u>Wholesale</u> products can be delivered outside Nairobi County &amp; Metro. Remove non-wholesale items or choose a Nairobi Metro location.`;
       } else {
-        banner.className = 'p-2.5 rounded-xl border text-xs bg-amber-50 border-amber-200 text-amber-900';
+        banner.className = 'flex-1 p-2.5 rounded-xl border text-xs bg-amber-50 border-amber-200 text-amber-900';
         banner.innerHTML = `<strong><i class="fa-solid fa-truck-fast mr-1"></i>Outside Nairobi (Wholesale Eligible)</strong>${distTxt} — Delivery Fee: <strong>KES ${zone.deliveryFee.toLocaleString()}</strong>.`;
       }
-      const promptAmt = document.getElementById('chk-amount-prompt');
       if (promptAmt) {
-        const sub = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
         promptAmt.textContent = `KES ${(sub + (sub > 0 ? zone.deliveryFee : 0)).toLocaleString()}`;
       }
     }
@@ -3802,7 +3839,11 @@
           const d = await r.json();
           if (d?.display_name) document.getElementById('chk-address').value = d.display_name.split(',').slice(0, 3).join(', ');
         } catch {}
+        if (!document.getElementById('chk-address').value.trim()) {
+          document.getElementById('chk-address').value = `Pinned Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+        }
       }
+      window.state.deliveryLocationConfirmed = true;
       const addr = document.getElementById('chk-address').value.trim();
       const zone = window.analyzeDeliveryZoneLocal(addr, lat, lng);
       updateCheckoutZoneBanner(zone);
@@ -3859,43 +3900,41 @@
     let chkAddrTimer = null;
     window.onCheckoutAddressInput = function() {
       window.state.checkoutCoords = null;
-      const addr = document.getElementById('chk-address')?.value.trim() || '';
-      const zone = window.analyzeDeliveryZoneLocal(addr, null, null);
-      updateCheckoutZoneBanner(zone);
+      window.state.deliveryLocationConfirmed = false;
+      updateCheckoutZoneBanner(null);
       updateCartUI();
-      clearTimeout(chkAddrTimer);
-      if (addr.length >= 3) {
-        chkAddrTimer = setTimeout(() => {
-          api('/api/location/analyze', { method: 'POST', body: JSON.stringify({ address: addr }) })
-            .then(z => {
-              if (z.lat !== null && z.lng !== null) {
-                window.state.checkoutCoords = { lat: z.lat, lng: z.lng };
-                if (chkMapInstance && chkMapMarker) {
-                  chkMapMarker.setLatLng([z.lat, z.lng]);
-                  chkMapInstance.setView([z.lat, z.lng], 10);
-                }
-              }
-              updateCheckoutZoneBanner(z);
-              updateCartUI();
-            }).catch(() => {});
-        }, 500);
+    };
+
+    window.confirmCheckoutLocation = async function() {
+      const addr = (document.getElementById('chk-address')?.value || '').trim();
+      if (addr.length < 2) {
+        showToast('Please enter or pin a delivery location on the map first.', 'warning');
+        return;
+      }
+      try {
+        const coords = window.state.checkoutCoords || {};
+        const res = await api('/api/location/analyze', {
+          method: 'POST',
+          body: JSON.stringify({ address: addr, lat: coords.lat ?? null, lng: coords.lng ?? null }),
+        });
+        if (res.lat !== null && res.lng !== null) {
+          await setCheckoutMapPoint(res.lat, res.lng, addr);
+        } else {
+          window.state.deliveryLocationConfirmed = true;
+          updateCheckoutZoneBanner(res);
+          updateCartUI();
+        }
+        showToast(`Delivery location confirmed (${res.zone} — KES ${res.deliveryFee}).`, 'success');
+      } catch {
+        window.state.deliveryLocationConfirmed = true;
+        const z = window.analyzeDeliveryZoneLocal(addr, window.state.checkoutCoords?.lat, window.state.checkoutCoords?.lng);
+        updateCheckoutZoneBanner(z);
+        updateCartUI();
       }
     };
 
     window.searchCheckoutMap = async function() {
-      const q = document.getElementById('chk-address')?.value.trim();
-      if (!q) return showToast('Enter a town, city, or estate to search.', 'warning');
-      try {
-        const res = await api('/api/location/analyze', { method: 'POST', body: JSON.stringify({ address: q }) });
-        if (res.lat !== null && res.lng !== null) {
-          await setCheckoutMapPoint(res.lat, res.lng, q);
-        } else {
-          updateCheckoutZoneBanner(res);
-          updateCartUI();
-        }
-      } catch {
-        showToast('Could not locate address on map.', 'warning');
-      }
+      await window.confirmCheckoutLocation();
     };
 
     window.useGpsForCheckout = function() {
@@ -3980,10 +4019,14 @@
       let initLat = null;
       let initLng = null;
       window.state.checkoutCoords = null;
+      window.state.deliveryLocationConfirmed = false;
       if (u) {
         document.getElementById('chk-name').value = u.name || '';
         document.getElementById('chk-phone').value = u.phone || '';
         document.getElementById('chk-address').value = u.address || '';
+        if (u.address && u.address.trim().length >= 2) {
+          window.state.deliveryLocationConfirmed = true;
+        }
         if (Number.isFinite(Number(u.lat)) && Number.isFinite(Number(u.lng))) {
           initLat = Number(u.lat);
           initLng = Number(u.lng);
@@ -3994,7 +4037,9 @@
       updateCartUI();
       openModal('checkout-modal');
       initCheckoutMap(initLat, initLng);
-      const z = window.analyzeDeliveryZoneLocal(document.getElementById('chk-address').value, window.state.checkoutCoords?.lat, window.state.checkoutCoords?.lng);
+      const z = window.state.deliveryLocationConfirmed
+        ? window.analyzeDeliveryZoneLocal(document.getElementById('chk-address').value, window.state.checkoutCoords?.lat, window.state.checkoutCoords?.lng)
+        : null;
       updateCheckoutZoneBanner(z);
     };
     // Copy Till Number
@@ -4056,7 +4101,11 @@
       const name = document.getElementById('chk-name').value.trim();
       const phone = document.getElementById('chk-phone').value.trim();
       const address = document.getElementById('chk-address').value.trim();
-      if (!name || !phone || !address) { showToast('Please fill name, phone, and address.', 'warning'); return; }
+      if (!window.state.deliveryLocationConfirmed || address.length < 2) {
+        showToast('Please choose and confirm your delivery location first.', 'warning');
+        return;
+      }
+      if (!name || !phone) { showToast('Please fill your name and phone number.', 'warning'); return; }
 
       const subtotal = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
 

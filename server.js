@@ -333,7 +333,12 @@ async function reportSystemAlert({
     text: plainBody,
   });
 
-  const whatsappStatus = await sendAutomaticWhatsAppAlert(plainBody);
+  const isPaymentIssue =
+    ['mpesa', 'payment', 'checkout'].includes(String(sector || '').toLowerCase()) ||
+    /mpesa|payment|stk/i.test(cleanTitle);
+  const whatsappStatus = isPaymentIssue
+    ? await sendAutomaticWhatsAppAlert(plainBody)
+    : 'email_only';
   try {
     dbHandle.updateAlertDispatchStatus(alertId, { emailStatus, whatsappStatus });
   } catch {}
