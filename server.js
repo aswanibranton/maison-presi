@@ -224,35 +224,9 @@ async function sendAutomaticWhatsAppAlert(text) {
 async function sendSystemEmail({ to, subject, text, html, fromName = 'Maison Presi Monitor' }) {
   if (!to) return 'not_configured';
   let lastError = '';
-  if (env.RESEND_API_KEY) {
-    try {
-      const payload = {
-        from: env.RESEND_FROM || 'Maison Presi <onboarding@resend.dev>',
-        to: [to],
-        subject,
-        text,
-      };
-      if (html) payload.html = html;
-      const r = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.RESEND_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-      if (r.ok) return 'sent';
-      const errTxt = await r.text().catch(() => '');
-      lastError = `failed:Resend ${r.status}${errTxt ? ' ' + errTxt.slice(0, 200) : ''}`;
-      console.error('Resend email failed:', r.status, errTxt);
-    } catch (e) {
-      lastError = `failed:${e.message}`;
-      console.error('Resend email error:', e.message);
-    }
-  }
   if (env.BREVO_API_KEY) {
     try {
-      const senderEmail = env.BREVO_FROM_EMAIL || env.SMTP_USER || ALERT_TARGET_EMAIL;
+      const senderEmail = (env.BREVO_FROM_EMAIL || env.SMTP_USER || ALERT_TARGET_EMAIL).trim();
       const payload = {
         sender: { name: fromName, email: senderEmail },
         to: [{ email: to }],
@@ -263,7 +237,7 @@ async function sendSystemEmail({ to, subject, text, html, fromName = 'Maison Pre
       const r = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: {
-          'api-key': env.BREVO_API_KEY,
+          'api-key': env.BREVO_API_KEY.trim(),
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload),
@@ -300,6 +274,32 @@ async function sendSystemEmail({ to, subject, text, html, fromName = 'Maison Pre
     } catch (e) {
       lastError = `failed:${e.message}`;
       console.error('Email webhook error:', e.message);
+    }
+  }
+  if (env.RESEND_API_KEY) {
+    try {
+      const payload = {
+        from: env.RESEND_FROM || 'Maison Presi <onboarding@resend.dev>',
+        to: [to],
+        subject,
+        text,
+      };
+      if (html) payload.html = html;
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY.trim()}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+      if (r.ok) return 'sent';
+      const errTxt = await r.text().catch(() => '');
+      lastError = `failed:Resend ${r.status}${errTxt ? ' ' + errTxt.slice(0, 200) : ''}`;
+      console.error('Resend email failed:', r.status, errTxt);
+    } catch (e) {
+      lastError = `failed:${e.message}`;
+      console.error('Resend email error:', e.message);
     }
   }
   const smtpReady = Boolean(
