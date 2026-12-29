@@ -2299,37 +2299,49 @@
       }
     };
 
-    // Image upload (permanent DB / Cloudinary upload for images, DataURL fallback for video)
+    // Image & Video upload (permanent DB / Cloudinary upload)
     window.handleImageFileUpload = async function(e, targetId) {
       const file = e.target.files?.[0];
       if (!file) return;
       const input = document.getElementById(targetId);
-      if (file.type.startsWith('image/')) {
-        try {
-          if (!adminCsrfToken) {
-            const r = await fetch('/api/csrf-token', { credentials: 'same-origin' });
-            const d = await r.json().catch(() => ({}));
-            adminCsrfToken = d.csrfToken || r.headers.get('x-csrf-token') || '';
-          }
-          const fd = new FormData();
-          fd.append('image', file);
-          const up = await fetch('/api/admin/upload', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'X-CSRF-Token': adminCsrfToken },
-            body: fd,
-          });
-          const data = await up.json().catch(() => ({}));
-          if (up.ok && data.url) {
-            input.value = data.url;
-            showToast(`Image saved permanently (${data.storage}).`, 'success');
-            return;
-          }
-        } catch {}
+      const isMedia = file.type.startsWith('image/') || file.type.startsWith('video/');
+      if (!isMedia) {
+        showToast('Please select an image or video file (MP4/WebM/MOV/JPG/PNG).', 'warning');
+        return;
       }
-      const reader = new FileReader();
-      reader.onload = () => { input.value = reader.result; };
-      reader.readAsDataURL(file);
+      if (file.size > 25 * 1024 * 1024) {
+        showToast('File is too large (max 25MB). For larger videos, paste a YouTube/Vimeo/MP4 URL.', 'warning');
+        return;
+      }
+      if (targetId === 'slide-url' && file.type.startsWith('video/')) {
+        const typeSel = document.getElementById('slide-type');
+        if (typeSel) typeSel.value = 'video';
+      }
+      try {
+        showToast(file.type.startsWith('video/') ? 'Uploading video to database...' : 'Uploading image...', 'info');
+        if (!adminCsrfToken) {
+          const r = await fetch('/api/csrf-token', { credentials: 'same-origin' });
+          const d = await r.json().catch(() => ({}));
+          adminCsrfToken = d.csrfToken || r.headers.get('x-csrf-token') || '';
+        }
+        const fd = new FormData();
+        fd.append('image', file);
+        const up = await fetch('/api/admin/upload', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'X-CSRF-Token': adminCsrfToken },
+          body: fd,
+        });
+        const data = await up.json().catch(() => ({}));
+        if (up.ok && data.url) {
+          input.value = data.url;
+          showToast(`${file.type.startsWith('video/') ? 'Video' : 'Image'} saved permanently (${data.storage}).`, 'success');
+          return;
+        }
+        showToast(data.error || 'Upload failed. Please try a smaller file or paste a video URL.', 'warning');
+      } catch (err) {
+        showToast('Upload failed: ' + (err.message || 'Network error'), 'warning');
+      }
     };
 
     // ==================== INIT ====================

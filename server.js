@@ -2296,41 +2296,57 @@ app.post('/api/telemetry/client-error', telemetryLimiter, (req, res) => {
   res.json({ ok: true });
 });
 
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const ALLOWED_VIDEO_MIMES = new Set(['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime', 'video/x-m4v']);
+const MEDIA_EXT_MAP = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/ogg': 'ogv',
+  'video/quicktime': 'mov',
+  'video/x-m4v': 'm4v',
+};
+
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 4 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => cb(null, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.mimetype)),
+  limits: { fileSize: 25 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => cb(null, ALLOWED_IMAGE_MIMES.has(file.mimetype) || ALLOWED_VIDEO_MIMES.has(file.mimetype)),
 });
 
 app.post('/api/admin/upload', requireAdmin, upload.single('image'), async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ error: 'Upload JPEG, PNG, WEBP, or GIF under 4MB.' });
+    if (!req.file) return res.status(400).json({ error: 'Upload an image (JPEG/PNG/WEBP/GIF) or video (MP4/WebM/OGG/MOV) under 25MB.' });
+    const isVideo = ALLOWED_VIDEO_MIMES.has(req.file.mimetype);
 
     // 1. Upload to Cloudinary if configured (survives any Render restart/redeploy)
     if (env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_UPLOAD_PRESET) {
+      const resourceType = isVideo ? 'video' : 'image';
       const form = new FormData();
-      form.append('file', new Blob([req.file.buffer], { type: req.file.mimetype }), req.file.originalname || 'upload.jpg');
+      form.append('file', new Blob([req.file.buffer], { type: req.file.mimetype }), req.file.originalname || (isVideo ? 'upload.mp4' : 'upload.jpg'));
       form.append('upload_preset', env.CLOUDINARY_UPLOAD_PRESET);
-      const cr = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(env.CLOUDINARY_CLOUD_NAME)}/image/upload`, {
+      const cr = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(env.CLOUDINARY_CLOUD_NAME)}/${resourceType}/upload`, {
         method: 'POST',
         body: form,
       });
       const cdata = await cr.json().catch(() => ({}));
       if (cr.ok && cdata.secure_url) {
-        recordAdminAudit('media_uploaded', cdata.secure_url, 'Uploaded image to Cloudinary');
-        return res.json({ url: cdata.secure_url, storage: 'cloudinary' });
+        recordAdminAudit('media_uploaded', cdata.secure_url, `Uploaded ${resourceType} to Cloudinary`);
+        return res.json({ url: cdata.secure_url, storage: 'cloudinary', mediaType: resourceType });
       }
     }
 
     // 2. Persistent database fallback (PostgreSQL/SQLite uploaded_media table)
-    const ext = req.file.mimetype === 'image/png' ? 'png' : req.file.mimetype === 'image/webp' ? 'webp' : req.file.mimetype === 'image/gif' ? 'gif' : 'jpg';
+    const ext = MEDIA_EXT_MAP[req.file.mimetype] || (isVideo ? 'mp4' : 'jpg');
     const mediaId = `${crypto.randomUUID()}.${ext}`;
     await dbHandle.saveMedia({ id: mediaId, mimeType: req.file.mimetype, buffer: req.file.buffer });
     const url = `/api/media/${mediaId}`;
-    recordAdminAudit('media_uploaded', url, `Saved image in ${dbHandle.engine} database`);
-    return res.json({ url, storage: dbHandle.engine });
+    recordAdminAudit('media_uploaded', url, `Saved ${isVideo ? 'video' : 'image'} in ${dbHandle.engine} database`);
+    return res.json({ url, storage: dbHandle.engine, mediaType: isVideo ? 'video' : 'image' });
   } catch (e) {
-    return res.status(500).json({ error: 'Image upload failed: ' + e.message });
+    return res.status(500).json({ error: 'Media upload failed: ' + e.message });
   }
 });
 
@@ -2338,9 +2354,28 @@ app.get('/api/media/:id', async (req, res) => {
   try {
     const item = await dbHandle.getMedia(req.params.id);
     if (!item) return res.status(404).send('Not found');
+    const buf = item.buffer;
+    const total = buf.length;
     res.setHeader('Content-Type', item.mimeType);
+    res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    res.send(item.buffer);
+
+    const range = req.headers.range;
+    if (range && /^bytes=\d*-\d*$/i.test(range)) {
+      const [startStr, endStr] = range.replace(/^bytes=/i, '').split('-');
+      const start = startStr ? parseInt(startStr, 10) : 0;
+      const end = endStr ? Math.min(parseInt(endStr, 10), total - 1) : total - 1;
+      if (start >= total || start > end) {
+        return res.status(416).set('Content-Range', `bytes */${total}`).end();
+      }
+      res.status(206);
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+      res.setHeader('Content-Length', end - start + 1);
+      return res.send(buf.subarray(start, end + 1));
+    }
+
+    res.setHeader('Content-Length', total);
+    res.send(buf);
   } catch {
     res.status(500).send('Error loading media');
   }
