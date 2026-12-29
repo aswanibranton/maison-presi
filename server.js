@@ -283,10 +283,20 @@ async function sendSystemEmail({ to, subject, text, html, fromName = 'Maison Pre
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ to, subject, text, html }),
+        redirect: 'follow',
       });
-      if (r.ok) return 'sent';
+      const rawTxt = await r.text().catch(() => '');
+      let parsed = null;
+      try {
+        parsed = JSON.parse(rawTxt);
+      } catch {}
+      if (r.ok && (!parsed || parsed.success !== false)) return 'sent';
+      const errMsg = parsed?.error || rawTxt.slice(0, 200) || `HTTP ${r.status}`;
+      lastError = `failed:Webhook ${errMsg}`;
+      console.error('Email webhook failed:', r.status, errMsg);
     } catch (e) {
-      lastError = lastError || `failed:${e.message}`;
+      lastError = `failed:${e.message}`;
+      console.error('Email webhook error:', e.message);
     }
   }
   const smtpReady = Boolean(
