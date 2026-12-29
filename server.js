@@ -157,6 +157,20 @@ const dbHandle = await initDatabase({
 console.log(`✅  Database initialized: ${dbHandle.engine.toUpperCase()} (persistent=${dbHandle.persistent})`);
 let store = dbHandle.store;
 
+const initialCarousel = [
+  { id: 'c1', type: 'image', title: 'Maison Presi Signature Scents', subtitle: 'Curated fragrances & radiant skincare for men and ladies.', url: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1400&q=80' },
+  { id: 'c2', type: 'image', title: 'Silky Skincare Rituals', subtitle: 'Nourishing lotions and serums for a luminous daily glow.', url: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=1400&q=80' },
+  { id: 'c3', type: 'image', title: 'Golden Hour Luxury', subtitle: 'Long-lasting Eau de Parfum crafted to leave an impression.', url: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=1400&q=80' },
+  { id: 'c4', type: 'image', title: 'Velvet Rose & Oud Collection', subtitle: 'Handpicked designer scents delivered across Nairobi & Kenya.', url: 'https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=1400&q=80' },
+];
+if (!store.carouselSeeded) {
+  if (!Array.isArray(store.carousel) || store.carousel.length === 0) {
+    store.carousel = [...initialCarousel];
+  }
+  store.carouselSeeded = true;
+  persist();
+}
+
 function recordAdminAudit(action, target = '', details = '', actor = 'Admin') {
   try {
     dbHandle.addAuditLog({
@@ -1872,7 +1886,10 @@ app.delete('/api/admin/products/:id', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/api/carousel', (req, res) => res.json(store.carousel || []));
+app.get('/api/carousel', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(store.carousel || []);
+});
 app.post('/api/admin/carousel', requireAdmin, (req, res) => {
   const title = cleanText(req.body?.title, 120);
   const subtitle = cleanText(req.body?.subtitle, 220);

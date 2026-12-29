@@ -1541,15 +1541,32 @@
 
     // Carousel
     window.renderAdminCarousel = function() {
-      document.getElementById('admin-carousel-list').innerHTML = window.state.carousel.map(c => `
-        <div class="bg-white p-3 rounded-2xl border border-purple-100 flex items-center justify-between text-xs gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <input type="checkbox" class="car-chk rounded text-presi-pink" value="${c.id}" />
-            <div class="min-w-0"><p class="font-bold text-purple-950 truncate">${c.title}</p><p class="text-gray-400 uppercase">${c.type}</p></div>
+      const el = document.getElementById('admin-carousel-list');
+      if (!el) return;
+      const slides = window.state.carousel || [];
+      if (!slides.length) {
+        el.innerHTML = '<div class="col-span-full bg-white p-6 rounded-2xl border border-purple-100 text-xs text-gray-500 text-center">No carousel slides yet. Add an image or video slide above to display on the homepage.</div>';
+        return;
+      }
+      el.innerHTML = slides.map(c => {
+        const isVid = c.type === 'video' || /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(c.url || '') || /youtube\.com|youtu\.be|vimeo\.com/i.test(c.url || '');
+        const thumb = isVid
+          ? '<div class="w-14 h-12 rounded-xl bg-purple-950 text-white flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-film text-base"></i></div>'
+          : `<img src="${c.url}" alt="${c.title || 'Slide'}" class="w-14 h-12 rounded-xl object-cover flex-shrink-0 border border-purple-100 bg-presi-blush" />`;
+        return `
+        <div class="bg-white p-3 rounded-2xl border border-purple-100 flex items-center justify-between text-xs gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <input type="checkbox" class="car-chk rounded text-presi-pink flex-shrink-0" value="${c.id}" />
+            ${thumb}
+            <div class="min-w-0">
+              <p class="font-bold text-purple-950 truncate">${c.title || 'Untitled Slide'}</p>
+              <p class="text-gray-400 uppercase text-[10px]">${c.type || 'image'}</p>
+            </div>
           </div>
-          <button onclick="deleteCarouselSlide('${c.id}')" class="px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">Remove</button>
+          <button onclick="deleteCarouselSlide('${c.id}')" class="px-3 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold flex-shrink-0 transition">Remove</button>
         </div>
-      `).join('');
+      `;
+      }).join('');
     };
     window.addCarouselSlide = async function(e) {
       e.preventDefault();

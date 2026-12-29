@@ -2555,9 +2555,9 @@
     window.state = {
       products: safeStorage.get('mp_products', DEFAULT_PRODUCTS),
       carousel: (() => {
-        const stored = safeStorage.get('mp_carousel', DEFAULT_CAROUSEL);
-        if (!Array.isArray(stored) || !stored.length || stored.some(s => String(s?.url || '').includes('ForBiggerBlazes.mp4'))) {
-          return DEFAULT_CAROUSEL;
+        const stored = safeStorage.get('mp_carousel', []);
+        if (!Array.isArray(stored) || stored.some(s => String(s?.url || '').includes('ForBiggerBlazes.mp4'))) {
+          return [];
         }
         return stored;
       })(),
@@ -3227,9 +3227,16 @@
 
     function renderCarousel() {
       const slides = window.state.carousel || [];
-      if (!slides.length) return;
       const container = document.getElementById('carousel-media-container');
       if (!container) return;
+      if (!slides.length) {
+        if (carouselIntervalId) {
+          clearInterval(carouselIntervalId);
+          carouselIntervalId = null;
+        }
+        container.innerHTML = '';
+        return;
+      }
 
       container.innerHTML = `
         <div id="carousel-slide-track" class="flex w-full h-full transition-transform duration-700 ease-in-out will-change-transform">
@@ -4735,7 +4742,7 @@
           window.state.products = prods;
           changed = true;
         }
-        if (Array.isArray(car) && car.length) {
+        if (Array.isArray(car)) {
           const prevJson = JSON.stringify(window.state.carousel || []);
           const nextJson = JSON.stringify(car);
           if (prevJson !== nextJson) {

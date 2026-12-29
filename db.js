@@ -209,6 +209,7 @@ async function initPostgresDatabase({ connectionString, sampleProducts, defaultS
     productSales: kv.productSales && typeof kv.productSales === 'object' ? kv.productSales : {},
     settings,
     adminAuth: kv.adminAuth || null,
+    carouselSeeded: Boolean(kv.carouselSeeded),
   };
 
   if (!store.products.length) {
@@ -532,6 +533,7 @@ async function writeStoreToPostgres(pool, store) {
       ['userNotifications', store.userNotifications || []],
       ['productSales', store.productSales || {}],
       ['adminAuth', store.adminAuth || null],
+      ['carouselSeeded', Boolean(store.carouselSeeded)],
     ];
     for (const [k, v] of kvPairs) {
       await client.query(
@@ -921,6 +923,7 @@ function loadStoreFromSqlite(db, { sampleProducts, defaultSettings, defaultCarou
     productSales: kv.productSales && typeof kv.productSales === 'object' ? kv.productSales : {},
     settings,
     adminAuth: kv.adminAuth || null,
+    carouselSeeded: Boolean(kv.carouselSeeded),
   };
 }
 
@@ -988,6 +991,7 @@ function saveStoreToSqlite(db, store) {
     insKv.run('userNotifications', JSON.stringify(store.userNotifications || []), now);
     insKv.run('productSales', JSON.stringify(store.productSales || {}), now);
     insKv.run('adminAuth', JSON.stringify(store.adminAuth || null), now);
+    insKv.run('carouselSeeded', JSON.stringify(Boolean(store.carouselSeeded)), now);
 
     db.exec('COMMIT');
   } catch (err) {
