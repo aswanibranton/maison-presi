@@ -326,7 +326,7 @@
           <form onsubmit="saveProductFromAdmin(event)" class="bg-white p-6 rounded-3xl border border-purple-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <input type="hidden" id="prod-edit-id" />
             <input id="prod-name" required placeholder="Product Name" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
-            <select id="prod-category" class="px-4 py-2 rounded-xl border border-purple-200 text-sm">
+            <select id="prod-category" onchange="toggleAdminSubcategoryField()" class="px-4 py-2 rounded-xl border border-purple-200 text-sm">
               <option value="Men">Men's Perfumes</option>
               <option value="Ladies">Ladies' Perfumes</option>
               <option value="Unisex">Unisex</option>
@@ -334,6 +334,16 @@
               <option value="Jewellery">Jewellery</option>
               <option value="Wholesale">Wholesale</option>
             </select>
+            <div id="prod-subcategory-wrap">
+              <select id="prod-subcategory" class="w-full px-4 py-2 rounded-xl border border-purple-200 text-sm bg-white">
+                <option value="">Subcategory (Men's / Ladies' Perfumes)</option>
+                <option value="Original Arabic Perfumes">01. Original Arabic Perfumes</option>
+                <option value="Mini & Pocket Perfumes">02. Mini &amp; Pocket Perfumes</option>
+                <option value="Perfume Decants">03. Perfume Decants</option>
+                <option value="Perfume Oils">04. Perfume Oils</option>
+                <option value="Body Mists & Splashes">05. Body Mists &amp; Splashes</option>
+              </select>
+            </div>
             <input id="prod-price" type="number" required placeholder="Selling Price (KES)" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
             <input id="prod-cost" type="number" required placeholder="Cost Price (KES)" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
             <input id="prod-wholesale" type="number" placeholder="Wholesale Price (KES)" class="px-4 py-2 rounded-xl border border-purple-200 text-sm" />
@@ -632,21 +642,21 @@
     };
 
     window.state = {
-      products: safeStorage.get('mp_products', DEFAULT_PRODUCTS),
-      carousel: safeStorage.get('mp_carousel', DEFAULT_CAROUSEL),
-      settings: { ...DEFAULT_SETTINGS, ...safeStorage.get('mp_settings', {}) },
-      orders: safeStorage.get('mp_orders', []),
-      users: safeStorage.get('mp_users', []),
-      currentUser: safeStorage.get('mp_current_user', null),
+      products: [],
+      carousel: [],
+      settings: { ...DEFAULT_SETTINGS },
+      orders: [],
+      users: [],
+      productSales: [],
+      systemAlerts: [],
+      auditLogs: [],
+      dbStats: null,
+      currentUser: null,
       adminUnlocked: false,
     };
 
     function persist() {
-      safeStorage.set('mp_products', window.state.products);
-      safeStorage.set('mp_carousel', window.state.carousel);
-      safeStorage.set('mp_settings', window.state.settings);
-      safeStorage.set('mp_orders', window.state.orders);
-      safeStorage.set('mp_users', window.state.users);
+      // Admin dashboard is strictly backed by real-time database APIs
     }
 
     const showToast = (msg, type = 'info') => {
@@ -679,7 +689,12 @@
         }
         headers['X-CSRF-Token'] = adminCsrfToken;
       }
-      const res = await fetch(path, { credentials: 'same-origin', ...opts, headers });
+      const res = await fetch(path, {
+        credentials: 'same-origin',
+        cache: method === 'GET' ? 'no-store' : 'default',
+        ...opts,
+        headers,
+      });
       const hdr = res.headers.get('x-csrf-token');
       if (hdr) adminCsrfToken = hdr;
       if (res.status === 403 && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && retryOnCsrf) {
@@ -706,11 +721,11 @@
           adminApi('/api/admin/db-stats').catch(() => null),
           adminApi('/api/admin/product-sales').catch(() => null),
         ]);
-        if (Array.isArray(products) && products.length) window.state.products = products;
+        if (Array.isArray(products)) window.state.products = products;
         if (Array.isArray(orders)) window.state.orders = orders;
         if (Array.isArray(users)) window.state.users = users;
         if (settings) window.state.settings = { ...window.state.settings, ...settings };
-        if (Array.isArray(carousel) && carousel.length) window.state.carousel = carousel;
+        if (Array.isArray(carousel)) window.state.carousel = carousel;
         if (alertsRes) {
           window.state.systemAlerts = alertsRes.alerts || [];
           window.state.alertConfig = alertsRes.config || null;
@@ -1364,16 +1379,29 @@
       }
     };
 
+    window.toggleAdminSubcategoryField = function() {
+      const cat = document.getElementById('prod-category')?.value || '';
+      const wrap = document.getElementById('prod-subcategory-wrap');
+      const sel = document.getElementById('prod-subcategory');
+      const show = cat === 'Men' || cat === 'Ladies';
+      if (wrap) wrap.classList.toggle('hidden', !show);
+      if (!show && sel) sel.value = '';
+    };
+
     window.renderAdminProducts = function() {
       window.renderCustomCategoriesAdmin();
+      window.toggleAdminSubcategoryField();
       document.getElementById('admin-products-list').innerHTML = window.state.products.map(p => {
         const offerTag = p.offerText ? `<span class="px-2 py-0.5 rounded-full bg-pink-100 text-presi-pink font-bold">${p.offerText}</span>` : '';
+        const subTag = p.subcategory ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-presi-purple font-semibold">${p.subcategory}</span>` : '';
         return `
         <div class="bg-white p-3 rounded-2xl border border-purple-100 flex items-center justify-between gap-3 text-xs">
-          <div class="flex items-center gap-3 min-w-0">
+          <div class="flex items-center gap-3 min-w-0 flex-wrap">
             <input type="checkbox" class="prod-chk rounded text-presi-pink" value="${p.id}" />
             <img src="${p.image}" class="w-10 h-10 rounded-lg object-cover" />
             <span class="font-bold truncate">${p.name}</span>
+            <span class="text-gray-400">${p.category}</span>
+            ${subTag}
             <span class="text-gray-400">Stock: ${p.stock}</span>
             ${offerTag}
           </div>
@@ -1389,6 +1417,8 @@
       document.getElementById('prod-edit-id').value = p.id;
       document.getElementById('prod-name').value = p.name;
       document.getElementById('prod-category').value = p.category;
+      window.toggleAdminSubcategoryField();
+      document.getElementById('prod-subcategory').value = p.subcategory || '';
       document.getElementById('prod-price').value = p.price;
       document.getElementById('prod-cost').value = p.cost || 0;
       document.getElementById('prod-wholesale').value = p.wholesalePrice || '';
@@ -1423,19 +1453,24 @@
     };
     window.resetProductForm = function() {
       document.getElementById('prod-edit-id').value = '';
+      document.getElementById('prod-subcategory').value = '';
       document.getElementById('prod-offer-text').value = '';
       document.getElementById('prod-offer-discount').value = '';
       document.getElementById('prod-offer-expires').value = '';
       document.querySelectorAll('.prod-extra-grp-chk').forEach(cb => { cb.checked = false; });
+      window.toggleAdminSubcategoryField();
     };
     window.saveProductFromAdmin = async function(e) {
       e.preventDefault();
       const editId = document.getElementById('prod-edit-id').value;
       const expRaw = document.getElementById('prod-offer-expires').value;
       const extraGroups = [...document.querySelectorAll('.prod-extra-grp-chk:checked')].map(cb => cb.value);
+      const cat = document.getElementById('prod-category').value;
+      const subcat = (cat === 'Men' || cat === 'Ladies') ? (document.getElementById('prod-subcategory')?.value || '') : '';
       const payload = {
         name: document.getElementById('prod-name').value.trim(),
-        category: document.getElementById('prod-category').value,
+        category: cat,
+        subcategory: subcat,
         price: Number(document.getElementById('prod-price').value),
         cost: Number(document.getElementById('prod-cost').value),
         wholesalePrice: Number(document.getElementById('prod-wholesale').value) || 0,

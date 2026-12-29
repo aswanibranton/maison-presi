@@ -461,6 +461,7 @@ const validatePasswordStrength = (password) => {
 function validProduct(body = {}) {
   const name = cleanText(body.name, 120);
   const category = cleanText(body.category, 80);
+  const subcategory = cleanText(body.subcategory || '', 80);
   const price = Number(body.price);
   const cost = Number(body.cost ?? 0);
   const stock = Number(body.stock);
@@ -487,7 +488,7 @@ function validProduct(body = {}) {
   if (!Number.isInteger(stock) || stock < 0) throw new Error('Stock must be a non-negative whole number.');
 
   return {
-    name, category, price, cost, stock, size, image, description,
+    name, category, subcategory, price, cost, stock, size, image, description,
     top, heart, base, wholesale, wholesaleQty,
     offerText, offerDiscount, offerExpiresAt, extraGroups,
   };
@@ -1673,12 +1674,19 @@ app.get('/api/orders/:id', (req, res) => {
   res.json(o);
 });
 
-app.get('/api/admin/orders', requireAdmin, (req, res) => res.json(store.orders));
+app.get('/api/admin/orders', requireAdmin, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(store.orders);
+});
 app.get('/api/admin/product-sales', requireAdmin, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const sales = Object.values(store.productSales || {}).sort((a, b) => (b.totalQty || 0) - (a.totalQty || 0));
   res.json(sales);
 });
-app.get('/api/admin/users', requireAdmin, (req, res) => res.json(store.users.map(publicUser)));
+app.get('/api/admin/users', requireAdmin, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(store.users.map(publicUser));
+});
 app.patch('/api/admin/users/:id', requireAdmin, (req, res) => {
   const u = store.users.find((x) => x.id === req.params.id);
   if (!u) return res.status(404).json({ error: 'User not found' });

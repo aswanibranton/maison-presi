@@ -1676,6 +1676,7 @@
         </div>
         <div id="category-pills" class="flex flex-wrap gap-2"></div>
       </div>
+      <div id="subcategory-pills" class="hidden flex flex-wrap items-center gap-2 pt-1"></div>
       <div id="home-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
       <div class="text-center pt-2">
         <button onclick="switchPage('shop')" class="px-7 py-2.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs sm:text-sm font-semibold shadow-sm transition">
@@ -1721,6 +1722,7 @@
           <button id="shop-reset-btn" onclick="resetShopFilters()" class="hidden text-presi-pink font-semibold hover:underline">Reset filters</button>
         </div>
       </div>
+      <div id="shop-subcategory-pills" class="hidden flex flex-wrap items-center gap-2 pt-2 border-t border-purple-50"></div>
     </div>
 
     <div id="shop-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
@@ -3307,6 +3309,7 @@
           </div>
           <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
             <div>
+              ${p.subcategory ? `<span class="inline-block mb-1 px-2 py-0.5 rounded-full bg-presi-blush text-presi-purple text-[10px] font-semibold">${p.subcategory}</span>` : ''}
               <h3 class="font-serif text-base font-bold text-purple-950">${p.name}</h3>
               <p class="text-xs text-gray-500 line-clamp-2 mt-1">${p.description}</p>
             </div>
@@ -3325,6 +3328,15 @@
       `;
     }
 
+    const PERFUME_SUBCATEGORIES = [
+      'All',
+      'Original Arabic Perfumes',
+      'Mini & Pocket Perfumes',
+      'Perfume Decants',
+      'Perfume Oils',
+      'Body Mists & Splashes',
+    ];
+
     function renderCategoryPills() {
       const baseCats = ['All', 'Men', 'Ladies', 'Unisex', 'Lotions', 'Jewellery', 'Wholesale'];
       const customCats = Array.isArray(window.state.settings.customCategories) ? window.state.settings.customCategories : [];
@@ -3333,16 +3345,41 @@
       const html = cats.map(c => `<button onclick="selectCategory('${c}')" class="px-4 py-1.5 rounded-full text-xs font-semibold border transition ${window.state.selectedCategory === c ? 'bg-presi-purple text-white border-presi-purple' : 'bg-white text-purple-950 border-purple-200 hover:bg-presi-blush'}">${labels[c] || c}</button>`).join('');
       document.getElementById('category-pills').innerHTML = html;
       document.getElementById('shop-category-pills').innerHTML = html;
+
+      const showSubs = window.state.selectedCategory === 'Men' || window.state.selectedCategory === 'Ladies';
+      const activeSub = window.state.selectedSubcategory || 'All';
+      const subHtml = showSubs
+        ? `<span class="text-[11px] font-bold uppercase tracking-wider text-presi-pink mr-1">${window.state.selectedCategory === 'Men' ? "Men's" : "Ladies'"} Subcategories:</span>` +
+          PERFUME_SUBCATEGORIES.map(sc => {
+            const safeSc = sc.replace(/'/g, "\\'");
+            return `<button onclick="selectSubcategory('${safeSc}')" class="px-3 py-1 rounded-full text-[11px] font-semibold border transition ${activeSub === sc ? 'bg-presi-pink text-white border-presi-pink' : 'bg-presi-blush/60 text-presi-purple border-purple-200 hover:bg-presi-blush'}">${sc}</button>`;
+          }).join('')
+        : '';
+
+      ['subcategory-pills', 'shop-subcategory-pills'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = subHtml;
+        el.classList.toggle('hidden', !showSubs);
+      });
     }
 
     window.selectCategory = function(cat) {
       window.state.selectedCategory = cat;
+      window.state.selectedSubcategory = 'All';
+      renderCategoryPills();
+      renderProducts();
+    };
+
+    window.selectSubcategory = function(sub) {
+      window.state.selectedSubcategory = sub || 'All';
       renderCategoryPills();
       renderProducts();
     };
 
     window.goToShopCategory = function(cat) {
       window.state.selectedCategory = cat;
+      window.state.selectedSubcategory = 'All';
       renderCategoryPills();
       renderProducts();
       switchPage('shop');
@@ -3369,6 +3406,7 @@
       const btn = document.getElementById('shop-instock-btn');
       if (btn) btn.className = 'px-3.5 py-2 rounded-full border border-purple-200 bg-white text-purple-950 text-xs font-semibold hover:bg-presi-blush transition';
       window.state.selectedCategory = 'All';
+      window.state.selectedSubcategory = 'All';
       renderCategoryPills();
       renderProducts();
     };
@@ -3378,14 +3416,23 @@
       const sort = document.getElementById('shop-sort')?.value || 'featured';
       document.getElementById('shop-search-clear')?.classList.toggle('hidden', !q);
 
-      const matchesSelectedCat = (p) =>
-        window.state.selectedCategory === 'All' ||
-        p.category === window.state.selectedCategory ||
-        (Array.isArray(p.extraGroups) && p.extraGroups.includes(window.state.selectedCategory));
+      const matchesSelectedCat = (p) => {
+        const catOk =
+          window.state.selectedCategory === 'All' ||
+          p.category === window.state.selectedCategory ||
+          (Array.isArray(p.extraGroups) && p.extraGroups.includes(window.state.selectedCategory));
+        if (!catOk) return false;
+        const isMenOrLadies = window.state.selectedCategory === 'Men' || window.state.selectedCategory === 'Ladies';
+        const sub = window.state.selectedSubcategory || 'All';
+        if (isMenOrLadies && sub !== 'All') {
+          return String(p.subcategory || '').toLowerCase() === sub.toLowerCase();
+        }
+        return true;
+      };
 
       const list = window.state.products.filter(p => {
         const matchCat = matchesSelectedCat(p);
-        const matchQ = !q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+        const matchQ = !q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || String(p.subcategory || '').toLowerCase().includes(q);
         const matchStock = !inStockOnly || p.stock > 0;
         return matchCat && matchQ && matchStock;
       });
