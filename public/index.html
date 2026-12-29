@@ -1979,8 +1979,7 @@
       </div>
       <div id="cart-items-list" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
       <div class="p-5 border-t border-purple-100 space-y-3 bg-presi-blush">
-        <div class="flex justify-between text-xs text-gray-600"><span>Subtotal</span><span id="cart-subtotal">KES 0</span></div>
-        <div class="flex justify-between text-xs text-gray-600"><span>Delivery Fee</span><span id="cart-delivery">KES 300</span></div>
+        <div class="flex justify-between text-xs text-gray-600"><span>Items Subtotal</span><span id="cart-subtotal">KES 0</span></div>
         <div class="flex justify-between text-base font-bold text-purple-950"><span>Total</span><span id="cart-total">KES 0</span></div>
         <div class="grid grid-cols-2 gap-2 pt-2">
           <button onclick="openCheckoutModal('mpesa')" class="py-3 rounded-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold ripple-btn">Confirm Order</button>
@@ -2018,6 +2017,12 @@
             <i class="fa-solid fa-location-dot mr-1"></i>Confirm Location
           </button>
         </div>
+      </div>
+      <div id="chk-summary-box" class="p-3.5 rounded-2xl bg-presi-blush/70 border border-purple-200 space-y-1.5 text-xs">
+        <div class="flex justify-between text-gray-700"><span>Subtotal</span><span id="chk-subtotal" class="font-semibold">KES 0</span></div>
+        <div id="chk-discount-row" class="hidden flex justify-between text-green-700"><span id="chk-discount-label">Discount</span><span id="chk-discount">- KES 0</span></div>
+        <div class="flex justify-between text-gray-700"><span>Delivery Fee</span><span id="chk-delivery" class="font-semibold">Confirm location</span></div>
+        <div class="border-t border-purple-200 pt-1.5 flex justify-between text-sm font-bold text-purple-950"><span>Total</span><span id="chk-total">KES 0</span></div>
       </div>
       <div id="mpesa-stk-box" class="hidden p-3.5 rounded-2xl bg-green-50 border border-green-200 text-xs text-green-900">
         <p id="mpesa-stk-status" class="font-semibold">STK Prompt Sent to Your Phone</p>
@@ -3553,10 +3558,31 @@
       } else {
         promoRow?.classList.add('hidden');
       }
-      const total = Math.max(0, subtotal - discount + delivery);
-      document.getElementById('cart-subtotal').textContent = `KES ${subtotal.toLocaleString()}`;
-      document.getElementById('cart-delivery').textContent = locConfirmed ? `KES ${delivery.toLocaleString()}` : 'Confirm location';
-      document.getElementById('cart-total').textContent = `KES ${total.toLocaleString()}`;
+      const bagTotal = Math.max(0, subtotal - discount);
+      const orderTotal = Math.max(0, subtotal - discount + delivery);
+      const cartSubEl = document.getElementById('cart-subtotal');
+      const cartTotEl = document.getElementById('cart-total');
+      if (cartSubEl) cartSubEl.textContent = `KES ${subtotal.toLocaleString()}`;
+      if (cartTotEl) cartTotEl.textContent = `KES ${bagTotal.toLocaleString()}`;
+
+      const chkSubEl = document.getElementById('chk-subtotal');
+      const chkDelEl = document.getElementById('chk-delivery');
+      const chkTotEl = document.getElementById('chk-total');
+      const chkDiscRow = document.getElementById('chk-discount-row');
+      const chkDiscLbl = document.getElementById('chk-discount-label');
+      const chkDiscVal = document.getElementById('chk-discount');
+      if (chkSubEl) chkSubEl.textContent = `KES ${subtotal.toLocaleString()}`;
+      if (chkDelEl) chkDelEl.textContent = locConfirmed ? `KES ${delivery.toLocaleString()}` : 'Confirm location';
+      if (chkTotEl) chkTotEl.textContent = `KES ${orderTotal.toLocaleString()}`;
+      if (chkDiscRow) {
+        if (discount > 0 || promo?.type === 'freedel') {
+          chkDiscRow.classList.remove('hidden');
+          if (chkDiscLbl) chkDiscLbl.textContent = promo?.type === 'freedel' ? `Promo (${promo.code}: Free Delivery)` : `Promo (${promo.code}: ${promo.value}% off)`;
+          if (chkDiscVal) chkDiscVal.textContent = promo?.type === 'freedel' ? 'Applied' : `- KES ${discount.toLocaleString()}`;
+        } else {
+          chkDiscRow.classList.add('hidden');
+        }
+      }
     }
 
     window.applyPromoCode = function() {
