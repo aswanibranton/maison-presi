@@ -2837,7 +2837,7 @@ process.on('uncaughtException', (err) => {
 });
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
-app.listen(Number(env.PORT || 3000), () => {
+const server = app.listen(Number(env.PORT || 3000), () => {
   console.log('Maison Presi running at http://localhost:' + (env.PORT || 3000));
   console.log(
     'MPESA DEBUG: consumerKey=',
@@ -2856,3 +2856,16 @@ app.listen(Number(env.PORT || 3000), () => {
     Boolean(GOOGLE_CLIENT_ID)
   );
 });
+
+async function gracefulShutdown(signal) {
+  console.log(`Received ${signal}, flushing database writes...`);
+  try {
+    await dbHandle.flush?.();
+  } catch (e) {
+    console.error('Flush error during shutdown:', e.message);
+  }
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 5000).unref();
+}
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));

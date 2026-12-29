@@ -259,6 +259,7 @@ async function initPostgresDatabase({ connectionString, sampleProducts, defaultS
     dbPath: 'PostgreSQL (DATABASE_URL)',
     store,
     persistStore,
+    flush: () => writeQueue,
     addAuditLog({ id, actor = 'Admin', action, target = '', details = '', createdAt = new Date().toISOString() }) {
       const row = { id, actor: String(actor), action: String(action), target: String(target), details: String(details), createdAt };
       auditsList.unshift(row);
@@ -734,6 +735,7 @@ function initSqliteDatabase({ dataDir, jsonFile, sampleProducts, defaultSettings
     persistent: false,
     dbPath,
     store,
+    flush: () => Promise.resolve(),
     persistStore(currentStore) {
       saveStoreToSqlite(db, currentStore);
       const tmp = jsonFile + '.tmp';
