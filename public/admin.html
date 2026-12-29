@@ -1375,8 +1375,13 @@
     };
 
     window.deleteCustomCategoryAdmin = async function(encodedName) {
+      let name = String(encodedName || '');
+      try { name = decodeURIComponent(name); } catch {}
       try {
-        const res = await adminApi('/api/admin/categories/' + encodedName, { method: 'DELETE' });
+        const res = await adminApi('/api/admin/categories/delete', {
+          method: 'POST',
+          body: JSON.stringify({ name }),
+        });
         window.state.settings.customCategories = res.customCategories || [];
         persist();
         window.renderCustomCategoriesAdmin();

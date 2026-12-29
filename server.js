@@ -1916,13 +1916,29 @@ app.post('/api/admin/categories', requireAdmin, (req, res) => {
   res.json({ ok: true, customCategories: store.settings.customCategories });
 });
 
-app.delete('/api/admin/categories/:name', requireAdmin, (req, res) => {
-  const target = cleanText(decodeURIComponent(req.params.name || ''), 50).toLowerCase();
+function removeCustomCategoryByName(rawName) {
+  let raw = String(rawName || '');
+  try {
+    raw = decodeURIComponent(raw);
+  } catch {
+    // Already decoded (e.g. "50% Off" contains literal "%")
+  }
+  const target = cleanText(raw, 50).toLowerCase();
   const list = Array.isArray(store.settings.customCategories) ? store.settings.customCategories : [];
-  store.settings.customCategories = list.filter((c) => c.toLowerCase() !== target);
+  store.settings.customCategories = list.filter((c) => String(c || '').toLowerCase() !== target);
   persist();
   recordAdminAudit('category_deleted', target, 'Removed custom item group');
-  res.json({ ok: true, customCategories: store.settings.customCategories });
+  return store.settings.customCategories;
+}
+
+app.post('/api/admin/categories/delete', requireAdmin, (req, res) => {
+  const customCategories = removeCustomCategoryByName(req.body?.name || '');
+  res.json({ ok: true, customCategories });
+});
+
+app.delete('/api/admin/categories/:name', requireAdmin, (req, res) => {
+  const customCategories = removeCustomCategoryByName(req.params.name || '');
+  res.json({ ok: true, customCategories });
 });
 
 app.get('/api/admin/system-alerts', requireAdmin, (req, res) => {
