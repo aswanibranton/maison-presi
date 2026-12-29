@@ -1785,29 +1785,37 @@ app.get('/api/admin/users', requireAdmin, (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.json(store.users.map(publicUser));
 });
-app.get('/api/admin/users/:id/history', requireAdmin, (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  const u = store.users.find((x) => x.id === req.params.id);
-  if (!u) return res.status(404).json({ error: 'User not found' });
-  const uEmail = String(u.email || '').toLowerCase();
-  const uPhone = String(u.phone || '').replace(/\D/g, '');
-  const uName = String(u.name || '').toLowerCase().trim();
-  const orders = (store.orders || []).filter((o) => {
-    if (o.userId && o.userId === u.id) return true;
-    if (uEmail && o.customerEmail && String(o.customerEmail).toLowerCase() === uEmail) return true;
-    if (uPhone && o.phone && String(o.phone).replace(/\D/g, '') === uPhone) return true;
-    if (uName && o.customerName && String(o.customerName).toLowerCase().trim() === uName) return true;
-    return false;
-  });
-  const receipts = dbHandle.searchReceipts
-    ? dbHandle.searchReceipts(u.email || u.name || u.id, 100).filter((r) => {
-        if (orders.some((o) => o.id === r.orderId)) return true;
-        if (uName && String(r.customerName || '').toLowerCase().trim() === uName) return true;
-        if (uPhone && r.phone && String(r.phone).replace(/\D/g, '') === uPhone) return true;
-        return false;
-      })
-    : [];
-  res.json({ user: publicUser(u), orders, receipts });
+app.get('/api/admin/users/:id/history', requireAdmin, async (req, res) => {
+  try {
+    res.setHeader('Cache-Control', 'no-store');
+    const u = store.users.find((x) => x.id === req.params.id);
+    if (!u) return res.status(404).json({ error: 'User not found' });
+    const uEmail = String(u.email || '').toLowerCase();
+    const uPhone = String(u.phone || '').replace(/\D/g, '');
+    const uName = String(u.name || '').toLowerCase().trim();
+    const orders = (store.orders || []).filter((o) => {
+      if (o.userId && o.userId === u.id) return true;
+      if (uEmail && o.customerEmail && String(o.customerEmail).toLowerCase() === uEmail) return true;
+      if (uPhone && o.phone && String(o.phone).replace(/\D/g, '') === uPhone) return true;
+      if (uName && o.customerName && String(o.customerName).toLowerCase().trim() === uName) return true;
+      return false;
+    });
+    const rawReceipts = dbHandle.searchReceipts
+      ? await dbHandle.searchReceipts(u.email || u.name || u.id, 100)
+      : [];
+    const receipts = Array.isArray(rawReceipts)
+      ? rawReceipts.filter((r) => {
+          if (orders.some((o) => o.id === r.orderId)) return true;
+          if (uName && String(r.customerName || '').toLowerCase().trim() === uName) return true;
+          if (uPhone && r.phone && String(r.phone).replace(/\D/g, '') === uPhone) return true;
+          return false;
+        })
+      : [];
+    res.json({ user: publicUser(u), orders, receipts });
+  } catch (e) {
+    console.error('User history error:', e.message);
+    res.status(500).json({ error: 'Could not load user history.' });
+  }
 });
 app.patch('/api/admin/users/:id', requireAdmin, (req, res) => {
   const u = store.users.find((x) => x.id === req.params.id);
