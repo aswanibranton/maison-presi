@@ -67,6 +67,7 @@ const RUNTIME_SECRET =
 const emailConfigured = () =>
   Boolean(
     env.RESEND_API_KEY ||
+      env.BREVO_API_KEY ||
       env.EMAIL_WEBHOOK_URL ||
       (env.SMTP_USER &&
         env.SMTP_PASS &&
@@ -247,6 +248,33 @@ async function sendSystemEmail({ to, subject, text, html, fromName = 'Maison Pre
     } catch (e) {
       lastError = `failed:${e.message}`;
       console.error('Resend email error:', e.message);
+    }
+  }
+  if (env.BREVO_API_KEY) {
+    try {
+      const senderEmail = env.BREVO_FROM_EMAIL || env.SMTP_USER || ALERT_TARGET_EMAIL;
+      const payload = {
+        sender: { name: fromName, email: senderEmail },
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+      };
+      if (html) payload.htmlContent = html;
+      const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': env.BREVO_API_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+      if (r.ok) return 'sent';
+      const errTxt = await r.text().catch(() => '');
+      lastError = `failed:Brevo ${r.status}${errTxt ? ' ' + errTxt.slice(0, 200) : ''}`;
+      console.error('Brevo email failed:', r.status, errTxt);
+    } catch (e) {
+      lastError = `failed:${e.message}`;
+      console.error('Brevo email error:', e.message);
     }
   }
   if (env.EMAIL_WEBHOOK_URL) {
