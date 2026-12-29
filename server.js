@@ -66,10 +66,12 @@ const RUNTIME_SECRET =
 
 const emailConfigured = () =>
   Boolean(
-    env.SMTP_USER &&
-      env.SMTP_PASS &&
-      !String(env.SMTP_USER).startsWith('REPLACE_') &&
-      !String(env.SMTP_PASS).startsWith('REPLACE_')
+    env.RESEND_API_KEY ||
+      env.EMAIL_WEBHOOK_URL ||
+      (env.SMTP_USER &&
+        env.SMTP_PASS &&
+        !String(env.SMTP_USER).startsWith('REPLACE_') &&
+        !String(env.SMTP_PASS).startsWith('REPLACE_'))
   );
 
 const defaultSettings = {
@@ -229,14 +231,18 @@ async function sendSystemEmail({ to, subject, text }) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: env.RESEND_FROM || `Maison Presi <${env.SMTP_USER || 'onboarding@resend.dev'}>`,
+          from: env.RESEND_FROM || 'Maison Presi <onboarding@resend.dev>',
           to: [to],
           subject,
           text,
         }),
       });
       if (r.ok) return 'sent';
-    } catch {}
+      const errTxt = await r.text().catch(() => '');
+      console.error('Resend email failed:', r.status, errTxt);
+    } catch (e) {
+      console.error('Resend email error:', e.message);
+    }
   }
   if (env.EMAIL_WEBHOOK_URL) {
     try {

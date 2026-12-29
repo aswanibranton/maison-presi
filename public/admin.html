@@ -11,6 +11,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
   <script>
     if (typeof tailwind !== 'undefined') {
       tailwind.config = {
@@ -586,11 +587,14 @@
         <button type="button" onclick="closeAdminReceiptModal()" class="no-print p-2 rounded-full hover:bg-presi-blush text-gray-500"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="admin-receipt-body" class="space-y-3 text-xs text-gray-700"></div>
-      <div class="no-print flex gap-2 pt-2 border-t border-purple-100">
-        <button type="button" onclick="window.print()" class="flex-1 py-2.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold transition">
-          <i class="fa-solid fa-file-pdf mr-1.5"></i>Print / Save PDF Receipt
+      <div class="no-print flex flex-wrap gap-2 pt-2 border-t border-purple-100">
+        <button type="button" onclick="downloadAdminReceiptPdf()" class="flex-1 py-2.5 rounded-full bg-presi-pink hover:bg-pink-600 text-white text-xs font-bold transition">
+          <i class="fa-solid fa-download mr-1.5"></i>Download PDF
         </button>
-        <button type="button" onclick="closeAdminReceiptModal()" class="px-5 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold">Close</button>
+        <button type="button" onclick="window.print()" class="flex-1 py-2.5 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold transition">
+          <i class="fa-solid fa-print mr-1.5"></i>Print Receipt
+        </button>
+        <button type="button" onclick="closeAdminReceiptModal()" class="px-4 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold">Close</button>
       </div>
     </div>
   </div>
@@ -1656,9 +1660,41 @@
       document.getElementById('admin-receipt-modal')?.classList.add('hidden');
     };
 
+    window.downloadAdminReceiptPdf = async function() {
+      const sheet = document.getElementById('admin-receipt-sheet');
+      const r = window.state.activeAdminReceipt;
+      if (!sheet) return;
+      const filename = `Maison-Presi-Receipt-${r?.receiptNo || r?.orderId || Date.now()}.pdf`;
+      const noPrintEls = [...sheet.querySelectorAll('.no-print')];
+      noPrintEls.forEach(el => el.classList.add('hidden'));
+      try {
+        if (typeof window.html2pdf === 'function') {
+          await window.html2pdf().set({
+            margin: 10,
+            filename,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          }).from(sheet).save();
+          showToast(`Downloaded ${filename}`, 'success');
+          return;
+        }
+        const blob = new Blob([`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${filename}</title></head><body>${sheet.innerHTML}</body></html>`], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename.replace(/\.pdf$/, '.html');
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('Receipt downloaded!', 'success');
+      } finally {
+        noPrintEls.forEach(el => el.classList.remove('hidden'));
+      }
+    };
+
     window.adminViewReceipt = async function(orderOrReceiptId) {
       try {
         const r = await adminApi('/api/receipts/' + encodeURIComponent(orderOrReceiptId));
+        window.state.activeAdminReceipt = r;
         const body = document.getElementById('admin-receipt-body');
         if (!body) return;
         body.innerHTML = `
