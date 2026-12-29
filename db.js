@@ -228,10 +228,8 @@ async function initPostgresDatabase({ connectionString, sampleProducts, defaultS
     return writeQueue;
   }
 
-  let alertCache = (await listAlertsPg(pool, 150)).catch(() => []);
-  let auditCache = (await listAuditLogsPg(pool, 150)).catch(() => []);
-  let alertsList = await alertCache;
-  let auditsList = await auditCache;
+  let alertsList = await listAlertsPg(pool, 150).catch(() => []);
+  let auditsList = await listAuditLogsPg(pool, 150).catch(() => []);
 
   const statsCache = {
     engine: 'postgres',
