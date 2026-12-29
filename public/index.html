@@ -3169,7 +3169,7 @@
       }
       if (media.kind === 'video') {
         return `<div class="mp-slide flex-shrink-0 w-full h-full relative" data-slide-idx="${index}">
-          <video poster="${slide.poster || 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=1400&q=80'}" class="w-full h-full object-cover" autoplay muted loop playsinline>
+          <video preload="auto" poster="${slide.poster || 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=1400&q=80'}" class="w-full h-full object-cover" muted playsinline>
             <source src="${media.url}" />
           </video>
         </div>`;
@@ -3177,6 +3177,26 @@
       return `<div class="mp-slide flex-shrink-0 w-full h-full relative" data-slide-idx="${index}">
         <img src="${media.url}" alt="${slide.title || 'Maison Presi'}" onerror="this.src='https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1400&q=80'" class="w-full h-full object-cover" />
       </div>`;
+    }
+
+    function advanceCarouselSlide() {
+      const len = (window.state.carousel || []).length;
+      if (len <= 1 || carouselPaused) return;
+      window.state.carouselIndex = (window.state.carouselIndex + 1) % len;
+      applyCarouselPosition();
+      startCarouselLoop();
+    }
+
+    function syncProgressBar(durationMs) {
+      const prog = document.getElementById('carousel-progress');
+      if (!prog) return;
+      prog.style.transition = 'none';
+      prog.style.width = '0%';
+      void prog.offsetWidth;
+      if (!carouselPaused && durationMs > 0) {
+        prog.style.transition = `width ${durationMs}ms linear`;
+        prog.style.width = '100%';
+      }
     }
 
     function applyCarouselPosition() {
@@ -3202,27 +3222,81 @@
           : 'w-2 h-1.5 rounded-full bg-white/40 hover:bg-white/70 transition-all duration-300 cursor-pointer';
       });
 
-      const prog = document.getElementById('carousel-progress');
-      if (prog) {
-        prog.style.transition = 'none';
-        prog.style.width = '0%';
-        void prog.offsetWidth;
-        if (!carouselPaused) {
-          prog.style.transition = `width ${CAROUSEL_INTERVAL_MS}ms linear`;
-          prog.style.width = '100%';
+      // Pause off-screen videos and restart active video from the beginning
+      document.querySelectorAll('#carousel-slide-track .mp-slide').forEach((slideEl, i) => {
+        const vid = slideEl.querySelector('video');
+        if (!vid) return;
+        vid.onended = null;
+        vid.onerror = null;
+        vid.onloadedmetadata = null;
+        if (i === idx) {
+          vid.muted = Boolean(window.state.carouselMuted);
+          try { vid.currentTime = 0; } catch {}
+          if (!carouselPaused) {
+            const playPromise = vid.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch(() => {});
+            }
+          } else {
+            vid.pause();
+          }
+        } else {
+          vid.pause();
         }
-      }
+      });
     }
 
     function startCarouselLoop() {
-      if (carouselIntervalId) clearInterval(carouselIntervalId);
-      if (carouselPaused || (window.state.carousel || []).length <= 1) return;
-      carouselIntervalId = setInterval(() => {
-        const len = (window.state.carousel || []).length;
-        if (len <= 1 || carouselPaused) return;
-        window.state.carouselIndex = (window.state.carouselIndex + 1) % len;
-        applyCarouselPosition();
-      }, CAROUSEL_INTERVAL_MS);
+      if (carouselIntervalId) {
+        clearTimeout(carouselIntervalId);
+        clearInterval(carouselIntervalId);
+        carouselIntervalId = null;
+      }
+      const slides = window.state.carousel || [];
+      if (carouselPaused || !slides.length) return;
+
+      const idx = ((window.state.carouselIndex % slides.length) + slides.length) % slides.length;
+      const activeSlideEl = document.querySelector(`#carousel-slide-track .mp-slide[data-slide-idx="${idx}"]`);
+      const activeVideo = activeSlideEl?.querySelector('video');
+
+      if (activeVideo) {
+        const handleVideoEnd = () => {
+          if (carouselPaused) return;
+          if (slides.length <= 1) {
+            try { activeVideo.currentTime = 0; } catch {}
+            activeVideo.play().catch(() => {});
+          } else {
+            advanceCarouselSlide();
+          }
+        };
+        activeVideo.onended = handleVideoEnd;
+        activeVideo.onerror = () => {
+          if (slides.length > 1) {
+            carouselIntervalId = setTimeout(advanceCarouselSlide, CAROUSEL_INTERVAL_MS);
+          }
+        };
+
+        const updateVideoProgress = () => {
+          if (Number.isFinite(activeVideo.duration) && activeVideo.duration > 0) {
+            const remainingMs = Math.max(300, Math.round((activeVideo.duration - (activeVideo.currentTime || 0)) * 1000));
+            syncProgressBar(remainingMs);
+          }
+        };
+        if (Number.isFinite(activeVideo.duration) && activeVideo.duration > 0) {
+          updateVideoProgress();
+        } else {
+          syncProgressBar(0);
+          activeVideo.onloadedmetadata = updateVideoProgress;
+        }
+        return;
+      }
+
+      if (slides.length <= 1) {
+        syncProgressBar(0);
+        return;
+      }
+      syncProgressBar(CAROUSEL_INTERVAL_MS);
+      carouselIntervalId = setTimeout(advanceCarouselSlide, CAROUSEL_INTERVAL_MS);
     }
 
     function renderCarousel() {
