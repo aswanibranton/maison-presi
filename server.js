@@ -279,7 +279,7 @@ async function sendSystemEmail({ to, subject, text, html, fromName = 'Maison Pre
   }
   if (env.EMAIL_WEBHOOK_URL) {
     try {
-      const r = await fetch(env.EMAIL_WEBHOOK_URL, {
+      const r = await fetch(env.EMAIL_WEBHOOK_URL.trim(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ to, subject, text, html }),
@@ -290,8 +290,11 @@ async function sendSystemEmail({ to, subject, text, html, fromName = 'Maison Pre
       try {
         parsed = JSON.parse(rawTxt);
       } catch {}
-      if (r.ok && (!parsed || parsed.success !== false)) return 'sent';
-      const errMsg = parsed?.error || rawTxt.slice(0, 200) || `HTTP ${r.status}`;
+      const looksLikeHtml = /^\s*<!doctype|^\s*<html/i.test(rawTxt);
+      if (r.ok && !looksLikeHtml && (!parsed || parsed.success !== false)) return 'sent';
+      const errMsg = looksLikeHtml
+        ? 'Apps Script returned HTML (ensure Web App access is set to Anyone)'
+        : parsed?.error || rawTxt.slice(0, 200) || `HTTP ${r.status}`;
       lastError = `failed:Webhook ${errMsg}`;
       console.error('Email webhook failed:', r.status, errMsg);
     } catch (e) {
