@@ -99,11 +99,11 @@ const transporter = nodemailer.createTransport({
 async function sendLowStockAlert(product) {
   if (!emailConfigured()) return;
   try {
-    await transporter.sendMail({
-      from: `"Maison Presi" <${env.SMTP_USER}>`,
-      to: env.ALERT_EMAIL || env.SMTP_USER,
+    await sendSystemEmail({
+      to: env.ALERT_EMAIL || env.SMTP_USER || ALERT_TARGET_EMAIL,
       subject: `Low Stock Alert: ${product.name}`,
       text: `Product "${product.name}" (${product.category}) is low on stock. Only ${product.stock} remaining. Please restock.`,
+      fromName: 'Maison Presi',
     });
   } catch (e) {
     console.error('Low stock email failed:', e.message);
@@ -220,27 +220,32 @@ async function sendAutomaticWhatsAppAlert(text) {
   }
 }
 
-async function sendSystemEmail({ to, subject, text }) {
+async function sendSystemEmail({ to, subject, text, html, fromName = 'Maison Presi Monitor' }) {
   if (!to) return 'not_configured';
+  let lastError = '';
   if (env.RESEND_API_KEY) {
     try {
+      const payload = {
+        from: env.RESEND_FROM || 'Maison Presi <onboarding@resend.dev>',
+        to: [to],
+        subject,
+        text,
+      };
+      if (html) payload.html = html;
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${env.RESEND_API_KEY}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          from: env.RESEND_FROM || 'Maison Presi <onboarding@resend.dev>',
-          to: [to],
-          subject,
-          text,
-        }),
+        body: JSON.stringify(payload),
       });
       if (r.ok) return 'sent';
       const errTxt = await r.text().catch(() => '');
+      lastError = `failed:Resend ${r.status}${errTxt ? ' ' + errTxt.slice(0, 200) : ''}`;
       console.error('Resend email failed:', r.status, errTxt);
     } catch (e) {
+      lastError = `failed:${e.message}`;
       console.error('Resend email error:', e.message);
     }
   }
@@ -249,18 +254,27 @@ async function sendSystemEmail({ to, subject, text }) {
       const r = await fetch(env.EMAIL_WEBHOOK_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to, subject, text }),
+        body: JSON.stringify({ to, subject, text, html }),
       });
       if (r.ok) return 'sent';
-    } catch {}
+    } catch (e) {
+      lastError = lastError || `failed:${e.message}`;
+    }
   }
-  if (!emailConfigured()) return 'not_configured';
+  const smtpReady = Boolean(
+    env.SMTP_USER &&
+      env.SMTP_PASS &&
+      !String(env.SMTP_USER).startsWith('REPLACE_') &&
+      !String(env.SMTP_PASS).startsWith('REPLACE_')
+  );
+  if (!smtpReady) return lastError || 'not_configured';
   try {
     await transporter.sendMail({
-      from: `"Maison Presi Monitor" <${env.SMTP_USER}>`,
+      from: `"${fromName}" <${env.SMTP_USER}>`,
       to,
       subject,
       text,
+      ...(html ? { html } : {}),
     });
     return 'sent';
   } catch (e) {
@@ -729,15 +743,11 @@ const resetLimiter = rateLimit({
 
 async function sendPasswordResetEmail(toEmail, userName, resetUrl) {
   if (!emailConfigured()) {
-    console.warn(`⚠️  SMTP not configured. Password reset link for ${toEmail}: ${resetUrl}`);
-    return false;
+    console.warn(`⚠️  Email not configured. Password reset link for ${toEmail}: ${resetUrl}`);
+    return { sent: false, status: 'not_configured' };
   }
-  await transporter.sendMail({
-    from: `"Maison Presi" <${env.SMTP_USER}>`,
-    to: toEmail,
-    subject: 'Reset your Maison Presi password',
-    text: `Hello ${userName || 'there'},\n\nWe received a request to reset your Maison Presi password.\n\nReset your password using the link below (valid for 30 minutes):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
-    html: `
+  const text = `Hello ${userName || 'there'},\n\nWe received a request to reset your Maison Presi password.\n\nReset your password using the link below (valid for 30 minutes):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`;
+  const html = `
       <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; color: #3d124a; padding: 24px; border: 1px solid #efe2f3; border-radius: 16px;">
         <h2 style="margin: 0 0 8px; color: #5e2373;">Maison Presi</h2>
         <p style="font-size: 13px; color: #6b7280; margin: 0 0 20px;">Fragrance &bull; Beauty &bull; Lifestyle</p>
@@ -749,9 +759,15 @@ async function sendPasswordResetEmail(toEmail, userName, resetUrl) {
         <p style="font-size: 12px; color: #6b7280; word-break: break-all;">Or copy this link into your browser:<br />${resetUrl}</p>
         <p style="font-size: 12px; color: #9ca3af; margin-top: 24px;">If you did not request a password reset, you can safely ignore this email.</p>
       </div>
-    `,
+    `;
+  const status = await sendSystemEmail({
+    to: toEmail,
+    subject: 'Reset your Maison Presi password',
+    text,
+    html,
+    fromName: 'Maison Presi',
   });
-  return true;
+  return { sent: status === 'sent', status };
 }
 
 function getMpesaCallbackUrl(req = null) {
@@ -1209,17 +1225,31 @@ app.post('/api/auth/forgot-password', resetLimiter, async (req, res) => {
     });
     persist();
 
-    const baseUrl = (env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+    const rawBase =
+      env.RENDER_EXTERNAL_URL ||
+      env.SITE_URL ||
+      `${req.get('x-forwarded-proto') || req.protocol}://${req.get('host')}`;
+    const baseUrl = String(rawBase)
+      .trim()
+      .replace(/\/$/, '')
+      .replace(/^http:\/\/([^/]+\.onrender\.com)/i, 'https://$1');
     const resetUrl = `${baseUrl}/?resetToken=${encodeURIComponent(rawToken)}`;
 
-    try {
-      await sendPasswordResetEmail(user.email, user.name, resetUrl);
-    } catch (mailErr) {
-      console.error('Password reset email failed:', mailErr.message);
-      if (env.NODE_ENV === 'production') {
-        return res.status(500).json({ error: 'Could not send reset email right now. Please try again later.' });
-      }
-      console.warn(`⚠️  Local fallback reset link for ${user.email}: ${resetUrl}`);
+    const mailResult = await sendPasswordResetEmail(user.email, user.name, resetUrl);
+    if (!mailResult.sent) {
+      console.error('Password reset email failed:', mailResult.status);
+      reportSystemAlert({
+        severity: 'high',
+        sector: 'auth',
+        title: 'Password Reset Email Failed',
+        detail: `Could not send password reset email to ${user.email}: ${mailResult.status}`,
+        reportedBy: user.name || user.email,
+        reportedByEmail: user.email,
+        reportedByUserId: user.id,
+      }).catch(() => {});
+      return res.status(500).json({
+        error: 'Could not send reset email right now. Please contact maisonpresi@gmail.com or try again later.',
+      });
     }
 
     res.json({ ok: true, message: genericMsg });
