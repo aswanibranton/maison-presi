@@ -1930,6 +1930,24 @@ app.delete('/api/admin/carousel/:id', requireAdmin, (req, res) => {
   recordAdminAudit('carousel_deleted', removed?.title || req.params.id, 'Removed slide');
   res.json({ ok: true });
 });
+app.patch('/api/admin/carousel/:id/reorder', requireAdmin, (req, res) => {
+  const list = Array.isArray(store.carousel) ? store.carousel : [];
+  const idx = list.findIndex((s) => s.id === req.params.id);
+  if (idx < 0) return res.status(404).json({ error: 'Slide not found' });
+  const action = String(req.body?.action || 'first').toLowerCase();
+  if (action === 'first' && idx > 0) {
+    const [slide] = list.splice(idx, 1);
+    list.unshift(slide);
+  } else if (action === 'up' && idx > 0) {
+    [list[idx - 1], list[idx]] = [list[idx], list[idx - 1]];
+  } else if (action === 'down' && idx < list.length - 1) {
+    [list[idx], list[idx + 1]] = [list[idx + 1], list[idx]];
+  }
+  store.carousel = list;
+  persist();
+  recordAdminAudit('carousel_reordered', list[0]?.title || req.params.id, `Action: ${action}`);
+  res.json({ ok: true, carousel: store.carousel });
+});
 
 app.patch('/api/admin/orders/:id', requireAdmin, (req, res) => {
   const o = store.orders.find((o) => o.id === req.params.id);

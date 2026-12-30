@@ -1567,25 +1567,61 @@
         el.innerHTML = '<div class="col-span-full bg-white p-6 rounded-2xl border border-purple-100 text-xs text-gray-500 text-center">No carousel slides yet. Add an image or video slide above to display on the homepage.</div>';
         return;
       }
-      el.innerHTML = slides.map(c => {
+      el.innerHTML = slides.map((c, idx) => {
         const isVid = c.type === 'video' || /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(c.url || '') || /youtube\.com|youtu\.be|vimeo\.com/i.test(c.url || '');
         const thumb = isVid
           ? '<div class="w-14 h-12 rounded-xl bg-purple-950 text-white flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-film text-base"></i></div>'
           : `<img src="${c.url}" alt="${c.title || 'Slide'}" class="w-14 h-12 rounded-xl object-cover flex-shrink-0 border border-purple-100 bg-presi-blush" />`;
+        const orderBadge = idx === 0
+          ? '<span class="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold">1st Slide</span>'
+          : `<span class="px-2 py-0.5 rounded-full bg-purple-50 text-presi-purple text-[10px] font-semibold">#${idx + 1}</span>`;
+        const firstBtn = idx === 0
+          ? ''
+          : `<button type="button" onclick="reorderCarouselSlide('${c.id}', 'first')" title="Make this slide appear first" class="px-2.5 py-1 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-[11px] font-semibold transition">Set First</button>`;
+        const upBtn = idx > 0
+          ? `<button type="button" onclick="reorderCarouselSlide('${c.id}', 'up')" title="Move earlier" class="px-2 py-1 rounded-full bg-purple-50 hover:bg-purple-100 text-presi-purple text-[11px] font-semibold"><i class="fa-solid fa-arrow-up"></i></button>`
+          : '';
+        const downBtn = idx < slides.length - 1
+          ? `<button type="button" onclick="reorderCarouselSlide('${c.id}', 'down')" title="Move later" class="px-2 py-1 rounded-full bg-purple-50 hover:bg-purple-100 text-presi-purple text-[11px] font-semibold"><i class="fa-solid fa-arrow-down"></i></button>`
+          : '';
         return `
-        <div class="bg-white p-3 rounded-2xl border border-purple-100 flex items-center justify-between text-xs gap-2.5">
+        <div class="bg-white p-3 rounded-2xl border ${idx === 0 ? 'border-green-300 ring-1 ring-green-200' : 'border-purple-100'} flex flex-col justify-between text-xs gap-2.5">
           <div class="flex items-center gap-2.5 min-w-0">
             <input type="checkbox" class="car-chk rounded text-presi-pink flex-shrink-0" value="${c.id}" />
             ${thumb}
-            <div class="min-w-0">
-              <p class="font-bold text-purple-950 truncate">${c.title || 'Untitled Slide'}</p>
-              <p class="text-gray-400 uppercase text-[10px]">${c.type || 'image'}</p>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${orderBadge}
+                <span class="text-gray-400 uppercase text-[10px]">${c.type || 'image'}</span>
+              </div>
+              <p class="font-bold text-purple-950 truncate mt-0.5">${c.title || 'Untitled Slide'}</p>
             </div>
           </div>
-          <button onclick="deleteCarouselSlide('${c.id}')" class="px-3 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold flex-shrink-0 transition">Remove</button>
+          <div class="flex items-center justify-end gap-1.5 flex-wrap pt-1 border-t border-purple-50">
+            ${firstBtn}
+            ${upBtn}
+            ${downBtn}
+            <button type="button" onclick="deleteCarouselSlide('${c.id}')" class="px-3 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold transition">Remove</button>
+          </div>
         </div>
       `;
       }).join('');
+    };
+    window.reorderCarouselSlide = async function(id, action) {
+      try {
+        const res = await adminApi('/api/admin/carousel/' + encodeURIComponent(id) + '/reorder', {
+          method: 'PATCH',
+          body: JSON.stringify({ action }),
+        });
+        if (Array.isArray(res.carousel)) {
+          window.state.carousel = res.carousel;
+          persist();
+        }
+        renderAdminCarousel();
+        showToast(action === 'first' ? 'Slide moved to 1st position!' : 'Carousel order updated.', 'success');
+      } catch (ex) {
+        showToast(ex.message || 'Could not reorder slide.', 'warning');
+      }
     };
     window.addCarouselSlide = async function(e) {
       e.preventDefault();
