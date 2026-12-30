@@ -217,9 +217,12 @@ async function sendAutomaticWhatsAppAlert(text) {
       return r.ok ? 'sent' : `failed:HTTP_${r.status}`;
     }
     if (mode === 'callmebot') {
-      const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(ALERT_TARGET_WHATSAPP)}&text=${encodeURIComponent(text.slice(0, 1500))}&apikey=${encodeURIComponent(env.WHATSAPP_CALLMEBOT_APIKEY)}`;
+      const apiKey = String(env.WHATSAPP_CALLMEBOT_APIKEY || '').trim();
+      const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(ALERT_TARGET_WHATSAPP)}&text=${encodeURIComponent(text.slice(0, 1200))}&apikey=${encodeURIComponent(apiKey)}`;
       const r = await fetch(url);
-      return r.ok ? 'sent' : `failed:HTTP_${r.status}`;
+      const bodyTxt = await r.text().catch(() => '');
+      if (r.ok && !/invalid|error|exceeded|paused|blocked/i.test(bodyTxt)) return 'sent';
+      return `failed:${bodyTxt.replace(/<[^>]+>/g, ' ').trim().slice(0, 120) || 'HTTP_' + r.status}`;
     }
     if (mode === 'webhook') {
       const r = await fetch(env.WHATSAPP_WEBHOOK_URL, {
