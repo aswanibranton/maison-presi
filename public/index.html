@@ -2680,9 +2680,11 @@
     };
 
     function getActivePrefs() {
-      const local = safeStorage.get('mp_prefs', {});
-      const userPrefs = window.state.currentUser?.preferences || {};
-      return { ...DEFAULT_PREFS, ...local, ...userPrefs };
+      if (window.state.currentUser) {
+        return { ...DEFAULT_PREFS, ...(window.state.currentUser.preferences || {}) };
+      }
+      const guest = safeStorage.get('mp_guest_prefs', {});
+      return { ...DEFAULT_PREFS, ...(guest && typeof guest === 'object' ? guest : {}) };
     }
 
     function applyPreferencesUI() {
@@ -2720,10 +2722,11 @@
 
     async function persistPreferences(patch) {
       const merged = { ...getActivePrefs(), ...patch };
-      safeStorage.set('mp_prefs', merged);
       if (window.state.currentUser) {
         window.state.currentUser.preferences = merged;
         persist();
+      } else {
+        safeStorage.set('mp_guest_prefs', merged);
       }
       applyPreferencesUI();
       if (window.state.currentUser) {
@@ -3064,6 +3067,7 @@
         await api('/api/auth/logout', { method: 'POST', body: '{}' });
       } catch {}
       window.state.currentUser = null;
+      safeStorage.set('mp_guest_prefs', { ...DEFAULT_PREFS, darkMode: false });
       persist();
       updateAuthUI();
       document.getElementById('account-dropdown')?.classList.add('hidden');
@@ -4809,10 +4813,6 @@
     }
 
     // ==================== INIT ====================
-    const legacyTheme = safeStorage.get('mp_theme', 'light');
-    if (legacyTheme === 'dark' && !safeStorage.get('mp_prefs', null)) {
-      safeStorage.set('mp_prefs', { ...DEFAULT_PREFS, darkMode: true });
-    }
     applyPreferencesUI();
     autoTerminatePendingOrders();
     renderCategoryPills();
