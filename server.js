@@ -386,11 +386,18 @@ async function reportSystemAlert({
   }
   recentAlertSentAt.set(dedupeKey, Date.now());
 
+  const customerName = cleanText(context?.customerName || context?.customer || '', 120);
+  const mpesaPhone = cleanText(context?.mpesaPhone || context?.phone || '', 40);
+  const accountEmail = cleanText(actorEmail || context?.accountEmail || '', 200).toLowerCase();
+
   const contextStr = Object.keys(context || {}).length ? JSON.stringify(context, null, 2) : 'None';
   const plainBody =
     `MAISON PRESI SYSTEM ALARM [${String(severity).toUpperCase()}]\n` +
     `Section: ${sector}\n` +
-    `Reported Account: ${actorLabel}${actorEmail && !actorLabel.includes(actorEmail) ? ' (' + actorEmail + ')' : ''}\n` +
+    `Reported Account: ${actorLabel}${accountEmail && !actorLabel.includes(accountEmail) ? ' (' + accountEmail + ')' : ''}\n` +
+    (customerName ? `Customer Name: ${customerName}\n` : '') +
+    (mpesaPhone ? `M-Pesa Number: ${mpesaPhone}\n` : '') +
+    (accountEmail ? `Account Email: ${accountEmail}\n` : '') +
     `Issue: ${cleanTitle}\n` +
     `Details: ${cleanDetail}\n` +
     `Time: ${createdAt}\n` +
@@ -2629,7 +2636,13 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
           reportedBy: order.customer || order.phone,
           reportedByEmail: order.customerEmail || '',
           reportedByUserId: order.userId || '',
-          context: { orderId: order.id, phone: order.phone, total: order.total },
+          context: {
+            orderId: order.id,
+            customerName: order.customer || '',
+            mpesaPhone: order.phone || '',
+            accountEmail: order.customerEmail || '',
+            total: order.total,
+          },
         }).catch(() => {});
         const waDigits = String(store.settings.whatsapp || env.WHATSAPP_NUMBER || '254716051865').replace(/\D/g, '');
         return res.status(502).json({
@@ -2657,15 +2670,24 @@ app.post('/api/orders', rateLimit({ windowMs: 60 * 60 * 1000, limit: 25 }), asyn
     });
   } catch (e) {
     const c = req.session?.customer;
+    const reqName = cleanText(req.body?.customer || '', 120);
+    const reqPhone = cleanText(req.body?.phone || '', 40);
+    const acctEmail = cleanText(c?.email || '', 200).toLowerCase();
     reportSystemAlert({
       severity: 'high',
       sector: 'checkout',
       title: 'Purchase Request Failed',
       detail: e.message,
-      reportedBy: c ? `${c.name} (${c.email})` : cleanText(req.body?.customer || req.body?.phone || 'Checkout Guest', 120),
-      reportedByEmail: c?.email || cleanText(req.body?.customerEmail || '', 200),
+      reportedBy: c ? `${c.name} (${c.email})` : (reqName || reqPhone || 'Checkout Guest'),
+      reportedByEmail: acctEmail,
       reportedByUserId: c?.id || '',
-      context: { ip: req.ip, method: req.body?.method, phone: req.body?.phone },
+      context: {
+        ip: req.ip,
+        method: req.body?.method,
+        customerName: reqName || c?.name || '',
+        mpesaPhone: reqPhone,
+        accountEmail: acctEmail,
+      },
     }).catch(() => {});
     res.status(400).json({ error: e.message });
   }
@@ -2769,7 +2791,18 @@ app.post('/api/mpesa/callback/:token', (req, res) => {
           sector: 'mpesa',
           title: 'M-Pesa Amount Mismatch',
           detail: order.mpesaResult,
-          context: { orderId: order.id, receipt, paidAmount },
+          reportedBy: order.customer || order.phone,
+          reportedByEmail: order.customerEmail || '',
+          reportedByUserId: order.userId || '',
+          context: {
+            orderId: order.id,
+            customerName: order.customer || '',
+            mpesaPhone: order.phone || '',
+            accountEmail: order.customerEmail || '',
+            receipt,
+            paidAmount,
+            expectedAmount: Math.ceil(order.total),
+          },
         }).catch(() => {});
       } else {
         markOrderPaid(order, receipt, cb.ResultDesc);
@@ -2785,7 +2818,17 @@ app.post('/api/mpesa/callback/:token', (req, res) => {
         sector: 'mpesa',
         title: 'M-Pesa Payment Failed / Cancelled',
         detail: order.mpesaResult || `ResultCode ${cb.ResultCode}`,
-        context: { orderId: order.id, resultCode: cb.ResultCode },
+        reportedBy: order.customer || order.phone,
+        reportedByEmail: order.customerEmail || '',
+        reportedByUserId: order.userId || '',
+        context: {
+          orderId: order.id,
+          customerName: order.customer || '',
+          mpesaPhone: order.phone || '',
+          accountEmail: order.customerEmail || '',
+          total: order.total,
+          resultCode: cb.ResultCode,
+        },
       }).catch(() => {});
     }
   }

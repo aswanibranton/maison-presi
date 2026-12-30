@@ -2032,8 +2032,16 @@
         <button id="pay-tab-mpesa" onclick="setPaymentMethod('mpesa')" class="flex-1 py-2 rounded-full bg-green-600 text-white text-xs font-bold">M-Pesa Prompt</button>
         <button id="pay-tab-whatsapp" onclick="setPaymentMethod('whatsapp')" class="flex-1 py-2 rounded-full bg-purple-100 text-presi-purple text-xs font-bold">WhatsApp</button>
       </div>
-      <input id="chk-name" placeholder="Full Name" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
-      <input id="chk-phone" placeholder="M-Pesa Phone Number (e.g. 0716051865)" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+      <div class="space-y-2.5">
+        <div>
+          <label for="chk-name" class="block text-[11px] font-bold text-purple-950 mb-1">Full Name <span class="text-presi-pink">*</span></label>
+          <input id="chk-name" required oninput="syncCheckoutConfirmButtons()" placeholder="Full Name (Required)" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+        </div>
+        <div>
+          <label for="chk-phone" class="block text-[11px] font-bold text-purple-950 mb-1">M-Pesa Phone Number <span class="text-presi-pink">*</span></label>
+          <input id="chk-phone" type="tel" required oninput="syncCheckoutConfirmButtons()" placeholder="M-Pesa Number (e.g. 0716051865)" class="w-full px-4 py-2.5 rounded-xl border border-purple-200 text-sm" />
+        </div>
+      </div>
       <div class="space-y-2">
         <div class="flex gap-1.5">
           <input id="chk-address" oninput="onCheckoutAddressInput()" placeholder="Delivery Location (e.g. Rongai, Thika, Kiambu, Athi River, Mombasa...)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm" />
@@ -3926,17 +3934,20 @@
 
     function syncCheckoutConfirmButtons() {
       const addr = (document.getElementById('chk-address')?.value || '').trim();
-      const confirmed = Boolean(window.state.deliveryLocationConfirmed && addr.length >= 2);
+      const name = (document.getElementById('chk-name')?.value || '').trim();
+      const phoneDigits = (document.getElementById('chk-phone')?.value || '').replace(/\D/g, '');
+      const locConfirmed = Boolean(window.state.deliveryLocationConfirmed && addr.length >= 2);
+      const ready = locConfirmed && name.length >= 2 && phoneDigits.length >= 9;
       const mpesaBtn = document.getElementById('mpesa-submit-btn');
       const waBtn = document.getElementById('whatsapp-submit-btn');
       const locBtn = document.getElementById('chk-confirm-loc-btn');
-      if (mpesaBtn) mpesaBtn.disabled = !confirmed;
-      if (waBtn) waBtn.disabled = !confirmed;
+      if (mpesaBtn) mpesaBtn.disabled = !ready;
+      if (waBtn) waBtn.disabled = !ready;
       if (locBtn) {
-        locBtn.innerHTML = confirmed
+        locBtn.innerHTML = locConfirmed
           ? '<i class="fa-solid fa-check mr-1"></i>Location Confirmed'
           : '<i class="fa-solid fa-location-dot mr-1"></i>Confirm Location';
-        locBtn.className = confirmed
+        locBtn.className = locConfirmed
           ? 'px-3.5 py-2 rounded-xl bg-green-600 text-white text-xs font-bold whitespace-nowrap transition'
           : 'px-3.5 py-2 rounded-xl bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold whitespace-nowrap transition';
       }
@@ -4251,11 +4262,20 @@
       const name = document.getElementById('chk-name').value.trim();
       const phone = document.getElementById('chk-phone').value.trim();
       const address = document.getElementById('chk-address').value.trim();
+      if (name.length < 2) {
+        showToast('Please enter your full name (mandatory).', 'warning');
+        document.getElementById('chk-name')?.focus();
+        return;
+      }
+      if (!/^(?:0[17]\d{8}|254[17]\d{8})$/.test(phone.replace(/\D/g, ''))) {
+        showToast('Please enter a valid Kenyan M-Pesa phone number (e.g. 0716051865).', 'warning');
+        document.getElementById('chk-phone')?.focus();
+        return;
+      }
       if (!window.state.deliveryLocationConfirmed || address.length < 2) {
         showToast('Please choose and confirm your delivery location first.', 'warning');
         return;
       }
-      if (!name || !phone) { showToast('Please fill your name and phone number.', 'warning'); return; }
 
       const subtotal = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
 
