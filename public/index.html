@@ -3665,17 +3665,19 @@
       let discount = 0;
       const promo = window.state.appliedPromo;
       const promoRow = document.getElementById('promo-applied-row');
+      const promoLbl = document.getElementById('promo-applied-label');
+      const cartDisc = document.getElementById('cart-discount');
       if (promo && subtotal > 0) {
         if (promo.type === 'percent') {
           discount = Math.round(subtotal * (promo.value / 100));
           promoRow?.classList.remove('hidden');
-          document.getElementById('promo-applied-label').textContent = `Promo (${promo.code}: ${promo.value}% off)`;
-          document.getElementById('cart-discount').textContent = `- KES ${discount.toLocaleString()}`;
+          if (promoLbl) promoLbl.textContent = `Promo (${promo.code}: ${promo.value}% off)`;
+          if (cartDisc) cartDisc.textContent = `- KES ${discount.toLocaleString()}`;
         } else if (promo.type === 'freedel') {
           delivery = 0;
           promoRow?.classList.remove('hidden');
-          document.getElementById('promo-applied-label').textContent = `Promo (${promo.code}: Free Delivery)`;
-          document.getElementById('cart-discount').textContent = 'Applied';
+          if (promoLbl) promoLbl.textContent = `Promo (${promo.code}: Free Delivery)`;
+          if (cartDisc) cartDisc.textContent = 'Applied';
         }
       } else {
         promoRow?.classList.add('hidden');
