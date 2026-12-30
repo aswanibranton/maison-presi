@@ -98,16 +98,23 @@ const transporter = nodemailer.createTransport({
 });
 
 async function sendLowStockAlert(product) {
-  if (!emailConfigured()) return;
+  const msg = `MAISON PRESI LOW STOCK ALERT\nProduct: ${product.name} (${product.category || 'Catalogue'})\nRemaining Stock: ${product.stock}\nPlease restock soon.`;
+  if (emailConfigured()) {
+    try {
+      await sendSystemEmail({
+        to: env.ALERT_EMAIL || ALERT_TARGET_EMAIL,
+        subject: `Low Stock Alert: ${product.name}`,
+        text: msg,
+        fromName: 'Maison Presi',
+      });
+    } catch (e) {
+      console.error('Low stock email failed:', e.message);
+    }
+  }
   try {
-    await sendSystemEmail({
-      to: env.ALERT_EMAIL || env.SMTP_USER || ALERT_TARGET_EMAIL,
-      subject: `Low Stock Alert: ${product.name}`,
-      text: `Product "${product.name}" (${product.category}) is low on stock. Only ${product.stock} remaining. Please restock.`,
-      fromName: 'Maison Presi',
-    });
+    await sendAutomaticWhatsAppAlert(msg);
   } catch (e) {
-    console.error('Low stock email failed:', e.message);
+    console.error('Low stock WhatsApp failed:', e.message);
   }
 }
 
@@ -412,10 +419,10 @@ async function reportSystemAlert({
     text: plainBody,
   });
 
-  const isPaymentIssue =
-    ['mpesa', 'payment', 'checkout'].includes(String(sector || '').toLowerCase()) ||
-    /mpesa|payment|stk/i.test(cleanTitle);
-  const whatsappStatus = isPaymentIssue
+  const isWhatsappAlert =
+    ['mpesa', 'payment', 'checkout', 'inventory', 'stock'].includes(String(sector || '').toLowerCase()) ||
+    /mpesa|payment|stk|low\s*stock/i.test(cleanTitle);
+  const whatsappStatus = isWhatsappAlert
     ? await sendAutomaticWhatsAppAlert(plainBody)
     : 'email_only';
   try {
