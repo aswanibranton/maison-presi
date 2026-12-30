@@ -484,37 +484,56 @@
             <div id="admin-db-stats-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
           </div>
 
-          <div class="bg-white p-6 rounded-3xl border border-purple-100 space-y-3">
+          <div class="bg-white p-5 rounded-3xl border border-purple-100 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-serif text-lg font-bold text-purple-950">Detected System Failures &amp; Security Alarms</h3>
-                <span class="text-xs text-gray-400">Shows reported account, section, description, and auto-dispatch status</span>
+                <span class="text-[11px] text-gray-400">Compact live monitor — click any row to expand full details &amp; dispatch status</span>
               </div>
-              <div class="flex flex-wrap items-center gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
                 <label class="inline-flex items-center gap-1.5 font-semibold text-purple-950 cursor-pointer mr-1">
                   <input type="checkbox" onchange="toggleSelectAll('alt-chk', this.checked)" class="rounded text-presi-pink" />
-                  <span>Select All</span>
+                  <span>All</span>
                 </label>
-                <button type="button" onclick="bulkDeleteRecords('alerts', 'alt-chk')" class="px-3 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold">Delete Selected</button>
-                <button type="button" onclick="deleteAllResolvedAlerts()" class="px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold">Delete Resolved</button>
+                <button type="button" onclick="bulkDeleteRecords('alerts', 'alt-chk')" class="px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold">Delete Selected</button>
+                <button type="button" onclick="deleteAllResolvedAlerts()" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold">Clear Resolved</button>
               </div>
             </div>
-            <div id="admin-test-alarm-banner" class="hidden p-3 rounded-2xl border text-xs"></div>
-            <div id="admin-alerts-list" class="space-y-2.5"></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="relative flex-1 min-w-[180px]">
+                <i class="fa-solid fa-magnifying-glass text-gray-400 text-[11px] absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="admin-alerts-search" type="search" oninput="renderSystemHealthAndAlerts()" placeholder="Filter alarms by issue, account, or section..." class="w-full pl-8 pr-3 py-1.5 rounded-full border border-purple-200 text-xs focus:outline-none focus:border-presi-purple" />
+              </div>
+              <select id="admin-alerts-status-filter" onchange="renderSystemHealthAndAlerts()" class="px-3 py-1.5 rounded-full border border-purple-200 text-xs font-semibold text-purple-950 bg-presi-blush/50">
+                <option value="all">All Status</option>
+                <option value="open">Open Only</option>
+                <option value="resolved">Resolved Only</option>
+              </select>
+              <select id="admin-alerts-sector-filter" onchange="renderSystemHealthAndAlerts()" class="px-3 py-1.5 rounded-full border border-purple-200 text-xs font-semibold text-purple-950 bg-presi-blush/50">
+                <option value="all">All Sections</option>
+                <option value="mpesa">M-Pesa / Checkout</option>
+                <option value="auth">Auth / Login</option>
+                <option value="frontend">Frontend JS</option>
+                <option value="server">Server / DB</option>
+              </select>
+            </div>
+            <div id="admin-test-alarm-banner" class="hidden p-2.5 rounded-2xl border text-xs"></div>
+            <div id="admin-alerts-list" class="divide-y divide-purple-100 border border-purple-100 rounded-2xl overflow-hidden max-h-[420px] overflow-y-auto bg-white"></div>
           </div>
 
-          <div class="bg-white p-6 rounded-3xl border border-purple-100 space-y-3">
+          <div class="bg-white p-5 rounded-3xl border border-purple-100 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="font-serif text-lg font-bold text-purple-950">Admin Change History (Database Audit Log)</h3>
               <div class="flex flex-wrap items-center gap-2 text-xs">
+                <input id="admin-audit-search" type="search" oninput="renderSystemHealthAndAlerts()" placeholder="Filter audit log..." class="px-3 py-1 rounded-full border border-purple-200 text-xs focus:outline-none focus:border-presi-purple" />
                 <label class="inline-flex items-center gap-1.5 font-semibold text-purple-950 cursor-pointer mr-1">
                   <input type="checkbox" onchange="toggleSelectAll('aud-chk', this.checked)" class="rounded text-presi-pink" />
-                  <span>Select All</span>
+                  <span>All</span>
                 </label>
-                <button type="button" onclick="bulkDeleteRecords('audit', 'aud-chk')" class="px-3 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold">Delete Selected</button>
+                <button type="button" onclick="bulkDeleteRecords('audit', 'aud-chk')" class="px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold">Delete Selected</button>
               </div>
             </div>
-            <div id="admin-audit-logs-list" class="space-y-2 max-h-96 overflow-y-auto"></div>
+            <div id="admin-audit-logs-list" class="divide-y divide-purple-100 border border-purple-100 rounded-2xl overflow-hidden max-h-72 overflow-y-auto bg-white"></div>
           </div>
         </div>
 
@@ -2100,34 +2119,74 @@
 
       const alertsEl = document.getElementById('admin-alerts-list');
       if (alertsEl) {
-        if (!alerts.length) {
-          alertsEl.innerHTML = '<div class="p-4 rounded-2xl bg-green-50 border border-green-200 text-xs text-green-700 text-center">No system failures or alarms recorded. All sectors operating normally.</div>';
+        const q = (document.getElementById('admin-alerts-search')?.value || '').trim().toLowerCase();
+        const stFilter = document.getElementById('admin-alerts-status-filter')?.value || 'all';
+        const secFilter = document.getElementById('admin-alerts-sector-filter')?.value || 'all';
+
+        const filteredAlerts = alerts.filter(a => {
+          if (stFilter === 'open' && a.resolved) return false;
+          if (stFilter === 'resolved' && !a.resolved) return false;
+          const sec = String(a.sector || '').toLowerCase();
+          if (secFilter === 'mpesa' && !['mpesa', 'payment', 'checkout'].includes(sec)) return false;
+          if (secFilter === 'auth' && !['auth', 'admin-auth'].includes(sec)) return false;
+          if (secFilter === 'frontend' && sec !== 'frontend') return false;
+          if (secFilter === 'server' && !['server', 'database', 'system', 'system-test'].includes(sec)) return false;
+          if (q) {
+            const hay = `${a.title || ''} ${a.detail || ''} ${a.sector || ''} ${a.reportedBy || ''} ${a.reportedByEmail || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (!filteredAlerts.length) {
+          alertsEl.innerHTML = '<div class="p-5 bg-green-50/70 text-xs text-green-700 text-center"><i class="fa-solid fa-circle-check mr-1.5"></i>No matching system alarms. All monitored sectors operating normally.</div>';
         } else {
-          alertsEl.innerHTML = alerts.map(a => {
-            const sevColor = a.severity === 'critical' ? 'bg-red-100 text-red-700' : a.severity === 'high' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-700';
+          alertsEl.innerHTML = filteredAlerts.map(a => {
+            const sevDot = a.severity === 'critical' ? 'bg-red-500' : a.severity === 'high' ? 'bg-amber-500' : 'bg-blue-500';
+            const sevBadge = a.severity === 'critical' ? 'bg-red-100 text-red-700' : a.severity === 'high' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-700';
             const reporter = a.reportedBy || a.reportedByEmail || 'Guest / System';
+            const shortTime = new Date(a.createdAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            const emailOk = a.emailStatus === 'sent';
+            const waOk = a.whatsappStatus === 'sent';
+            const channelBadges = `
+              <span title="Email: ${a.emailStatus}" class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${emailOk ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'}"><i class="fa-regular fa-envelope mr-0.5"></i>${emailOk ? '✓' : a.emailStatus}</span>
+              <span title="WhatsApp: ${a.whatsappStatus}" class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${waOk ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-400'}"><i class="fa-brands fa-whatsapp mr-0.5"></i>${waOk ? '✓' : (a.whatsappStatus === 'email_only' ? '—' : a.whatsappStatus)}</span>
+            `;
             const actions = a.resolved
               ? `<span class="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold">Resolved</span>
-                 <button onclick="deleteSystemAlert('${a.id}')" class="px-3 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-semibold">Delete</button>`
-              : `<button onclick="resolveSystemAlert('${a.id}')" class="px-3 py-1 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-[11px] font-semibold">Resolve &amp; Notify</button>
-                 <button onclick="deleteSystemAlert('${a.id}')" class="px-2.5 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-semibold">Delete</button>`;
+                 <button type="button" onclick="deleteSystemAlert('${a.id}')" title="Delete" class="px-2 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-semibold"><i class="fa-solid fa-trash-can"></i></button>`
+              : `<button type="button" onclick="resolveSystemAlert('${a.id}')" title="Resolve & Notify" class="px-2.5 py-1 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-[10px] font-semibold whitespace-nowrap">Resolve</button>
+                 <button type="button" onclick="deleteSystemAlert('${a.id}')" title="Delete" class="px-2 py-1 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-semibold"><i class="fa-solid fa-trash-can"></i></button>`;
             return `
-              <div class="p-3.5 rounded-2xl border ${a.resolved ? 'border-gray-200 bg-gray-50/60' : 'border-red-200 bg-red-50/40'} text-xs space-y-1.5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <input type="checkbox" class="alt-chk rounded text-presi-pink" value="${a.id}" />
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${sevColor}">${a.severity}</span>
-                    <span class="px-2 py-0.5 rounded-full bg-purple-100 text-presi-purple text-[10px] font-bold">Section: ${a.sector}</span>
-                    <strong class="text-purple-950">${a.title}</strong>
+              <div class="${a.resolved ? 'bg-gray-50/60 opacity-80' : 'bg-white hover:bg-presi-blush/30'} transition">
+                <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer" onclick="document.getElementById('alt-det-${a.id}')?.classList.toggle('hidden')">
+                    <input type="checkbox" onclick="event.stopPropagation()" class="alt-chk rounded text-presi-pink flex-shrink-0" value="${a.id}" />
+                    <span class="w-2 h-2 rounded-full flex-shrink-0 ${sevDot}"></span>
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase flex-shrink-0 ${sevBadge}">${a.severity}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-purple-50 text-presi-purple text-[10px] font-semibold flex-shrink-0">${a.sector}</span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-2 truncate">
+                        <strong class="text-purple-950 truncate">${a.title}</strong>
+                        <span class="hidden md:inline text-gray-400 truncate">— ${a.detail || ''}</span>
+                      </div>
+                      <div class="text-[10px] text-gray-500 truncate">${reporter} • ${shortTime}</div>
+                    </div>
                   </div>
-                  <div class="flex items-center gap-1.5">${actions}</div>
+                  <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <div class="hidden sm:flex items-center gap-1">${channelBadges}</div>
+                    <button type="button" onclick="document.getElementById('alt-det-${a.id}')?.classList.toggle('hidden')" title="Toggle Details" class="px-2 py-1 rounded-full bg-purple-50 hover:bg-purple-100 text-presi-purple text-[10px] font-semibold"><i class="fa-solid fa-chevron-down"></i></button>
+                    ${actions}
+                  </div>
                 </div>
-                <p class="text-gray-700"><strong>Issue Description:</strong> ${a.detail || 'No additional detail.'}</p>
-                <p class="text-gray-600"><strong>Reported Account:</strong> ${reporter}${a.reportedByEmail && !String(reporter).includes(a.reportedByEmail) ? ' (' + a.reportedByEmail + ')' : ''}</p>
-                <div class="flex flex-wrap gap-3 text-[11px] text-gray-500">
-                  <span>Time: ${new Date(a.createdAt).toLocaleString()}</span>
-                  <span>Email: <strong>${a.emailStatus}</strong></span>
-                  <span>WhatsApp: <strong>${a.whatsappStatus}</strong></span>
+                <div id="alt-det-${a.id}" class="hidden px-4 pb-3 pt-2 bg-presi-blush/35 border-t border-purple-100 text-[11px] space-y-1">
+                  <p class="text-gray-700"><strong>Issue Description:</strong> ${a.detail || 'No additional detail.'}</p>
+                  <p class="text-gray-600"><strong>Reported Account:</strong> ${reporter}${a.reportedByEmail && !String(reporter).includes(a.reportedByEmail) ? ' (' + a.reportedByEmail + ')' : ''}</p>
+                  <div class="flex flex-wrap gap-3 text-gray-500 pt-0.5">
+                    <span><strong>Time:</strong> ${new Date(a.createdAt).toLocaleString()}</span>
+                    <span><strong>Email:</strong> ${a.emailStatus}</span>
+                    <span><strong>WhatsApp:</strong> ${a.whatsappStatus}</span>
+                  </div>
                 </div>
               </div>
             `;
@@ -2137,16 +2196,22 @@
 
       const logsEl = document.getElementById('admin-audit-logs-list');
       if (logsEl) {
-        if (!logs.length) {
-          logsEl.innerHTML = '<div class="p-3 text-xs text-gray-400 text-center">No admin changes recorded yet.</div>';
+        const aq = (document.getElementById('admin-audit-search')?.value || '').trim().toLowerCase();
+        const filteredLogs = aq
+          ? logs.filter(l => `${l.action || ''} ${l.target || ''} ${l.details || ''}`.toLowerCase().includes(aq))
+          : logs;
+        if (!filteredLogs.length) {
+          logsEl.innerHTML = '<div class="p-4 text-xs text-gray-400 text-center">No matching audit logs found.</div>';
         } else {
-          logsEl.innerHTML = logs.map(l => `
-            <div class="p-2.5 rounded-xl bg-presi-blush/50 border border-purple-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div class="flex items-center gap-2">
-                <input type="checkbox" class="aud-chk rounded text-presi-pink" value="${l.id}" />
-                <div><strong class="text-presi-purple">${l.action}</strong> <span class="text-gray-700">${l.target}</span> — <span class="text-gray-500">${l.details}</span></div>
+          logsEl.innerHTML = filteredLogs.map(l => `
+            <div class="px-3.5 py-2 hover:bg-presi-blush/30 flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <input type="checkbox" class="aud-chk rounded text-presi-pink flex-shrink-0" value="${l.id}" />
+                <span class="px-1.5 py-0.5 rounded bg-purple-50 text-presi-purple text-[10px] font-bold flex-shrink-0">${l.action}</span>
+                <span class="font-medium text-purple-950 truncate">${l.target}</span>
+                <span class="text-gray-500 truncate hidden sm:inline">— ${l.details}</span>
               </div>
-              <span class="text-[11px] text-gray-400">${new Date(l.createdAt).toLocaleString()}</span>
+              <span class="text-[10px] text-gray-400 whitespace-nowrap flex-shrink-0">${new Date(l.createdAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
             </div>
           `).join('');
         }
