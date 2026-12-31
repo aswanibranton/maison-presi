@@ -3759,6 +3759,7 @@ n       }
             </div>
             <p class="text-[11px] leading-relaxed">Add <strong>${bundleStatus.remaining} more</strong> item${bundleStatus.remaining > 1 ? 's' : ''} from Men's or Ladies' <strong>Body Mists &amp; Splashes</strong> or <strong>Mini &amp; Pocket Perfumes</strong> to unlock checkout.</p>
             <div class="flex flex-wrap gap-1.5 pt-0.5">
+              <button type="button" onclick="shopMinThreeBundle('Men', 'Body Mists & Splashes')" class="px-2.5 py-1 rounded-full bg-white border border-amber-300 hover:bg-amber-100 text-[10px] font-bold text-purple-950 transition">+ Men's Mists</button>
               <button type="button" onclick="shopMinThreeBundle('Ladies', 'Body Mists & Splashes')" class="px-2.5 py-1 rounded-full bg-white border border-amber-300 hover:bg-amber-100 text-[10px] font-bold text-purple-950 transition">+ Ladies' Mists</button>
               <button type="button" onclick="shopMinThreeBundle('Men', 'Mini & Pocket Perfumes')" class="px-2.5 py-1 rounded-full bg-white border border-amber-300 hover:bg-amber-100 text-[10px] font-bold text-purple-950 transition">+ Men's Minis</button>
               <button type="button" onclick="shopMinThreeBundle('Ladies', 'Mini & Pocket Perfumes')" class="px-2.5 py-1 rounded-full bg-white border border-amber-300 hover:bg-amber-100 text-[10px] font-bold text-purple-950 transition">+ Ladies' Minis</button>
@@ -3775,6 +3776,8 @@ n       }
       const blocked = !bundleStatus.satisfied;
       [confirmBtn, waOrderBtn].forEach((b) => {
         if (!b) return;
+        b.disabled = blocked;
+        b.title = blocked ? `Add ${bundleStatus.remaining} more Body Mist or Mini Perfume item(s) to unlock checkout` : '';
         b.classList.toggle('opacity-50', blocked);
         b.classList.toggle('cursor-not-allowed', blocked);
       });
