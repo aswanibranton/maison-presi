@@ -3499,11 +3499,9 @@ n       }
       document.getElementById('category-pills').innerHTML = html;
       document.getElementById('shop-category-pills').innerHTML = html;
 
-      const showSubs = window.state.selectedCategory !== 'Lotions' && window.state.selectedCategory !== 'Jewellery';
+      const showSubs = window.state.selectedCategory === 'Men' || window.state.selectedCategory === 'Ladies';
       const activeSub = window.state.selectedSubcategory || 'All';
-      const scopeLabel = window.state.selectedCategory === 'All'
-        ? 'Fragrance Subcategories:'
-        : `${labels[window.state.selectedCategory] || window.state.selectedCategory} Subcategories:`;
+      const scopeLabel = window.state.selectedCategory === 'Men' ? "Men's Subcategories:" : "Ladies' Subcategories:";
       const subHtml = showSubs
         ? `<span class="text-[11px] font-bold uppercase tracking-wider text-presi-pink mr-1">${scopeLabel}</span>` +
           PERFUME_SUBCATEGORIES.map(sc => {
@@ -3578,9 +3576,9 @@ n       }
           p.category === window.state.selectedCategory ||
           (Array.isArray(p.extraGroups) && p.extraGroups.includes(window.state.selectedCategory));
         if (!catOk) return false;
-        const supportsSub = window.state.selectedCategory !== 'Lotions' && window.state.selectedCategory !== 'Jewellery';
+        const isMenOrLadies = window.state.selectedCategory === 'Men' || window.state.selectedCategory === 'Ladies';
         const sub = window.state.selectedSubcategory || 'All';
-        if (supportsSub && sub !== 'All') {
+        if (isMenOrLadies && sub !== 'All') {
           return String(p.subcategory || '').toLowerCase() === sub.toLowerCase();
         }
         return true;
