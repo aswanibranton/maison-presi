@@ -2010,12 +2010,13 @@
         <button onclick="closeCartDrawer()" class="p-2 rounded-full hover:bg-presi-blush"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="cart-items-list" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+      <div id="cart-bundle-banner" class="hidden mx-5 mb-3 p-3 rounded-2xl border text-xs space-y-2"></div>
       <div class="p-5 border-t border-purple-100 space-y-3 bg-presi-blush">
         <div class="flex justify-between text-xs text-gray-600"><span>Items Subtotal</span><span id="cart-subtotal">KES 0</span></div>
         <div class="flex justify-between text-base font-bold text-purple-950"><span>Total</span><span id="cart-total">KES 0</span></div>
         <div class="grid grid-cols-2 gap-2 pt-2">
-          <button onclick="openCheckoutModal('mpesa')" class="py-3 rounded-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold ripple-btn">Confirm Order</button>
-          <button onclick="openCheckoutModal('whatsapp')" class="py-3 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold ripple-btn">WhatsApp Order</button>
+          <button id="cart-confirm-order-btn" onclick="openCheckoutModal('mpesa')" class="py-3 rounded-full bg-green-600 hover:bg-green-700 text-white text-xs font-bold ripple-btn transition">Confirm Order</button>
+          <button id="cart-whatsapp-order-btn" onclick="openCheckoutModal('whatsapp')" class="py-3 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-xs font-bold ripple-btn transition">WhatsApp Order</button>
         </div>
       </div>
     </div>
@@ -2098,6 +2099,7 @@
           <h3 id="pm-name" class="font-serif text-2xl font-bold text-purple-950 mt-1"></h3>
           <p id="pm-price" class="text-lg font-bold text-presi-purple mt-1"></p>
           <p id="pm-stock" class="text-xs text-gray-500 mt-0.5"></p>
+          <div id="pm-bundle-note" class="hidden mt-2.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-medium"></div>
           <p id="pm-desc" class="text-xs sm:text-sm text-gray-600 mt-3 leading-relaxed"></p>
         </div>
         <button id="pm-add-btn" class="w-full py-3 rounded-full bg-presi-purple hover:bg-presi-darkpurple text-white text-sm font-bold">Add to Bag</button>
@@ -3364,8 +3366,7 @@
         if (carouselIntervalId) clearInterval(carouselIntervalId);
       } else {
         applyCarouselPosition();
-        startCarouselLoop();
-      }
+n       }
     };
     window.pauseCarouselAuto = () => {
       if (carouselIntervalId) clearInterval(carouselIntervalId);
@@ -3443,6 +3444,7 @@
         ? `<div class="flex items-baseline gap-1.5"><span class="text-presi-pink font-bold text-sm">KES ${offer.effectivePrice.toLocaleString()}</span><span class="text-[11px] text-gray-400 line-through">KES ${offer.basePrice.toLocaleString()}</span></div>`
         : `<span class="text-presi-pink font-bold text-sm">KES ${offer.basePrice.toLocaleString()}</span>`;
 
+      const isMinThree = isMinThreeBundleProduct(p);
       return `
         <div class="bg-white rounded-2xl border border-purple-100 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
           ${offerBanner}
@@ -3457,7 +3459,10 @@
           </div>
           <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
             <div>
-              ${p.subcategory ? `<span class="inline-block mb-1 px-2 py-0.5 rounded-full bg-presi-blush text-presi-purple text-[10px] font-semibold">${p.subcategory}</span>` : ''}
+              <div class="flex flex-wrap items-center gap-1 mb-1">
+                ${p.subcategory ? `<span class="inline-block px-2 py-0.5 rounded-full bg-presi-blush text-presi-purple text-[10px] font-semibold">${p.subcategory}</span>` : ''}
+                ${isMinThree ? `<span class="inline-block px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">Min. 3 Mix &amp; Match</span>` : ''}
+              </div>
               <h3 class="font-serif text-base font-bold text-purple-950">${p.name}</h3>
               <p class="text-xs text-gray-500 line-clamp-2 mt-1">${p.description}</p>
             </div>
@@ -3602,14 +3607,54 @@
       document.getElementById('shop-empty-state')?.classList.toggle('hidden', list.length > 0);
     };
 
+    const MIN_THREE_SUBCATEGORIES = ['body mists & splashes', 'mini & pocket perfumes'];
+    function isMinThreeBundleProduct(p) {
+      if (!p) return false;
+      const cat = String(p.category || '').trim().toLowerCase();
+      const sub = String(p.subcategory || '').trim().toLowerCase();
+      return (cat === 'men' || cat === 'ladies') && MIN_THREE_SUBCATEGORIES.includes(sub);
+    }
+
+    function getMinThreeBundleStatus() {
+      const bundleItems = window.state.cart.filter((item) => {
+        const p = window.state.products.find((x) => x.id === item.id) || item;
+        return isMinThreeBundleProduct(p);
+      });
+      const totalQty = bundleItems.reduce((sum, item) => sum + Number(item.qty || 0), 0);
+      return {
+        hasBundleItems: totalQty > 0,
+        totalQty,
+        remaining: Math.max(0, 3 - totalQty),
+        satisfied: totalQty === 0 || totalQty >= 3,
+      };
+    }
+
+    window.shopMinThreeBundle = function(category = 'Ladies', subcategory = 'Body Mists & Splashes') {
+      closeCartDrawer();
+      window.state.selectedCategory = category;
+      window.state.selectedSubcategory = subcategory;
+      switchPage('shop');
+      renderCategoryPills();
+      renderProducts();
+    };
+
     window.openProductModal = function(id) {
       const p = window.state.products.find(x => x.id === id);
       if (!p) return;
       document.getElementById('pm-img').src = p.image;
-      document.getElementById('pm-cat').textContent = p.category;
+      document.getElementById('pm-cat').textContent = p.subcategory ? `${p.category} • ${p.subcategory}` : p.category;
       document.getElementById('pm-name').textContent = p.name;
       document.getElementById('pm-price').textContent = `KES ${Number(p.price).toLocaleString()}`;
       document.getElementById('pm-stock').textContent = `${p.stock} in stock`;
+      const bundleNote = document.getElementById('pm-bundle-note');
+      if (bundleNote) {
+        if (isMinThreeBundleProduct(p)) {
+          bundleNote.innerHTML = '<i class="fa-solid fa-layer-group mr-1"></i><strong>Minimum 3 items required:</strong> Mix &amp; match any 3+ items from Men\'s or Ladies\' <em>Body Mists &amp; Splashes</em> and <em>Mini &amp; Pocket Perfumes</em> in your bag.';
+          bundleNote.classList.remove('hidden');
+        } else {
+          bundleNote.classList.add('hidden');
+        }
+      }
       document.getElementById('pm-desc').textContent = p.description;
       const btn = document.getElementById('pm-add-btn');
       btn.disabled = p.stock === 0;
@@ -3626,10 +3671,32 @@
       if (existing) {
         if (existing.qty < p.stock) existing.qty++;
         existing.price = offer.effectivePrice;
+        existing.category = p.category;
+        existing.subcategory = p.subcategory || '';
       } else {
-        window.state.cart.push({ id: p.id, name: p.name, price: offer.effectivePrice, cost: p.cost || 0, image: p.image, qty: 1 });
+        window.state.cart.push({
+          id: p.id,
+          name: p.name,
+          category: p.category,
+          subcategory: p.subcategory || '',
+          price: offer.effectivePrice,
+          cost: p.cost || 0,
+          image: p.image,
+          qty: 1,
+        });
       }
       updateCartUI();
+      if (isMinThreeBundleProduct(p)) {
+        const st = getMinThreeBundleStatus();
+        if (!st.satisfied) {
+          showToast(`${p.name} added (${st.totalQty}/3). Add ${st.remaining} more Body Mist or Mini Perfume from Men's or Ladies' to checkout.`, 'info');
+          return;
+        }
+        if (st.totalQty === 3) {
+          showToast(`${p.name} added — 3/3 Mix & Match minimum met! Ready for checkout.`, 'success');
+          return;
+        }
+      }
       showToast(`${p.name} added to bag.`, 'success');
     };
 
@@ -3647,12 +3714,18 @@
       const list = document.getElementById('cart-items-list');
       if (list) {
         list.innerHTML = window.state.cart.length
-          ? window.state.cart.map(i => `
+          ? window.state.cart.map(i => {
+              const p = window.state.products.find(x => x.id === i.id) || i;
+              const isBundle = isMinThreeBundleProduct(p);
+              return `
               <div class="flex items-center gap-3 p-3 rounded-2xl bg-presi-blush/50 border border-purple-100">
                 <img src="${i.image}" class="w-12 h-12 rounded-xl object-cover" />
                 <div class="flex-1 min-w-0">
                   <p class="text-xs font-bold text-purple-950 truncate">${i.name}</p>
-                  <p class="text-[11px] text-presi-pink font-semibold">KES ${(i.price * i.qty).toLocaleString()}</p>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <p class="text-[11px] text-presi-pink font-semibold">KES ${(i.price * i.qty).toLocaleString()}</p>
+                    ${isBundle ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-bold">Min. 3 Mix</span>' : ''}
+                  </div>
                 </div>
                 <div class="flex items-center gap-1.5">
                   <button onclick="changeCartQty('${i.id}', -1)" class="w-6 h-6 rounded-full bg-white border text-xs">-</button>
@@ -3660,9 +3733,50 @@
                   <button onclick="changeCartQty('${i.id}', 1)" class="w-6 h-6 rounded-full bg-white border text-xs">+</button>
                 </div>
               </div>
-            `).join('')
+            `;
+            }).join('')
           : '<p class="text-center text-gray-400 text-sm py-10">Your bag is empty.</p>';
       }
+
+      const bundleStatus = getMinThreeBundleStatus();
+      const bundleBanner = document.getElementById('cart-bundle-banner');
+      const confirmBtn = document.getElementById('cart-confirm-order-btn');
+      const waOrderBtn = document.getElementById('cart-whatsapp-order-btn');
+      if (bundleBanner) {
+        if (!bundleStatus.hasBundleItems) {
+          bundleBanner.classList.add('hidden');
+        } else if (!bundleStatus.satisfied) {
+          const pct = Math.min(100, Math.round((bundleStatus.totalQty / 3) * 100));
+          bundleBanner.className = 'mx-5 mb-3 p-3.5 rounded-2xl border border-amber-200 bg-amber-50 text-amber-950 text-xs space-y-2';
+          bundleBanner.innerHTML = `
+            <div class="flex items-center justify-between font-bold">
+              <span><i class="fa-solid fa-layer-group mr-1 text-amber-600"></i>Body Mists &amp; Minis Minimum</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-200/70 text-amber-900">${bundleStatus.totalQty} / 3</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-amber-200/60 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-presi-purple to-presi-pink transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+            <p class="text-[11px] leading-relaxed">Add <strong>${bundleStatus.remaining} more</strong> item${bundleStatus.remaining > 1 ? 's' : ''} from Men's or Ladies' <strong>Body Mists &amp; Splashes</strong> or <strong>Mini &amp; Pocket Perfumes</strong> to unlock checkout.</p>
+            <div class="flex flex-wrap gap-1.5 pt-0.5">
+              <button type="button" onclick="shopMinThreeBundle('Ladies', 'Body Mists & Splashes')" class="px-2.5 py-1 rounded-full bg-white border border-amber-300 hover:bg-amber-100 text-[10px] font-bold text-purple-950 transition">+ Ladies' Mists</button>
+              <button type="button" onclick="shopMinThreeBundle('Men', 'Mini & Pocket Perfumes')" class="px-2.5 py-1 rounded-full bg-white border border-amber-300 hover:bg-amber-100 text-[10px] font-bold text-purple-950 transition">+ Men's Minis</button>
+              <button type="button" onclick="shopMinThreeBundle('Ladies', 'Mini & Pocket Perfumes')" class="px-2.5 py-1 rounded-full bg-white border border-amber-300 hover:bg-amber-100 text-[10px] font-bold text-purple-950 transition">+ Ladies' Minis</button>
+            </div>
+          `;
+        } else {
+          bundleBanner.className = 'mx-5 mb-3 p-3 rounded-2xl border border-green-200 bg-green-50 text-green-800 text-xs flex items-center justify-between';
+          bundleBanner.innerHTML = `
+            <span class="font-semibold"><i class="fa-solid fa-circle-check mr-1.5 text-green-600"></i>Mix &amp; Match minimum met (${bundleStatus.totalQty} items)</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-green-100 px-2 py-0.5 rounded-full">Ready</span>
+          `;
+        }
+      }
+      const blocked = !bundleStatus.satisfied;
+      [confirmBtn, waOrderBtn].forEach((b) => {
+        if (!b) return;
+        b.classList.toggle('opacity-50', blocked);
+        b.classList.toggle('cursor-not-allowed', blocked);
+      });
       const subtotal = window.state.cart.reduce((s, i) => s + i.price * i.qty, 0);
       const deliveryLocation = (document.getElementById('chk-address')?.value || '').trim();
       const locConfirmed = Boolean(window.state.deliveryLocationConfirmed && deliveryLocation.length >= 2);
@@ -4180,6 +4294,11 @@
 
     window.openCheckoutModal = function(method) {
       if (!window.state.cart.length) { showToast('Your bag is empty.', 'warning'); return; }
+      const bundleStatus = getMinThreeBundleStatus();
+      if (!bundleStatus.satisfied) {
+        showToast(`Please add ${bundleStatus.remaining} more item${bundleStatus.remaining > 1 ? 's' : ''} from Men's or Ladies' Body Mists & Splashes or Mini & Pocket Perfumes (${bundleStatus.totalQty}/3).`, 'warning');
+        return;
+      }
       const u = window.state.currentUser;
       let initLat = null;
       let initLng = null;
@@ -4266,6 +4385,11 @@
       const name = document.getElementById('chk-name').value.trim();
       const phone = document.getElementById('chk-phone').value.trim();
       const address = document.getElementById('chk-address').value.trim();
+      const bundleStatus = getMinThreeBundleStatus();
+      if (!bundleStatus.satisfied) {
+        showToast(`Minimum 3 items required for Body Mists & Mini/Pocket Perfumes (${bundleStatus.totalQty}/3). Add ${bundleStatus.remaining} more.`, 'warning');
+        return;
+      }
       if (name.length < 2) {
         showToast('Please enter your full name (mandatory).', 'warning');
         document.getElementById('chk-name')?.focus();

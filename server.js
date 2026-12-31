@@ -2513,6 +2513,14 @@ app.post('/api/location/analyze', async (req, res) => {
   res.json(result);
 });
 
+const MIN_THREE_SUBCATEGORIES = new Set(['body mists & splashes', 'mini & pocket perfumes']);
+function isMinThreeBundleProduct(p) {
+  if (!p) return false;
+  const cat = String(p.category || '').trim().toLowerCase();
+  const sub = String(p.subcategory || '').trim().toLowerCase();
+  return (cat === 'men' || cat === 'ladies') && MIN_THREE_SUBCATEGORIES.has(sub);
+}
+
 // ==================== ORDERS & M-PESA ====================
 async function orderFromBody(body, customer) {
   const customerName = cleanText(body.customer, 100) || (customer ? customer.name : 'Guest');
@@ -2538,6 +2546,16 @@ async function orderFromBody(body, customer) {
     const unitPrice = getEffectiveProductPrice(p);
     return { id: p.id, name: p.name, qty, price: unitPrice, wholesale: isWholesaleProduct(p) };
   });
+
+  const bundleQty = items.reduce((sum, it, idx) => {
+    const p = resolvedProducts[idx];
+    return isMinThreeBundleProduct(p) ? sum + it.qty : sum;
+  }, 0);
+  if (bundleQty > 0 && bundleQty < 3) {
+    throw Error(
+      `Minimum 3 items required for Men's & Ladies' Body Mists & Splashes and Mini & Pocket Perfumes (currently ${bundleQty}/3). Please add ${3 - bundleQty} more from either Men's or Ladies' section.`
+    );
+  }
 
   const zone = await resolveAndAnalyzeLocation({
     address,
