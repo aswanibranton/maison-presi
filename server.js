@@ -164,6 +164,30 @@ const dbHandle = await initDatabase({
 console.log(`✅  Database initialized: ${dbHandle.engine.toUpperCase()} (persistent=${dbHandle.persistent})`);
 let store = dbHandle.store;
 
+const decodeBasicEntities = (s) =>
+  String(s ?? '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+
+// Normalize any previously HTML-escaped product subcategories/images in DB
+if (Array.isArray(store.products)) {
+  let normalizedAny = false;
+  store.products.forEach((p) => {
+    if (p && typeof p.subcategory === 'string' && p.subcategory.includes('&amp;')) {
+      p.subcategory = decodeBasicEntities(p.subcategory);
+      normalizedAny = true;
+    }
+    if (p && typeof p.image === 'string' && p.image.includes('&amp;')) {
+      p.image = decodeBasicEntities(p.image).replace(/&amp;/g, '&');
+      normalizedAny = true;
+    }
+  });
+  if (normalizedAny) persist();
+}
+
 const initialCarousel = [
   { id: 'c1', type: 'image', title: 'Maison Presi Signature Scents', subtitle: 'Curated fragrances & radiant skincare for men and ladies.', url: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1400&q=80' },
   { id: 'c2', type: 'image', title: 'Silky Skincare Rituals', subtitle: 'Nourishing lotions and serums for a luminous daily glow.', url: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=1400&q=80' },
@@ -557,13 +581,13 @@ const validatePasswordStrength = (password) => {
 
 function validProduct(body = {}) {
   const name = cleanText(body.name, 120);
-  const category = cleanText(body.category, 80);
-  const subcategory = cleanText(body.subcategory || '', 80);
+  const category = cleanText(decodeBasicEntities(body.category), 80);
+  const subcategory = decodeBasicEntities(body.subcategory || '').replace(/[<>]/g, '').trim().slice(0, 80);
   const price = Number(body.price);
   const cost = Number(body.cost ?? 0);
   const stock = Number(body.stock);
   const size = cleanText(body.size, 40);
-  const image = cleanText(body.image, 500);
+  const image = decodeBasicEntities(body.image || '').replace(/[<>"']/g, '').trim().slice(0, 500);
   const description = cleanText(body.description, 1000);
   const top = cleanText(body.top, 160);
   const heart = cleanText(body.heart, 160);
@@ -2516,8 +2540,8 @@ app.post('/api/location/analyze', async (req, res) => {
 const MIN_THREE_SUBCATEGORIES = new Set(['body mists & splashes', 'mini & pocket perfumes']);
 function isMinThreeBundleProduct(p) {
   if (!p) return false;
-  const cat = String(p.category || '').trim().toLowerCase();
-  const sub = String(p.subcategory || '').trim().toLowerCase();
+  const cat = decodeBasicEntities(p.category || '').trim().toLowerCase();
+  const sub = decodeBasicEntities(p.subcategory || '').trim().toLowerCase();
   return (cat === 'men' || cat === 'ladies') && MIN_THREE_SUBCATEGORIES.has(sub);
 }
 

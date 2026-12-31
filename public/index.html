@@ -3579,7 +3579,7 @@ n       }
         const isMenOrLadies = window.state.selectedCategory === 'Men' || window.state.selectedCategory === 'Ladies';
         const sub = window.state.selectedSubcategory || 'All';
         if (isMenOrLadies && sub !== 'All') {
-          return String(p.subcategory || '').toLowerCase() === sub.toLowerCase();
+          return normalizeSubcategory(p.subcategory) === normalizeSubcategory(sub);
         }
         return true;
       };
@@ -3609,10 +3609,13 @@ n       }
     };
 
     const MIN_THREE_SUBCATEGORIES = ['body mists & splashes', 'mini & pocket perfumes'];
+    function normalizeSubcategory(s) {
+      return String(s || '').replace(/&amp;/g, '&').trim().toLowerCase();
+    }
     function isMinThreeBundleProduct(p) {
       if (!p) return false;
       const cat = String(p.category || '').trim().toLowerCase();
-      const sub = String(p.subcategory || '').trim().toLowerCase();
+      const sub = normalizeSubcategory(p.subcategory);
       return (cat === 'men' || cat === 'ladies') && MIN_THREE_SUBCATEGORIES.includes(sub);
     }
 
