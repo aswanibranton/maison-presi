@@ -1428,11 +1428,12 @@
       }
     };
 
+    const NON_PERFUME_CATS = new Set(['Lotions', 'Jewellery']);
     window.toggleAdminSubcategoryField = function() {
       const cat = document.getElementById('prod-category')?.value || '';
       const wrap = document.getElementById('prod-subcategory-wrap');
       const sel = document.getElementById('prod-subcategory');
-      const show = cat === 'Men' || cat === 'Ladies';
+      const show = !NON_PERFUME_CATS.has(cat);
       if (wrap) wrap.classList.toggle('hidden', !show);
       if (!show && sel) sel.value = '';
     };
@@ -1515,7 +1516,7 @@
       const expRaw = document.getElementById('prod-offer-expires').value;
       const extraGroups = [...document.querySelectorAll('.prod-extra-grp-chk:checked')].map(cb => cb.value);
       const cat = document.getElementById('prod-category').value;
-      const subcat = (cat === 'Men' || cat === 'Ladies') ? (document.getElementById('prod-subcategory')?.value || '') : '';
+      const subcat = !NON_PERFUME_CATS.has(cat) ? (document.getElementById('prod-subcategory')?.value || '') : '';
       const payload = {
         name: document.getElementById('prod-name').value.trim(),
         category: cat,

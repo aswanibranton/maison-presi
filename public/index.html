@@ -3499,10 +3499,13 @@ n       }
       document.getElementById('category-pills').innerHTML = html;
       document.getElementById('shop-category-pills').innerHTML = html;
 
-      const showSubs = window.state.selectedCategory === 'Men' || window.state.selectedCategory === 'Ladies';
+      const showSubs = window.state.selectedCategory !== 'Lotions' && window.state.selectedCategory !== 'Jewellery';
       const activeSub = window.state.selectedSubcategory || 'All';
+      const scopeLabel = window.state.selectedCategory === 'All'
+        ? 'Fragrance Subcategories:'
+        : `${labels[window.state.selectedCategory] || window.state.selectedCategory} Subcategories:`;
       const subHtml = showSubs
-        ? `<span class="text-[11px] font-bold uppercase tracking-wider text-presi-pink mr-1">${window.state.selectedCategory === 'Men' ? "Men's" : "Ladies'"} Subcategories:</span>` +
+        ? `<span class="text-[11px] font-bold uppercase tracking-wider text-presi-pink mr-1">${scopeLabel}</span>` +
           PERFUME_SUBCATEGORIES.map(sc => {
             const safeSc = sc.replace(/'/g, "\\'");
             return `<button onclick="selectSubcategory('${safeSc}')" class="px-3 py-1 rounded-full text-[11px] font-semibold border transition ${activeSub === sc ? 'bg-presi-pink text-white border-presi-pink' : 'bg-presi-blush/60 text-presi-purple border-purple-200 hover:bg-presi-blush'}">${sc}</button>`;
@@ -3575,9 +3578,9 @@ n       }
           p.category === window.state.selectedCategory ||
           (Array.isArray(p.extraGroups) && p.extraGroups.includes(window.state.selectedCategory));
         if (!catOk) return false;
-        const isMenOrLadies = window.state.selectedCategory === 'Men' || window.state.selectedCategory === 'Ladies';
+        const supportsSub = window.state.selectedCategory !== 'Lotions' && window.state.selectedCategory !== 'Jewellery';
         const sub = window.state.selectedSubcategory || 'All';
-        if (isMenOrLadies && sub !== 'All') {
+        if (supportsSub && sub !== 'All') {
           return String(p.subcategory || '').toLowerCase() === sub.toLowerCase();
         }
         return true;
